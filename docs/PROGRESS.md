@@ -51,3 +51,65 @@ The sim (`tests/sim/sim_combat.gd`) checks: launcher (lock + back + attack, hold
 1. Press Q to lock the nearest dummy, then tap J four times (4-hit string; the 4th knocks it back). Then J J, wait a beat, J (rush finisher). Hold J for the heavy.
 2. Launch and juggle: Q, then hold S + tap J (launcher). Keep J held to jump up with it, let go, then tap J three times in the air. Try S + J while in the air for the helm breaker slam.
 3. Dodge test: stand near a dummy, wait for the red glow, tap Shift just as it swings. Perfect timing flashes cyan and slows the world for 1 s; try late (you get hit) and early (you roll but get hit).
+
+## 2026-12-15 — M1b draft done (branch m1b-draft, from m1-combat): The Debtor v2, Clockers, Tick, style meter, HUD, Mission 1 "First Loan"
+Handoff followed: `docs/handoffs/draft_playable_claudecode.md` (D-04). Not merged to main, nothing pushed.
+
+**Art pack (Step 1).** `bs3d_draft_assets.zip` unzipped to `~/bs3d_pack`, folders copied into `assets/models/` (debtor, chrono_blade, clocker, nightmarket_kit, mission1, test_arena), all listed in `assets/third_party/LICENSES.md`. No older Debtor/blade existed in `assets/models`, so nothing went to `_old/`. Headless import clean. `tools/dump_tree.gd` output / bone check:
+- `debtor`: `Rig/Skeleton3D/bs3d_hero_debtor` skinned, 57 bones = 53 UAL (`DEF-*`/`root`) + `coat.F.L, coat.F.R, coat.B.L, coat.B.R`; materials debtor_body, debtor_neon, telegraph_glow.
+- `clocker`: `Rig/Skeleton3D/bs3d_enemy_clocker` skinned, 53 bones; materials clocker_body, clocker_neon, telegraph_glow.
+- `mission1`: meshes zone_start, zone_a1, zone_alley1, zone_a2, zone_alley2, zone_a3, zone_sky; `zone_*-colonly` became plain `StaticBody3D` + `ConcavePolygonShape3D` nodes named `@StaticBody3D@NNNN` (no mesh, layer 1) — Godot 4.7 builds collision itself, no loader helper needed; `gate_01..05` = MeshInstance3D with a child StaticBody3D; empties `spawn_player` (0,0,12), `arena_01..03_zone` (scale = half size), `spawn_a1_01..07`, `spawn_a2_01..06`, `spawn_a3_01..08` (21), `mission_end` (0,0,-88), 9 `light_<colour>_<nn>`. Coordinates as the pack says (walk toward Godot -Z).
+- `test_arena`: all v1 names present (`floor`, `wall_*`, `door_*`, `cover_*`, `platform`, `ramp`, `step_01`, markers) plus `dressing` and `dressing-colonly` (as a StaticBody3D).
+
+**The Debtor (Step 2).** `PlayerVisual` now instances the Debtor; he has no AnimationPlayer, so the 46 UAL clips come from one shared `assets/models/ual_library.res` (made once by `tools/make_anim_library.gd`). Chrono Blade sits on a `BoneAttachment3D` (`DEF-hand.R`, pos/rot from the pack) — checked in `docs/screens/debtor_sword_lunge.png` (sword in the fist). `player/visual/coat_follow.gd` (`CoatFollow`, k = 0.9 / 0.75, exported) swings the coat with the legs in the lunge (no cutting through). Chest clock (`telegraph_glow`, per-instance copy) glows while Attack is held toward the Heavy. The old mannequin visual is kept at `player/visual/_old/player_visual_mannequin.tscn`; training dummies still use a mannequin (`enemies/dummy/dummy_visual.tscn`).
+
+**Clocker (Step 3).** `enemies/clocker/` (node states: idle, approach, circle, windup, strike, recover, hitstun, airborne, knockdown, dead; swipe and lunge = the same windup/strike states fed `data/enemies/clocker_swipe.tres` / `clocker_lunge.tres`). `data/enemies/clocker.tres` (`EnemyData`): hp 100, swipe 10 dmg telegraph 0.6 s, lunge 16 dmg telegraph 0.9 s + 4 m dash, launch multiplier 1.2. Telegraph: per-instance `telegraph_glow` copy ramps emission x1 -> x6 and tints red, plus a soft red body pulse; the hit box only turns on after the telegraph time. Wind-up clip is played so the sword's visible hit lines up with the end of the telegraph (instead of the handoff's flat x1.3 — the 4 m dash is there). Everything uses `TimeDebt.world_scale`. `EnemyDirector` (plain node): max 2 tokens. Death: 36-particle cyan/magenta chip burst. Navigation: `NavigationRegion3D` baked at load from the static colliders (agent 0.4 / 1.8 / climb 0.3, ~25 ms), `NavigationAgent3D` per Clocker, wall side-step + spread-out as fallback. Sound: TODO (no CC0 sound in the repo).
+
+**Tick + style + HUD (Steps 4–5).** Tick = hold `K` / pad Y, 5 damage, 0.12 s apart, hitscan at the lock target (else the enemy nearest the camera's centre, else straight ahead), muzzle flash + tracer, keeps airborne enemies floating (resets the juggle timer) and never staggers grounded ones. No Pistol_Shoot animation (skipped). `StyleMeter` autoload: ranks D..SSS at 0/100/250/450/700/1000/1400, variety x0.3 when the same move is 3+ times in the last 6, hit = -2 ranks, decay/s by rank 8/14/22/30/38/46/56. HUD (`ui/hud/`): health bar top-left, rank letter + progress bar right, thin bar over the lock target, banners, wave line, clear panel.
+
+**Mission 1 (Step 6).** `levels/missions/mission_01.tscn` (main scene): glb level under a NavigationRegion3D, player at `spawn_player`, camera rig, HUD, EnemyDirector, WaveSpawner, MissionController, night look (background (0.02,0.025,0.05), ambient (0.35,0.40,0.60) x0.6, glow 0.8 / threshold 1.0, depth fog, "moon" light, no real-time shadows), 9 shadowless OmniLights at the `light_*` markers, blob shadows under characters. Gates close/open as the handoff says (gate_01 opens at start; exit gate also opens the next entry gate). Waves in `data/waves/mission_01.tres`: A1 3,4 / A2 4,5 / A3 5,6,8, never more than 8 alive, spawn markers > 6 m from the player preferred, 0.5 s cyan warp-in. `mission_end` after Arena 3 shows MISSION CLEAR (time, highest rank, damage taken; R restart, T training). Death: 2 s, respawn at the arena entry with full health, that arena's waves restart, gates stay locked. F2 = training arena from anywhere (and F2 back from training).
+
+**Tests (Step 7) — `tools/run_tests.sh` output:**
+```
+== load levels/missions/mission_01.tscn
+== load levels/test/arena_m1.tscn
+== load tests/perf/perf_arena.tscn
+== unit tests/unit/test_hit_registry.gd
+== unit tests/unit/test_input_buffer.gd
+== unit tests/unit/test_move_data.gd
+== unit tests/unit/test_style_meter.gd
+== unit tests/unit/test_time_debt.gd
+== sim tests/sim/sim_clocker.tscn
+SIM PASS
+== sim tests/sim/sim_combat.tscn
+SIM PASS
+== sim tests/sim/sim_mission_smoke.tscn
+SIM PASS
+== sim tests/sim/sim_mission.tscn
+SIM PASS
+ALL TESTS PASSED
+```
+The M1a tests (unit + `sim_combat`) are unchanged and still pass. New: `sim_mission_smoke` (7 zones, 5 gates, 3 arena zones, 21 spawn markers, mission_end, collision built, navmesh + paths incl. up onto the Arena 2 deck, 300 frames), `sim_mission` (each arena: zone entered -> its gates solid -> wave spawned (far from player) -> debug-kill wave by wave -> exit gate opens; wave sizes 3,4,4,5,5,6,8; peak alive 8; mission end panel; death restart), `sim_clocker` (6 Clockers for 20 s: max 2 tokens, 26 strikes, none earlier than its telegraph; Tick keeps a launched Clocker up 2.33 s vs 1.68 s without; wind-up takes 2x as long at world_scale 0.5), `test_style_meter` (spam one move stays <= B, varied moves reach S, hit = -2 ranks, decay). `run_tests.sh` now also fails on any `SCRIPT ERROR` in a sim log.
+
+**Laptop FPS (not a phone number):** `tools/fps_arena3.tscn`, windowed, Mobile renderer, Vega 7, 20 s in Arena 3 with 8 Clockers fighting a standing player: avg 60.0 FPS (vsync cap), worst frame 16.7 ms. Phone still untested.
+
+**Screenshots:** `docs/screens/` — `start_street.png`, `arena1.png`, `arena2.png`, `arena3.png`, `debtor_swing_in_game.png`, `debtor_sword_lunge.png` (blade + coat), `clocker_telegraph.png`.
+
+**APK (Step 8):** `tools/build_apk.sh` -> `build/borrowed-seconds-3d-debug.apk`, 37.4 MB, package `org.borrowedseconds.threed`, minSdk 24. No touch controls yet (M1c), so on a phone it only shows the level and needs a gamepad. Not installed anywhere (no phone).
+
+**How to play on the laptop:** `cd ~/borrowed-seconds-3d && godot --path .` — WASD move, Space jump (again in the air), J attack (tap x4 string; J J pause J rush finisher; hold J = heavy), Q lock-on, Lock + S + J launcher (hold J to follow, then J J J), Lock + W + J stinger, in the air Lock + S + J helm breaker, K (hold) Tick, Shift dodge, arrows / mouse (click) camera, F2 training arena. Pad: X attack, Y Tick, A jump, B dodge, RB lock, right stick camera.
+
+**What's rough / faked / untested:**
+- Nobody has played it with a keyboard or pad yet (only scripted sims + screenshots). Feel and every number (Clocker speed/damage, style gain/decay, Tick damage) are first guesses.
+- Phone untested; no touch controls (M1c); renderer/enemy cap still provisional.
+- No sounds at all (telegraph, hits, Tick: TODO markers). No Pistol_Shoot animation. All moves still stretch one punch/sword clip.
+- Clocker uses Sword_Attack for both attacks; the lunge has no own animation; hit/knockdown clips are the Quaternius ones.
+- Training arena was NOT swapped to the dressed `bs3d_arena_test.glb`: that layout puts a platform and ramp at the origin where the M1a sim stands, so it is not a clean swap. It keeps its grey boxes (now with the HUD and F2 back to the mission). The dressed arena is imported and ready for a later swap.
+- Mission framework is a draft (D-04): no pause, no per-arena checkpoint beyond the entry, no rank screen beyond the clear panel.
+- `MissionController` finds its siblings by name because node-typed exports written in the .tscn came through empty in 4.7 (worth a look later).
+- One run-in: for the first physics step a freshly moved body can still sit at its old spot, so the arena trigger ignores the first 3 frames and double-checks by maths.
+
+**3 things for Rahul to try (10 min):**
+1. Clear Arena 1: Q to lock a Clocker, tap J x4, then try the juggle: hold S + tap J (launcher), keep J held to jump with it, let go, J J J, and hold K to keep it floating with Tick. Watch the style letter climb on the right.
+2. Dodge a red-glowing Clocker: wait until it glows bright red (0.6 s warning), tap Shift as the claw swings. A perfect dodge flashes cyan and slows the whole world for 1 s.
+3. Finish the mission: clear the 3 arenas (the shutters lock behind you and open when the last wave is down), walk to the pawn shop door and read the MISSION CLEAR screen (R restarts, T goes to the training arena).

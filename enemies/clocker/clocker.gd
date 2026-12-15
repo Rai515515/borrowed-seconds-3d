@@ -26,6 +26,7 @@ var dt: float = 0.0              # this frame's delta x world_scale
 var clock: float = 0.0           # scaled seconds alive
 var juggle_left: float = 0.0
 var air_time: float = 0.0
+var air_time_total: float = 0.0   # for tests: seconds spent off the floor in the current launch
 var warp_left: float = 0.0
 var circle_dir: float = 1.0
 var attack_cooldown: float = 0.0
@@ -95,6 +96,7 @@ func _physics_process(delta: float) -> void:
 			velocity.y = -0.5
 	else:
 		air_time += delta
+		air_time_total += delta
 		var g := CombatConsts.GRAVITY * (CombatConsts.JUGGLE_GRAVITY_SCALE if juggle_left > 0.0 else 1.0)
 		velocity.y -= g * dt
 	state.physics_update(dt)

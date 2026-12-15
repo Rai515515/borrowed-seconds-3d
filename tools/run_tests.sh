@@ -19,6 +19,7 @@ for s in $(find tests/sim -name '*.tscn' 2>/dev/null | sort); do
   timeout 240 godot --headless --fixed-fps 60 "res://$s" >"$LOG" 2>&1 || FAIL=1
   grep -E "^SIM|FAIL|SCRIPT ERROR" "$LOG" | head -8
   grep -q "^SIM PASS" "$LOG" || FAIL=1
+  grep -qE "SCRIPT ERROR|Parse Error" "$LOG" && { echo "  script error in $s"; FAIL=1; }
 done
 [ $FAIL = 0 ] && echo "ALL TESTS PASSED" || echo "TESTS FAILED"
 exit $FAIL

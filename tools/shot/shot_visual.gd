@@ -25,7 +25,7 @@ func _ready() -> void:
 	add_child(l)
 	var cam := Camera3D.new()
 	add_child(cam)
-	cam.position = Vector3(2.2, 1.4, -2.6)
+	cam.position = Vector3(1.6, 1.3, -2.4)
 	cam.look_at_from_position(cam.position, Vector3(0, 1.0, 0))
 	vis = PlayerVisual.new()
 	if who == "clocker":

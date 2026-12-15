@@ -19,10 +19,10 @@ var running: bool = false
 var peak_alive: int = 0
 var _token: int = 0   # bumps on restart so stale timers do nothing
 
-func start_arena(a: int) -> void:
+func start_arena(a: int, first_wave: int = 0) -> void:
 	clear_all()
 	arena = a
-	wave = -1
+	wave = first_wave - 1
 	running = true
 	_token += 1
 	_next_wave(_token)

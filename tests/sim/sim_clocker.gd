@@ -27,6 +27,13 @@ func step(n: int = 1) -> void:
 		await get_tree().physics_frame
 		frame += 1
 
+func wait_until(cond: Callable, max_frames: int) -> bool:
+	for i in max_frames:
+		if cond.call():
+			return true
+		await step()
+	return cond.call()
+
 func _ready() -> void:
 	await run()
 	print("SIM ", "PASS" if fails == 0 else "FAIL (%d)" % fails)
@@ -91,3 +98,78 @@ func run() -> void:
 	for c in clockers:
 		min_d = minf(min_d, c.global_position.distance_to(player.global_position))
 	check(true, "closest clocker now %.1f m, player hp %.0f/1e6 taken" % [min_d, 1000000.0 - player.health.current])
+	await tick_and_slowmo(cs)
+
+func launch_info() -> HitInfo:
+	var i := HitInfo.new()
+	i.damage = 10.0
+	i.launch_height = 2.6
+	i.hitstop_s = 0.0
+	i.source = player
+	return i
+
+func fresh_clocker(cs: PackedScene, pos: Vector3) -> Clocker:
+	var c: Clocker = cs.instantiate()
+	arena.add_child(c)
+	c.global_position = pos
+	await step(3)
+	return c
+
+func tick_and_slowmo(cs: PackedScene) -> void:
+	print("D: Tick keeps a launched Clocker floating; slow-mo slows Clockers")
+	for c in clockers:
+		c.queue_free()
+	clockers.clear()
+	director.max_tokens = 0 # nobody attacks while we measure
+	await step(5)
+	player.global_position = Vector3(0, 0.05, 4)
+	player.snap_face(Vector3(0, 0, -1))
+	# control: launched, no shots
+	var a := await fresh_clocker(cs, Vector3(0, 0.05, -2))
+	a.warp_left = 0.0
+	a.receive_hit(launch_info())
+	await wait_until(func() -> bool: return a.state_name == &"knockdown", 400)
+	var control := a.air_time_total
+	a.queue_free()
+	await step(5)
+	# with Tick spam (lock-on aims at it)
+	var b := await fresh_clocker(cs, Vector3(0, 0.05, -2))
+	b.warp_left = 0.0
+	player.input.tap(&"lock_on")
+	await step(3)
+	check(player.lock_target == b, "lock-on picks the clocker")
+	var hp0 := b.health.current
+	b.receive_hit(launch_info())
+	var hp1 := b.health.current
+	player.input.press(&"gun")
+	var shots0 := player.shots_fired
+	await wait_until(func() -> bool: return b.state_name == &"knockdown" or b.state_name == &"dead", 600)
+	player.input.release(&"gun")
+	var with_tick := b.air_time_total
+	check(with_tick > control + 0.5, "Tick keeps it floating longer (%.2f s vs %.2f s without)" % [with_tick, control])
+	check(player.shots_fired - shots0 >= 5, "Tick fired %d shots" % (player.shots_fired - shots0))
+	var dmg := hp1 - b.health.current
+	check(dmg >= 5.0 and fmod(dmg, 5.0) < 0.01 or b.state_name == &"dead", "each Tick hit did 5 damage (total %.0f)" % dmg)
+	check(b.hits_taken > 1, "hits registered on the Clocker (%d)" % b.hits_taken)
+	b.queue_free()
+	player.set_lock(null)
+	# slow-mo: wind-up takes twice as long at world_scale 0.5
+	director.max_tokens = 2
+	var c := await fresh_clocker(cs, Vector3(0, 0.05, 1.0)) # 3 m from the player: it can attack at once
+	c.warp_left = 0.0
+	var rec := {"f0": -1, "f1": -1, "mv": null}   # (lambdas copy plain locals, so use a Dictionary)
+	c.windup_started.connect(func(m: MoveData) -> void:
+		if rec["f0"] < 0:
+			rec["f0"] = frame
+			rec["mv"] = m)
+	c.strike_started.connect(func(_m: MoveData) -> void:
+		if rec["f1"] < 0:
+			rec["f1"] = frame)
+	TimeDebt.world_scale = 0.5
+	await wait_until(func() -> bool: return rec["f1"] > 0, 900)
+	TimeDebt.world_scale = 1.0
+	var f0: int = rec["f0"]
+	var f1: int = rec["f1"]
+	var mv: MoveData = rec["mv"]
+	var secs := float(f1 - f0) / 60.0
+	check(f1 > 0 and mv != null and secs >= mv.startup_s * 1.9, "at 0.5x world speed the wind-up takes ~2x longer (%.2f s for a %.2f s telegraph)" % [secs, mv.startup_s if mv != null else -1.0])

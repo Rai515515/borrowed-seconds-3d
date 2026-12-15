@@ -22,3 +22,6 @@ TECH_SPEC lists 13 MoveData fields; they are all there unchanged. Four optional 
 
 ## 2026-12-15 — D-04 — Playable draft first (Rahul's call)
 M1b (Clocker, waves, Tick, style meter, health bar) is built together with an early art pass (The Debtor v2, Clocker, Night Market kit) and Mission 1 as a draft level, before the touch UI (M1c). Mission framework is a draft; M3 will harden it.
+
+## 2026-12-15 — D-05 — Navigation cell size (draft, small)
+`project.godot` got `[navigation] 3d/default_cell_size=0.2, default_cell_height=0.1` so the Mission 1 navmesh can use agent radius 0.4 and max climb 0.3 exactly (the defaults round them up and warn). Navigation only; no renderer/physics change. Mission 1 bakes its navmesh at load (about 25 ms on the laptop).

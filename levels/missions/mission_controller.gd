@@ -167,7 +167,7 @@ func _on_zone_entered(body: Node3D, arena: int) -> void:
 		return
 	start_arena(arena)
 
-func start_arena(arena: int) -> void:
+func start_arena(arena: int, first_wave: int = 0) -> void:
 	current_arena = arena
 	state = &"arena"
 	set_gate(ENTRY_GATE[arena], false)
@@ -176,7 +176,7 @@ func start_arena(arena: int) -> void:
 	player.spawn_transform = Transform3D(Basis.IDENTITY, Vector3(gp.x, 0.05, gp.z - 2.5))
 	hud.show_banner("ARENA %d" % (arena + 1), 2.0)
 	arena_started.emit(arena)
-	spawner.start_arena(arena)
+	spawner.start_arena(arena, first_wave)
 
 func _on_wave_started(arena: int, wave: int, count: int) -> void:
 	var total := spawner.waves.wave_count(arena)

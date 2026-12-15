@@ -46,7 +46,7 @@ func _ready() -> void:
 	rank_bar.position = Vector2(0, 128)
 	st.add_child(rank_bar)
 	pts_label = _label("", 14)
-	pts_label.position = Vector2(0, 142)
+	pts_label.position = Vector2(0, 144)
 	st.add_child(pts_label)
 	# --- lock-on bar ---
 	lock_bar = _bar(Vector2(96, 7), Color(1.0, 0.35, 0.3))
@@ -96,6 +96,7 @@ func _bar(size: Vector2, col: Color) -> ProgressBar:
 	b.custom_minimum_size = size
 	b.size = size
 	b.show_percentage = false
+	b.add_theme_font_size_override("font_size", 1) # keeps the bar as thin as we ask for
 	b.min_value = 0.0
 	b.max_value = 1.0
 	b.value = 1.0

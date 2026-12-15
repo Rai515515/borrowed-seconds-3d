@@ -1,0 +1,51 @@
+extends Node
+## Laptop FPS sanity (NOT a phone number): godot --path . res://tools/fps_arena3.tscn
+## 20 s in Arena 3 with 8 Clockers (the last wave) after a 3 s warm-up. Needs a window.
+var m: Node
+var mc: MissionController
+var player: Player
+var t := 0.0
+var frames := 0
+var worst := 0.0
+var started := false
+var begun := false
+
+func _ready() -> void:
+	m = (load("res://levels/missions/mission_01.tscn") as PackedScene).instantiate()
+	add_child(m)
+	mc = m.get_node("MissionController")
+	player = m.get_node("Player")
+	player.health.max_health = 1000000.0
+	player.health.heal_full()
+
+func _process(delta: float) -> void:
+	t += delta
+	if not begun and t > 1.0:
+		begun = true
+		mc.state = &"between"
+		mc.next_arena = 2
+		var z := mc.level.get_node("arena_03_zone") as Node3D
+		player.global_position = z.global_position + Vector3(0, 0.1, 6)
+		mc.start_arena(2, 2) # wave 3 of arena 3 = 8 Clockers
+		t = 0.0
+		return
+	if not begun:
+		return
+	if t > 3.0 and not started:
+		started = true
+		frames = 0
+		t = 0.0
+		worst = 0.0
+		print("alive clockers: ", (m.get_node("WaveSpawner") as WaveSpawner).alive.size())
+		return
+	if started:
+		frames += 1
+		worst = maxf(worst, delta)
+		if t >= 20.0:
+			var avg := float(frames) / t
+			var msg := "ARENA3 8 clockers, 20 s: avg %.1f FPS, worst frame %.1f ms, renderer=%s" % [avg, worst * 1000.0, ProjectSettings.get_setting("rendering/renderer/rendering_method")]
+			print(msg)
+			DirAccess.make_dir_recursive_absolute("res://build")
+			var f := FileAccess.open("res://build/fps_arena3.txt", FileAccess.WRITE)
+			f.store_line(msg)
+			get_tree().quit()
