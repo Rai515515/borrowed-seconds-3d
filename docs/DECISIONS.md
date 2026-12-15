@@ -19,3 +19,6 @@ Antigravity, Codex and other AIs are not used until Rahul says otherwise. Handof
 
 ## 2026-12-15 — D-03 — MoveData has 4 extra fields (M1a)
 TECH_SPEC lists 13 MoveData fields; they are all there unchanged. Four optional fields were added (default = no effect) because the moves need them and no animation root motion is used: `lunge_speed` (stinger dash), `dive_speed` (helm breaker), `air_gravity_scale` (air string low gravity), `follow_jump_speed` (launcher hold-to-follow). Strings are stored as one MoveData per hit (ground_1..4, rush_3, air_1..3) linked by `cancels_into`.
+
+## 2026-12-15 — D-04 — Playable draft first (Rahul's call)
+M1b (Clocker, waves, Tick, style meter, health bar) is built together with an early art pass (The Debtor v2, Clocker, Night Market kit) and Mission 1 as a draft level, before the touch UI (M1c). Mission framework is a draft; M3 will harden it.

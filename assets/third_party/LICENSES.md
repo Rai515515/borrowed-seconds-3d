@@ -3,3 +3,9 @@
 |---|---|---|---|
 | Quaternius Universal Animation Library (Standard) — quaternius_ual/ | https://opengameart.org/content/universal-animation-library | CC0 | 2026-12-15 |
 | Quaternius Universal Animation Library 2 (Standard) — quaternius_ual2/ | https://opengameart.org/content/universal-animation-library-2 | CC0 | 2026-12-15 |
+| assets/models/debtor/bs3d_hero_debtor.glb | original, made for this project (Claude Duet 3D pipeline) | project-owned | 2026-12-15 |
+| assets/models/chrono_blade/bs3d_weapon_chrono_blade.glb | original, made for this project (Claude Duet 3D pipeline) | project-owned | 2026-12-15 |
+| assets/models/clocker/bs3d_enemy_clocker.glb | original, made for this project (Claude Duet 3D pipeline) | project-owned | 2026-12-15 |
+| assets/models/nightmarket_kit/bs3d_env_nightmarket_kit.glb | original, made for this project (Claude Duet 3D pipeline) | project-owned | 2026-12-15 |
+| assets/models/mission1/bs3d_level_mission1.glb (+ mission1_layout_map.png) | original, made for this project (Claude Duet 3D pipeline) | project-owned | 2026-12-15 |
+| assets/models/test_arena/bs3d_arena_test.glb | original, made for this project (Claude Duet 3D pipeline) | project-owned | 2026-12-15 |
