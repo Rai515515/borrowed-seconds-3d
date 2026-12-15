@@ -22,3 +22,32 @@
 
 ## M0 status
 Phone FPS test pending (no phone). Provisional renderer Mobile, enemy cap 8 — see D-PROVISIONAL-01.
+
+## 2026-12-15 — M1a done (branch m1-combat): player + Chrono Blade + training dummy
+**Evidence — `tools/run_tests.sh`:**
+```
+== load levels/test/arena_m1.tscn
+== load tests/perf/perf_arena.tscn
+== unit tests/unit/test_hit_registry.gd
+== unit tests/unit/test_input_buffer.gd
+== unit tests/unit/test_move_data.gd
+== unit tests/unit/test_time_debt.gd
+== sim tests/sim/sim_combat.tscn
+SIM PASS
+ALL TESTS PASSED
+```
+The sim (`tests/sim/sim_combat.gd`) checks: launcher (lock + back + attack, hold to follow) → air string x3 keeps the dummy airborne 2.07 s with exactly 4 hits; a dodge as the dummy's swing lands is a perfect dodge (no damage, world 0.5x for 1 s, back to 1.0); standing still gets hit.
+
+**What runs now:** `cd ~/borrowed-seconds-3d && godot --path .` opens the test arena (30x30 m, cover boxes, you + 3 orange training dummies). Keys: WASD move, Space jump (once more in the air), J attack, Shift dodge, Q lock-on, arrow keys or mouse (click window to capture, Esc frees it) for the camera. Pad: X attack, A jump, B dodge, RB lock-on, right stick camera. Dummies swing every 3 s with a 0.6 s red glow. A help line is on screen; the bottom line shows your state/move/lock/HP.
+
+**What's rough:**
+- One punch/sword clip is stretched to fit every move, so hits look similar and timing of the swing vs. the visible hit is approximate.
+- Rush string's last hit is one big hit, not a multi-hit flurry. Heavy = hold J 0.35 s (starts with a jab first). No guard to break yet.
+- Launcher / stinger / helm breaker need lock-on (Q) first, then back (S) or forward (W) + J — on a pad that is RB, stick back/forward, X. Helm breaker in the air.
+- Dead player auto-respawns after 3 s (menu comes in M1c). No sounds yet (no CC0 sound in the repo; TODO marked in combat/hit_spark.gd). No HUD/health bar.
+- Everything is tuned by feel on paper; numbers are starting values. Phone untested.
+
+**3 things for Rahul to try (10 min):**
+1. Press Q to lock the nearest dummy, then tap J four times (4-hit string; the 4th knocks it back). Then J J, wait a beat, J (rush finisher). Hold J for the heavy.
+2. Launch and juggle: Q, then hold S + tap J (launcher). Keep J held to jump up with it, let go, then tap J three times in the air. Try S + J while in the air for the helm breaker slam.
+3. Dodge test: stand near a dummy, wait for the red glow, tap Shift just as it swings. Perfect timing flashes cyan and slows the world for 1 s; try late (you get hit) and early (you roll but get hit).

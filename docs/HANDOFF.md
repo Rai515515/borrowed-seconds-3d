@@ -1,5 +1,7 @@
 # HANDOFF — M0 state (written 2026-12-15, by Claude Code / Setup Engineer)
 
+> UPDATE: M1a (player, Chrono Blade, dummy, test arena) is done on branch `m1-combat` — see the end of docs/PROGRESS.md. The notes below are still true; the phone test is still pending.
+
 Plain summary: the studio is set up, the project builds and passes its tests, and a phone test build exists. **The one fact everything rests on (does the phone run it at ≥30 fps?) is still unknown** because Rahul's phone was not available. No game code exists yet (M1 not started).
 
 ## 1. Where things are

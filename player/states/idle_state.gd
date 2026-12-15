@@ -1,0 +1,16 @@
+extends PlayerState
+
+func enter(_args: Dictionary = {}) -> void:
+	player.visual.play(&"Idle")
+	player.air_jumps_left = 1
+
+func physics_update(delta: float) -> void:
+	player.apply_gravity(delta)
+	player.ground_accel(delta, Vector3.ZERO, 60.0)
+	if not player.is_on_floor():
+		player.change_state(&"fall")
+		return
+	if player.handle_common_actions():
+		return
+	if player.world_move() != Vector3.ZERO:
+		player.change_state(&"run")

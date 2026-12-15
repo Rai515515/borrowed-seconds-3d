@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"air_2"
+animation = &"Punch_Cross"
+damage = 10.0
+startup_s = 0.06
+active_s = 0.08
+recovery_s = 0.22
+cancel_from_s = 0.16
+cancels_into = Array[StringName]([&"air_3"])
+hitstop_s = 0.05
+knockback = Vector3(0, 0, -1)
+launch_height = 0.7
+style_points = 12
+input_pattern = "air A,A"
+lunge_speed = 0.0
+dive_speed = 0.0
+air_gravity_scale = 0.35
+follow_jump_speed = 0.0

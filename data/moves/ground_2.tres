@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ground_2"
+animation = &"Punch_Cross"
+damage = 12.0
+startup_s = 0.08
+active_s = 0.08
+recovery_s = 0.26
+cancel_from_s = 0.2
+cancels_into = Array[StringName]([&"ground_3", &"rush_3"])
+hitstop_s = 0.05
+knockback = Vector3(0, 0, -2)
+launch_height = 0.0
+style_points = 12
+input_pattern = "A,A"
+lunge_speed = 0.0
+dive_speed = 0.0
+air_gravity_scale = 1.0
+follow_jump_speed = 0.0

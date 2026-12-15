@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Headless smoke + unit tests. Non-zero exit on any error line.
+# Headless smoke (every scene under levels/ + tests/perf, 120 frames) + unit tests + scripted sims.
+# Non-zero exit on any error line / failed check.
 cd "$(dirname "$0")/.."
 LOG=$(mktemp); FAIL=0
 godot --headless --import >/dev/null 2>&1
-for s in $(find levels tests -name '*.tscn' 2>/dev/null | sort); do
+for s in $(find levels tests -name '*.tscn' -not -path 'tests/sim/*' 2>/dev/null | sort); do
   echo "== load $s"
   timeout 120 godot --headless --quit-after 120 "res://$s" >"$LOG" 2>&1
   if grep -qE "ERROR|SCRIPT ERROR|Parse Error" "$LOG"; then grep -E "ERROR|Parse Error" "$LOG" | head -5; FAIL=1; fi
@@ -11,7 +12,13 @@ done
 for u in $(ls tests/unit/*.gd 2>/dev/null); do
   echo "== unit $u"
   godot --headless --script "res://$u" >"$LOG" 2>&1 || FAIL=1
-  grep -qE "ERROR|FAIL" "$LOG" && { grep -E "ERROR|FAIL" "$LOG" | head -5; FAIL=1; }
+  if grep -qE "ERROR|FAIL" "$LOG"; then grep -E "ERROR|FAIL" "$LOG" | head -5; FAIL=1; fi
+done
+for s in $(find tests/sim -name '*.tscn' 2>/dev/null | sort); do
+  echo "== sim $s"
+  timeout 240 godot --headless --fixed-fps 60 "res://$s" >"$LOG" 2>&1 || FAIL=1
+  grep -E "^SIM|FAIL|SCRIPT ERROR" "$LOG" | head -8
+  grep -q "^SIM PASS" "$LOG" || FAIL=1
 done
 [ $FAIL = 0 ] && echo "ALL TESTS PASSED" || echo "TESTS FAILED"
 exit $FAIL

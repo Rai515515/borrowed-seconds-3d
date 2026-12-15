@@ -1,0 +1,335 @@
+class_name Player
+extends CharacterBody3D
+## Third-person fighter. Gameplay drives movement (no root motion). States are child nodes of $States.
+signal state_changed(state_name: StringName)
+
+const RUN_SPEED := 7.0
+const SPRINT_SPEED := 9.5
+const SPRINT_AFTER_S := 1.2
+const ACCEL := 50.0
+const AIR_ACCEL := 22.0
+const JUMP_VELOCITY := 9.5
+const MOVE_IDS: Array[StringName] = [&"ground_1", &"ground_2", &"ground_3", &"ground_4", &"rush_3", &"heavy",
+	&"launcher", &"stinger", &"air_1", &"air_2", &"air_3", &"helm_breaker"]
+const SPECIALS: Array[StringName] = [&"launcher", &"stinger", &"helm_breaker", &"heavy"]
+
+@onready var pivot: Node3D = $Pivot
+@onready var visual: PlayerVisual = $Pivot/Visual
+@onready var hitbox: HitboxComponent = $Pivot/Hitbox
+@onready var hurtbox: HurtboxComponent = $Hurtbox
+@onready var health: HealthComponent = $Health
+@onready var input: PlayerInput = $Input
+
+var moves: Dictionary = {}
+var states: Dictionary = {}
+var state: PlayerState
+var state_name: StringName = &""
+var clock: float = 0.0
+var frozen: bool = false
+var buffer: InputBuffer = InputBuffer.new()
+var facing: Vector3 = Vector3(0, 0, -1)
+var lock_target: Node3D
+var air_jumps_left: int = 1
+var attack_held_t: float = -1.0
+var last_move: MoveData
+var last_move_t: float = 0.0
+var last_move_end_clock: float = 0.0
+var spawn_transform: Transform3D
+var hits_landed: int = 0
+var current_move_id: StringName = &""
+
+func _ready() -> void:
+	for id in MOVE_IDS:
+		moves[id] = load("res://data/moves/%s.tres" % id)
+	for s in $States.get_children():
+		var ps := s as PlayerState
+		ps.player = self
+		states[StringName(String(s.name).to_lower())] = ps
+	add_to_group("player")
+	hitbox.hit.connect(_on_hitbox_hit)
+	health.died.connect(_on_died)
+	spawn_transform = global_transform
+	change_state(&"idle")
+
+# ---------- state machine ----------
+func change_state(new_name: StringName, args: Dictionary = {}) -> void:
+	if state != null:
+		state.exit()
+	state_name = new_name
+	state = states[new_name]
+	state.enter(args)
+	state_changed.emit(new_name)
+
+func _physics_process(delta: float) -> void:
+	clock += delta
+	_poll_input(delta)
+	if frozen:
+		return # hit-stop: hold velocity, timers and animation
+	if lock_target != null and not _target_ok(lock_target):
+		set_lock(null)
+	state.physics_update(delta)
+	move_and_slide()
+
+func _poll_input(delta: float) -> void:
+	for a in [&"attack", &"jump", &"dodge"]:
+		if input.just_pressed(a):
+			buffer.push(a, clock)
+	if input.just_pressed(&"attack"):
+		attack_held_t = 0.0
+	elif input.held(&"attack") and attack_held_t >= 0.0:
+		attack_held_t += delta
+	else:
+		attack_held_t = -1.0
+	if input.just_pressed(&"lock_on"):
+		toggle_lock()
+
+func set_frozen(on: bool) -> void:
+	frozen = on
+	visual.set_frozen(on)
+
+# ---------- movement helpers ----------
+func camera_yaw() -> float:
+	var rig := get_tree().get_first_node_in_group("camera_rig") as Node3D
+	return rig.rotation.y if rig != null else 0.0
+
+## Camera-relative stick direction (length 0..1), ZERO inside the dead zone.
+func world_move() -> Vector3:
+	var v := input.move()
+	if v.length() < 0.15:
+		return Vector3.ZERO
+	return Vector3(v.x, 0, v.y).rotated(Vector3.UP, camera_yaw()).limit_length(1.0)
+
+func apply_gravity(delta: float, scale: float = 1.0) -> void:
+	if not is_on_floor():
+		velocity.y -= CombatConsts.GRAVITY * scale * delta
+	elif velocity.y <= 0.0:
+		velocity.y = -0.5
+
+func ground_accel(delta: float, target: Vector3, accel: float = ACCEL) -> void:
+	var h := Vector3(velocity.x, 0, velocity.z).move_toward(target, accel * delta)
+	velocity.x = h.x
+	velocity.z = h.z
+
+func snap_face(dir: Vector3) -> void:
+	var d := Vector3(dir.x, 0, dir.z)
+	if d.length() < 0.001:
+		return
+	facing = d.normalized()
+	pivot.rotation.y = atan2(-facing.x, -facing.z)
+
+func turn_toward(dir: Vector3, delta: float, rate: float = 20.0) -> void:
+	var d := Vector3(dir.x, 0, dir.z)
+	if d.length() < 0.001:
+		return
+	var want := atan2(-d.x, -d.z)
+	pivot.rotation.y = lerp_angle(pivot.rotation.y, want, 1.0 - exp(-rate * delta))
+	facing = Vector3(-sin(pivot.rotation.y), 0, -cos(pivot.rotation.y))
+
+func idle_or_run() -> void:
+	if not is_on_floor():
+		change_state(&"fall")
+	elif world_move() != Vector3.ZERO:
+		change_state(&"run")
+	else:
+		change_state(&"idle")
+
+# ---------- targeting ----------
+func _target_ok(t: Node3D) -> bool:
+	return is_instance_valid(t) and (not t.has_method("is_alive") or t.is_alive())
+
+func toggle_lock() -> void:
+	if lock_target != null:
+		set_lock(null)
+		return
+	var cam_fwd := Vector3(0, 0, -1).rotated(Vector3.UP, camera_yaw())
+	var best: Node3D
+	var best_score := INF
+	for n in get_tree().get_nodes_in_group("targetable"):
+		var t := n as Node3D
+		if t == null or not _target_ok(t):
+			continue
+		var to := t.global_position - global_position
+		var dist := Vector3(to.x, 0, to.z).length()
+		if dist > 18.0:
+			continue
+		var score := dist + Vector3(to.x, 0, to.z).normalized().angle_to(cam_fwd) * 4.0
+		if score < best_score:
+			best_score = score
+			best = t
+	set_lock(best)
+
+func set_lock(t: Node3D) -> void:
+	lock_target = t
+	var rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
+	if rig != null:
+		rig.lock_target = t
+
+## Soft auto-target: nearest living target within 5 m, roughly in front of where we're heading.
+func soft_target() -> Node3D:
+	var heading := world_move()
+	if heading == Vector3.ZERO:
+		heading = facing
+	var best: Node3D
+	var best_d := 5.0
+	for n in get_tree().get_nodes_in_group("targetable"):
+		var t := n as Node3D
+		if t == null or not _target_ok(t):
+			continue
+		var to := t.global_position - global_position
+		to.y = 0
+		if to.length() < best_d and to.normalized().dot(heading.normalized()) > 0.3:
+			best_d = to.length()
+			best = t
+	return best
+
+func attack_target() -> Node3D:
+	return lock_target if lock_target != null else soft_target()
+
+# ---------- attacks ----------
+func move_dot_facing() -> float:
+	var wm := world_move()
+	return 0.0 if wm == Vector3.ZERO else wm.normalized().dot(facing)
+
+func modifier_active() -> bool:
+	return lock_target != null or input.held(&"lock_on")
+
+func chain_prev() -> MoveData:
+	return last_move
+
+func chain_t() -> float:
+	return last_move_t + (clock - last_move_end_clock)
+
+## Which move should an Attack press start right now? null = not yet allowed (press stays buffered).
+func plan_attack(prev: MoveData, t: float) -> MoveData:
+	if prev != null and t > prev.total_s() + CombatConsts.CHAIN_GRACE_S:
+		prev = null
+	var airborne := not is_on_floor()
+	if prev != null:
+		# a move from the other "layer" (ground move then airborne, or air move then landed) starts a fresh chain
+		var prev_air := String(prev.id).begins_with("air_") or prev.id == &"helm_breaker"
+		if prev_air != airborne:
+			prev = null
+	var back := modifier_active() and move_dot_facing() < -0.5
+	var fwd := modifier_active() and move_dot_facing() > 0.5
+	var id: StringName
+	if airborne:
+		if back:
+			id = &"helm_breaker"
+		elif prev != null and (prev.id == &"air_1" or prev.id == &"air_2"):
+			id = prev.cancels_into[0]
+		else:
+			id = &"air_1"
+	else:
+		if back:
+			id = &"launcher"
+		elif fwd:
+			id = &"stinger"
+		elif attack_held_t >= CombatConsts.HEAVY_HOLD_S and (prev == null or prev.id == &"ground_1"):
+			id = &"heavy"
+		elif prev != null and (prev.id == &"ground_1" or prev.id == &"ground_3"):
+			id = prev.cancels_into[0]
+		elif prev != null and prev.id == &"ground_2":
+			id = &"rush_3" if t - prev.active_end_s() >= CombatConsts.RUSH_PAUSE_S else &"ground_3"
+		else:
+			id = &"ground_1"
+	var m: MoveData = moves[id]
+	if prev == null:
+		return m
+	if SPECIALS.has(id):
+		return m if t >= prev.cancel_from_s else null
+	if prev.cancels_into.has(id):
+		return m if prev.can_cancel_at(t, id) else null
+	return m if t >= prev.total_s() else null
+
+func start_attack(m: MoveData) -> void:
+	buffer.consume(&"attack", clock)
+	change_state(&"attack", {"move": m})
+
+func face_for_attack() -> void:
+	var t := attack_target()
+	if t != null:
+		snap_face(t.global_position - global_position)
+		return
+	var wm := world_move()
+	if wm != Vector3.ZERO:
+		snap_face(wm)
+
+func make_info(m: MoveData) -> HitInfo:
+	var i := HitInfo.new()
+	i.damage = m.damage
+	i.knockback = pivot.global_basis * m.knockback
+	i.launch_height = m.launch_height
+	i.hitstop_s = m.hitstop_s
+	i.style_points = m.style_points
+	i.move_id = m.id
+	i.source = self
+	i.heavy = m.is_heavy_hit()
+	return i
+
+## Shared "what did the player just ask for" check for idle/run/jump/fall.
+func handle_common_actions() -> bool:
+	if buffer.consume(&"dodge", clock):
+		change_state(&"dodge")
+		return true
+	if buffer.has(&"attack", clock):
+		var m := plan_attack(chain_prev(), chain_t())
+		if m != null:
+			start_attack(m)
+			return true
+	if buffer.has(&"jump", clock):
+		if is_on_floor():
+			buffer.consume(&"jump", clock)
+			change_state(&"jump")
+			return true
+		if air_jumps_left > 0:
+			buffer.consume(&"jump", clock)
+			air_jumps_left -= 1
+			change_state(&"jump")
+			return true
+	return false
+
+func _on_hitbox_hit(_target: Node, info: HitInfo) -> void:
+	hits_landed += 1
+	HitStop.request(self, info.hitstop_s)
+	if info.heavy:
+		Events.camera_shake_requested.emit(0.14, 0.18)
+
+# ---------- being hit ----------
+func is_invulnerable() -> bool:
+	return state_name == &"dodge" and state.get("t") < CombatConsts.DODGE_INVULN_S
+
+func receive_hit(info: HitInfo) -> bool:
+	if state_name == &"dead":
+		return false
+	if is_invulnerable():
+		var d: float = state.get("t")
+		if d <= CombatConsts.PERFECT_DODGE_S and not state.get("perfect_done"):
+			state.set("perfect_done", true)
+			TimeDebt.slow_mo(0.5, 1.0)
+			TimeDebt.refund_debt(1.0)
+			Events.perfect_dodge.emit()
+			visual.flash(0.25, Color(0.3, 1.0, 1.0))
+		return false
+	health.damage(info.damage)
+	Events.hit_landed.emit(info.source, self, info.damage)
+	visual.flash()
+	HitSpark.spawn(get_tree().current_scene, global_position + Vector3(0, 1.1, 0), Color(1, 0.4, 0.3))
+	Events.camera_shake_requested.emit(0.08, 0.15)
+	HitStop.request(self, info.hitstop_s)
+	velocity = Vector3(info.knockback.x, maxf(info.knockback.y, 0.0), info.knockback.z)
+	if health.is_dead():
+		return true
+	change_state(&"hitstun", {"info": info})
+	return true
+
+func _on_died() -> void:
+	Events.player_died.emit()
+	change_state(&"dead")
+
+func respawn() -> void:
+	global_transform = spawn_transform
+	velocity = Vector3.ZERO
+	health.heal_full()
+	last_move = null
+	buffer.clear()
+	change_state(&"idle")

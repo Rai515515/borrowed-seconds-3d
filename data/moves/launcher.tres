@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"launcher"
+animation = &"Sword_Attack"
+damage = 14.0
+startup_s = 0.15
+active_s = 0.12
+recovery_s = 0.4
+cancel_from_s = 0.35
+cancels_into = Array[StringName]([])
+hitstop_s = 0.08
+knockback = Vector3(0, 0, 0)
+launch_height = 2.6
+style_points = 25
+input_pattern = "lock+back+A"
+lunge_speed = 0.0
+dive_speed = 0.0
+air_gravity_scale = 1.0
+follow_jump_speed = 13.0

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"air_3"
+animation = &"Sword_Attack"
+damage = 16.0
+startup_s = 0.08
+active_s = 0.1
+recovery_s = 0.3
+cancel_from_s = 0.3
+cancels_into = Array[StringName]([])
+hitstop_s = 0.09
+knockback = Vector3(0, 0, -3)
+launch_height = 1.2
+style_points = 25
+input_pattern = "air A,A,A"
+lunge_speed = 0.0
+dive_speed = 0.0
+air_gravity_scale = 0.35
+follow_jump_speed = 0.0

@@ -1,0 +1,207 @@
+[gd_scene load_steps=30 format=3]
+
+[ext_resource type="Script" path="res://levels/test/arena_m1.gd" id="1"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://enemies/dummy/dummy.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://camera/camera_rig.tscn" id="4"]
+
+[sub_resource type="StandardMaterial3D" id="floormat"]
+albedo_color = Color(0.22, 0.22, 0.3, 1)
+
+[sub_resource type="StandardMaterial3D" id="boxmat"]
+albedo_color = Color(0.8, 0.2, 0.6, 1)
+
+[sub_resource type="StandardMaterial3D" id="wallmat"]
+albedo_color = Color(0.1, 0.5, 0.6, 1)
+
+[sub_resource type="BoxShape3D" id="floorshape"]
+size = Vector3(30, 1, 30)
+
+[sub_resource type="BoxMesh" id="floormesh"]
+material = SubResource("floormat")
+size = Vector3(30, 1, 30)
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.03, 0.03, 0.08, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.5, 0.5, 0.7, 1)
+ambient_light_energy = 0.6
+
+[sub_resource type="BoxShape3D" id="cb0"]
+size = Vector3(2, 2, 2)
+
+[sub_resource type="BoxMesh" id="cm0"]
+material = SubResource("boxmat")
+size = Vector3(2, 2, 2)
+
+[sub_resource type="BoxShape3D" id="cb1"]
+size = Vector3(3, 1.5, 2)
+
+[sub_resource type="BoxMesh" id="cm1"]
+material = SubResource("boxmat")
+size = Vector3(3, 1.5, 2)
+
+[sub_resource type="BoxShape3D" id="cb2"]
+size = Vector3(2, 3, 2)
+
+[sub_resource type="BoxMesh" id="cm2"]
+material = SubResource("boxmat")
+size = Vector3(2, 3, 2)
+
+[sub_resource type="BoxShape3D" id="cb3"]
+size = Vector3(2.5, 2, 2.5)
+
+[sub_resource type="BoxMesh" id="cm3"]
+material = SubResource("boxmat")
+size = Vector3(2.5, 2, 2.5)
+
+[sub_resource type="BoxShape3D" id="wb0"]
+size = Vector3(30.5, 2, 0.5)
+
+[sub_resource type="BoxMesh" id="wm0"]
+material = SubResource("wallmat")
+size = Vector3(30.5, 2, 0.5)
+
+[sub_resource type="BoxShape3D" id="wb1"]
+size = Vector3(30.5, 2, 0.5)
+
+[sub_resource type="BoxMesh" id="wm1"]
+material = SubResource("wallmat")
+size = Vector3(30.5, 2, 0.5)
+
+[sub_resource type="BoxShape3D" id="wb2"]
+size = Vector3(0.5, 2, 30)
+
+[sub_resource type="BoxMesh" id="wm2"]
+material = SubResource("wallmat")
+size = Vector3(0.5, 2, 30)
+
+[sub_resource type="BoxShape3D" id="wb3"]
+size = Vector3(0.5, 2, 30)
+
+[sub_resource type="BoxMesh" id="wm3"]
+material = SubResource("wallmat")
+size = Vector3(0.5, 2, 30)
+
+[node name="ArenaM1" type="Node3D"]
+script = ExtResource("1")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 8, 0)
+
+[node name="Floor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Col" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("floorshape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("floormesh")
+
+[node name="Cover0" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1, -8)
+
+[node name="Col" type="CollisionShape3D" parent="Cover0"]
+shape = SubResource("cb0")
+
+[node name="Mesh" type="MeshInstance3D" parent="Cover0"]
+mesh = SubResource("cm0")
+
+[node name="Cover1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.75, -5)
+
+[node name="Col" type="CollisionShape3D" parent="Cover1"]
+shape = SubResource("cb1")
+
+[node name="Mesh" type="MeshInstance3D" parent="Cover1"]
+mesh = SubResource("cm1")
+
+[node name="Cover2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 1.5, 6)
+
+[node name="Col" type="CollisionShape3D" parent="Cover2"]
+shape = SubResource("cb2")
+
+[node name="Mesh" type="MeshInstance3D" parent="Cover2"]
+mesh = SubResource("cm2")
+
+[node name="Cover3" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1, 9)
+
+[node name="Col" type="CollisionShape3D" parent="Cover3"]
+shape = SubResource("cb3")
+
+[node name="Mesh" type="MeshInstance3D" parent="Cover3"]
+mesh = SubResource("cm3")
+
+[node name="Wall0" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -15.25)
+
+[node name="Col" type="CollisionShape3D" parent="Wall0"]
+shape = SubResource("wb0")
+
+[node name="Mesh" type="MeshInstance3D" parent="Wall0"]
+mesh = SubResource("wm0")
+
+[node name="Wall1" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 15.25)
+
+[node name="Col" type="CollisionShape3D" parent="Wall1"]
+shape = SubResource("wb1")
+
+[node name="Mesh" type="MeshInstance3D" parent="Wall1"]
+mesh = SubResource("wm1")
+
+[node name="Wall2" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.25, 1, 0)
+
+[node name="Col" type="CollisionShape3D" parent="Wall2"]
+shape = SubResource("wb2")
+
+[node name="Mesh" type="MeshInstance3D" parent="Wall2"]
+mesh = SubResource("wm2")
+
+[node name="Wall3" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.25, 1, 0)
+
+[node name="Col" type="CollisionShape3D" parent="Wall3"]
+shape = SubResource("wb3")
+
+[node name="Mesh" type="MeshInstance3D" parent="Wall3"]
+mesh = SubResource("wm3")
+
+[node name="Player" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 6)
+
+[node name="Dummy0" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.05, -4)
+
+[node name="Dummy1" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -7)
+
+[node name="Dummy2" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.05, -4)
+
+[node name="CameraRig" parent="." instance=ExtResource("4")]
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Help" type="Label" parent="UI"]
+offset_left = 12.0
+offset_top = 8.0
+offset_right = 1200.0
+offset_bottom = 70.0
+
+[node name="Debug" type="Label" parent="UI"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -32.0
+offset_right = 900.0
+offset_bottom = -8.0
+grow_vertical = 0

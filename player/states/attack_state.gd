@@ -1,0 +1,109 @@
+extends PlayerState
+## Plays one MoveData: startup -> active (hitbox on) -> recovery. Cancels: next hit, dodge, jump.
+var move: MoveData
+var t: float = 0.0
+var active_on: bool = false
+var active_over: bool = false
+var followed: bool = false
+
+func enter(args: Dictionary = {}) -> void:
+	move = args["move"]
+	t = 0.0
+	active_on = false
+	active_over = false
+	followed = false
+	player.current_move_id = move.id
+	player.last_move = null
+	player.face_for_attack()
+	player.hitbox.begin_swing(player.make_info(move))
+	player.visual.play_fit(move.animation, move.total_s())
+	if not player.is_on_floor():
+		if move.dive_speed > 0.0:
+			player.velocity = Vector3.ZERO
+		elif move.air_gravity_scale < 1.0:
+			player.velocity.y = maxf(player.velocity.y * 0.3, 1.0)
+			player.velocity.x *= 0.3
+			player.velocity.z *= 0.3
+
+func exit() -> void:
+	player.hitbox.set_active(false)
+	player.last_move = move
+	player.last_move_t = t
+	player.last_move_end_clock = player.clock
+
+func physics_update(delta: float) -> void:
+	t += delta
+	var airborne := not player.is_on_floor()
+	var in_active := t >= move.startup_s and t < move.active_end_s() and not active_over
+	if in_active != active_on:
+		active_on = in_active
+		player.hitbox.set_active(in_active)
+	_move_body(delta, airborne, in_active)
+	# launcher: hold Attack to jump up with the enemy
+	if move.follow_jump_speed > 0.0 and not followed and t >= move.active_end_s():
+		followed = true
+		if player.input.held(&"attack") and player.is_on_floor():
+			player.velocity.y = move.follow_jump_speed
+			player.change_state(&"jump", {"keep_velocity": true})
+			return
+	var cancelable_dodge := active_over or move.can_dodge_cancel_at(t)
+	if cancelable_dodge and player.buffer.consume(&"dodge", player.clock):
+		player.change_state(&"dodge")
+		return
+	if player.buffer.has(&"attack", player.clock):
+		var next := player.plan_attack(move, t)
+		if next != null:
+			player.start_attack(next)
+			return
+	if cancelable_dodge and player.buffer.has(&"jump", player.clock):
+		if player.is_on_floor():
+			player.buffer.consume(&"jump", player.clock)
+			player.change_state(&"jump")
+			return
+		if player.air_jumps_left > 0:
+			player.buffer.consume(&"jump", player.clock)
+			player.air_jumps_left -= 1
+			player.change_state(&"jump")
+			return
+	if t >= move.total_s():
+		player.idle_or_run()
+
+func _move_body(delta: float, airborne: bool, in_active: bool) -> void:
+	if move.dive_speed > 0.0:
+		# helm breaker: hover through startup, dive until we land, then recover
+		if t < move.startup_s:
+			player.velocity = Vector3.ZERO
+		elif not active_over:
+			player.velocity = Vector3(0, -move.dive_speed, 0)
+			if player.is_on_floor() and t > move.startup_s + 0.04:
+				active_over = true
+				player.hitbox.set_active(false)
+				active_on = false
+				t = maxf(t, move.active_end_s())
+				Events.camera_shake_requested.emit(0.22, 0.25)
+		else:
+			player.ground_accel(delta, Vector3.ZERO, 60.0)
+			player.apply_gravity(delta)
+		return
+	if move.lunge_speed > 0.0 and in_active:
+		player.velocity.x = player.facing.x * move.lunge_speed
+		player.velocity.z = player.facing.z * move.lunge_speed
+	else:
+		player.ground_accel(delta, Vector3.ZERO, 40.0 if not airborne else 6.0)
+	player.apply_gravity(delta, move.air_gravity_scale if airborne else 1.0)
+	if airborne and move.air_gravity_scale < 1.0:
+		_track_target(delta)
+
+## Air strings drift toward the enemy being juggled (height + a little sideways) so the chain connects.
+func _track_target(delta: float) -> void:
+	var tgt := player.attack_target()
+	if tgt == null:
+		return
+	var to := tgt.global_position - player.global_position
+	var want_vy := clampf((to.y - 0.2) * 5.0, -3.0, 9.0)
+	player.velocity.y = move_toward(player.velocity.y, want_vy, 70.0 * delta)
+	var flat := Vector3(to.x, 0, to.z)
+	if flat.length() > 1.2:
+		var v := flat.normalized() * 4.0
+		player.velocity.x = move_toward(player.velocity.x, v.x, 30.0 * delta)
+		player.velocity.z = move_toward(player.velocity.z, v.z, 30.0 * delta)

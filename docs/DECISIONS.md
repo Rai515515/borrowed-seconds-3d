@@ -13,3 +13,9 @@
 - Reason: Android phone not available on 2026-12-15; laptop run (45–49 FPS, not representative) only proves the perf scene works.
 - Re-test: run tools/phone_perf.sh 300 on the phone at the first chance. If FPS < 30 with Mobile, switch to Compatibility renderer. If FPS ≥ 30 at 8 enemies, try raising the cap.
 - Owner of the re-test: Antigravity (not Claude Code).
+
+## 2026-12-15 — D-02 — Studio change: Claude Code is the only coder for now (Rahul's call)
+Antigravity, Codex and other AIs are not used until Rahul says otherwise. Handoffs from the Duet channel are written for Claude Code. M1 is split into M1a (player + blade + dummy), M1b (Clocker, waves, Tick, style meter), M1c (touch UI, pause, APK).
+
+## 2026-12-15 — D-03 — MoveData has 4 extra fields (M1a)
+TECH_SPEC lists 13 MoveData fields; they are all there unchanged. Four optional fields were added (default = no effect) because the moves need them and no animation root motion is used: `lunge_speed` (stinger dash), `dive_speed` (helm breaker), `air_gravity_scale` (air string low gravity), `follow_jump_speed` (launcher hold-to-follow). Strings are stored as one MoveData per hit (ground_1..4, rush_3, air_1..3) linked by `cancels_into`.
