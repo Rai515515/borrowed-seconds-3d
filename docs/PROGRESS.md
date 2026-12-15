@@ -19,3 +19,6 @@
 - Laptop sanity (Vega 7, Mobile renderer, 10 s/step, another Godot running): n=4 avg 45, n=8 avg 47, n=12 avg 49, n=16 avg 48. Valid for "it runs", not phone numbers.
 - `tools/build_apk.sh` → `build/borrowed-seconds-3d-debug.apk` (30.9 MB, signed).
 - PHONE RUN: pending (no device attached yet).
+
+## M0 status
+Phone FPS test pending (no phone). Provisional renderer Mobile, enemy cap 8 — see D-PROVISIONAL-01.
