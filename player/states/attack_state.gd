@@ -46,6 +46,8 @@ func physics_update(delta: float) -> void:
 			player.velocity.y = move.follow_jump_speed
 			player.change_state(&"jump", {"keep_velocity": true})
 			return
+	if t >= move.active_end_s():
+		player.try_fire() # Tick can follow any swing once its active window is over
 	var cancelable_dodge := active_over or move.can_dodge_cancel_at(t)
 	if cancelable_dodge and player.buffer.consume(&"dodge", player.clock):
 		player.change_state(&"dodge")

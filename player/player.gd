@@ -2,6 +2,7 @@ class_name Player
 extends CharacterBody3D
 ## Third-person fighter. Gameplay drives movement (no root motion). States are child nodes of $States.
 signal state_changed(state_name: StringName)
+signal respawned
 
 const RUN_SPEED := 7.0
 const SPRINT_SPEED := 9.5
@@ -11,6 +12,11 @@ const AIR_ACCEL := 22.0
 const JUMP_VELOCITY := 9.5
 const MOVE_IDS: Array[StringName] = [&"ground_1", &"ground_2", &"ground_3", &"ground_4", &"rush_3", &"heavy",
 	&"launcher", &"stinger", &"air_1", &"air_2", &"air_3", &"helm_breaker"]
+## Tick pistol
+const TICK_DAMAGE := 5.0
+const TICK_INTERVAL := 0.12
+const TICK_RANGE := 30.0
+const TICK_STYLE := 3
 const SPECIALS: Array[StringName] = [&"launcher", &"stinger", &"helm_breaker", &"heavy"]
 
 @onready var pivot: Node3D = $Pivot
@@ -37,6 +43,9 @@ var last_move_end_clock: float = 0.0
 var spawn_transform: Transform3D
 var hits_landed: int = 0
 var current_move_id: StringName = &""
+var fire_cd: float = 0.0
+var shots_fired: int = 0
+var _charge_k: float = 0.0
 
 func _ready() -> void:
 	for id in MOVE_IDS:
@@ -63,6 +72,7 @@ func change_state(new_name: StringName, args: Dictionary = {}) -> void:
 func _physics_process(delta: float) -> void:
 	clock += delta
 	_poll_input(delta)
+	fire_cd = maxf(fire_cd - delta, 0.0)
 	if frozen:
 		return # hit-stop: hold velocity, timers and animation
 	if lock_target != null and not _target_ok(lock_target):
@@ -82,6 +92,11 @@ func _poll_input(delta: float) -> void:
 		attack_held_t = -1.0
 	if input.just_pressed(&"lock_on"):
 		toggle_lock()
+	# the chest clock glows while Attack is held toward the Heavy
+	var k := clampf((attack_held_t - 0.1) / 0.25, 0.0, 1.0) if attack_held_t >= 0.0 else 0.0
+	if k != _charge_k:
+		_charge_k = k
+		visual.set_telegraph(k, 3.0)
 
 func set_frozen(on: bool) -> void:
 	frozen = on
@@ -286,9 +301,74 @@ func handle_common_actions() -> bool:
 			air_jumps_left -= 1
 			change_state(&"jump")
 			return true
+	try_fire() # run-and-gun: shooting never blocks moving
 	return false
 
+# ---------- Tick pistol ----------
+## Hold Gun to fire (0.12 s apart). Called by states that allow shooting.
+func try_fire() -> bool:
+	if fire_cd > 0.0 or not input.held(&"gun"):
+		return false
+	fire_cd = TICK_INTERVAL
+	fire_tick()
+	return true
+
+func aim_direction(origin: Vector3) -> Vector3:
+	if lock_target != null and _target_ok(lock_target):
+		return (lock_target.global_position + Vector3(0, 0.95, 0) - origin).normalized()
+	var fwd := Vector3(0, 0, -1).rotated(Vector3.UP, camera_yaw())
+	var best: Node3D
+	var best_ang := 0.25 # ~14 degrees
+	for n in get_tree().get_nodes_in_group("targetable"):
+		var t := n as Node3D
+		if t == null or not _target_ok(t):
+			continue
+		var to := t.global_position + Vector3(0, 0.95, 0) - origin
+		if to.length() > TICK_RANGE:
+			continue
+		var flat := Vector3(to.x, 0, to.z)
+		var ang := flat.normalized().angle_to(fwd)
+		if ang < best_ang:
+			best_ang = ang
+			best = t
+	if best != null:
+		return (best.global_position + Vector3(0, 0.95, 0) - origin).normalized()
+	return fwd
+
+func fire_tick() -> void:
+	var origin := global_position + Vector3(0, 1.25, 0)
+	var aim := aim_direction(origin)
+	snap_face(aim)
+	shots_fired += 1
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(origin, origin + aim * TICK_RANGE, CombatConsts.L_WORLD | CombatConsts.L_ENEMY_HURT)
+	q.collide_with_areas = true
+	var res := space.intersect_ray(q)
+	var end := origin + aim * TICK_RANGE
+	var muzzle := origin + aim * 0.7
+	if not res.is_empty():
+		end = res["position"]
+		var hb := res["collider"] as HurtboxComponent
+		if hb != null:
+			var info := HitInfo.new()
+			info.damage = TICK_DAMAGE
+			info.knockback = Vector3.ZERO
+			info.hitstop_s = 0.0
+			info.style_points = TICK_STYLE
+			info.move_id = &"tick"
+			info.source = self
+			info.keep_airborne = true
+			info.no_flinch = true
+			if hb.receive_hit(info):
+				hits_landed += 1
+				StyleMeter.add_hit(&"tick", TICK_STYLE)
+		else:
+			HitSpark.spawn(get_tree().current_scene, end, Color(0.5, 1.0, 1.0))
+	TickFx.shot(get_tree().current_scene, muzzle, end)
+	# TODO(sound): pistol shot when a CC0 sfx exists in the repo
+
 func _on_hitbox_hit(_target: Node, info: HitInfo) -> void:
+	StyleMeter.add_hit(info.move_id, float(info.style_points))
 	hits_landed += 1
 	HitStop.request(self, info.hitstop_s)
 	if info.heavy:
@@ -311,6 +391,7 @@ func receive_hit(info: HitInfo) -> bool:
 			visual.flash(0.25, Color(0.3, 1.0, 1.0))
 		return false
 	health.damage(info.damage)
+	StyleMeter.player_hit()
 	Events.hit_landed.emit(info.source, self, info.damage)
 	visual.flash()
 	HitSpark.spawn(get_tree().current_scene, global_position + Vector3(0, 1.1, 0), Color(1, 0.4, 0.3))
@@ -332,4 +413,7 @@ func respawn() -> void:
 	health.heal_full()
 	last_move = null
 	buffer.clear()
+	set_lock(null)
+	StyleMeter.reset()
 	change_state(&"idle")
+	respawned.emit()

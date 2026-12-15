@@ -1,7 +1,8 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
+[ext_resource type="Script" path="res://combat/blob_shadow.gd" id="30"]
 [ext_resource type="Script" path="res://enemies/dummy/dummy.gd" id="1"]
-[ext_resource type="PackedScene" path="res://player/visual/player_visual.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://enemies/dummy/dummy_visual.tscn" id="2"]
 [ext_resource type="Script" path="res://combat/hitbox_component.gd" id="3"]
 [ext_resource type="Script" path="res://combat/hurtbox_component.gd" id="4"]
 [ext_resource type="Script" path="res://combat/health_component.gd" id="5"]
@@ -52,3 +53,6 @@ shape = SubResource("hurt")
 [node name="Health" type="Node" parent="."]
 script = ExtResource("5")
 max_health = 300.0
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+script = ExtResource("30")

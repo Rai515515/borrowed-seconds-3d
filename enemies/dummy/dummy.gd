@@ -141,6 +141,14 @@ func receive_hit(info: HitInfo) -> bool:
 	visual.flash()
 	HitSpark.spawn(get_tree().current_scene, global_position + Vector3(0, 1.1, 0))
 	HitStop.request(self, info.hitstop_s)
+	if info.no_flinch:
+		if health.is_dead():
+			Events.enemy_died.emit(self)
+			_enter(S.DEAD)
+		elif was_airborne:
+			juggle_left = CombatConsts.JUGGLE_TIME_S
+			velocity.y = maxf(velocity.y, -1.0)
+		return true
 	hitbox.set_active(false)
 	var kb := info.knockback
 	velocity.x = kb.x

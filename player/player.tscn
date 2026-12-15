@@ -1,5 +1,6 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=22 format=3]
 
+[ext_resource type="Script" path="res://combat/blob_shadow.gd" id="30"]
 [ext_resource type="Script" path="res://player/player.gd" id="1"]
 [ext_resource type="PackedScene" path="res://player/visual/player_visual.tscn" id="2"]
 [ext_resource type="Script" path="res://combat/hitbox_component.gd" id="3"]
@@ -14,6 +15,7 @@
 [ext_resource type="Script" path="res://player/states/dodge_state.gd" id="15"]
 [ext_resource type="Script" path="res://player/states/hitstun_state.gd" id="16"]
 [ext_resource type="Script" path="res://player/states/dead_state.gd" id="17"]
+[ext_resource type="PackedScene" path="res://assets/models/chrono_blade/bs3d_weapon_chrono_blade.glb" id="18"]
 
 [sub_resource type="CapsuleShape3D" id="body"]
 radius = 0.35
@@ -38,6 +40,7 @@ shape = SubResource("body")
 [node name="Pivot" type="Node3D" parent="."]
 
 [node name="Visual" parent="Pivot" instance=ExtResource("2")]
+weapon = ExtResource("18")
 
 [node name="Hitbox" type="Area3D" parent="Pivot"]
 collision_layer = 0
@@ -88,3 +91,6 @@ script = ExtResource("16")
 
 [node name="Dead" type="Node" parent="States"]
 script = ExtResource("17")
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+script = ExtResource("30")

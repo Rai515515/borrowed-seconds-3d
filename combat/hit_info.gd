@@ -9,3 +9,6 @@ var style_points: int = 0
 var move_id: StringName = &""
 var source: Node3D
 var heavy: bool = false
+## Tick pistol: keeps an airborne target floating (resets its juggle timer) and never staggers a grounded one.
+var keep_airborne: bool = false
+var no_flinch: bool = false

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"clocker_swipe"
+animation = &"Sword_Attack"
+damage = 10.0
+startup_s = 0.6
+active_s = 0.2
+recovery_s = 0.7
+hitstop_s = 0.07
+knockback = Vector3(0, 0, -4)
+style_points = 0

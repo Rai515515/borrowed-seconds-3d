@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="MissionWaves" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/waves/mission_waves.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+max_alive = 8
+arenas = [PackedInt32Array(3, 4), PackedInt32Array(4, 5), PackedInt32Array(5, 6, 8)]

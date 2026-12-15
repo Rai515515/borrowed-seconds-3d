@@ -1,5 +1,5 @@
 extends PlayerState
-## TODO(M1c): replace the auto-respawn with the pause-menu restart.
+## TODO(M1c): the pause menu / mission controller may take over; for now auto-respawn after 2 s.
 var t: float = 0.0
 
 func enter(_args: Dictionary = {}) -> void:
@@ -11,5 +11,5 @@ func physics_update(delta: float) -> void:
 	t += delta
 	player.apply_gravity(delta)
 	player.ground_accel(delta, Vector3.ZERO, 30.0)
-	if t >= 3.0:
+	if t >= 2.0:
 		player.respawn()

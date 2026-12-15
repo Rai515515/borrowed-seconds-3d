@@ -1,6 +1,81 @@
 extends Node
-## Style ranks D..SSS with variety rule. TODO: M1.
+## Style ranks D..SSS (docs/GDD.md "Style meter"). Hit adds points x variety multiplier; getting hit drops 2 ranks;
+## points decay every second, faster at high ranks. Pure maths + `rank_changed` so it unit-tests without the engine.
 signal rank_changed(rank: String)
 const RANKS: Array[String] = ["D", "C", "B", "A", "S", "SS", "SSS"]
 const THRESHOLDS: Array[int] = [0, 100, 250, 450, 700, 1000, 1400]
+## points lost per second at each rank (starting values, tune in playtests)
+const DECAY: Array[float] = [8.0, 14.0, 22.0, 30.0, 38.0, 46.0, 56.0]
+const VARIETY_WINDOW := 6
+const REPEAT_LIMIT := 3
+const REPEAT_MULT := 0.3
 var points: float = 0.0
+var rank_index: int = 0
+var best_rank_index: int = 0
+var _recent: Array[StringName] = []
+
+func rank() -> String:
+	return RANKS[rank_index]
+
+## 0..1 progress from this rank's threshold to the next (1.0 at SSS).
+func progress_to_next() -> float:
+	if rank_index >= RANKS.size() - 1:
+		return 1.0
+	var lo := float(THRESHOLDS[rank_index])
+	var hi := float(THRESHOLDS[rank_index + 1])
+	return clampf((points - lo) / (hi - lo), 0.0, 1.0)
+
+func rank_for_points(p: float) -> int:
+	var r := 0
+	for i in THRESHOLDS.size():
+		if p >= float(THRESHOLDS[i]):
+			r = i
+	return r
+
+## Returns the points actually gained (after the variety multiplier).
+func add_hit(move_id: StringName, base_points: float) -> float:
+	_recent.append(move_id)
+	if _recent.size() > VARIETY_WINDOW:
+		_recent.pop_front()
+	var same := 0
+	for m in _recent:
+		if m == move_id:
+			same += 1
+	var mult := REPEAT_MULT if same >= REPEAT_LIMIT else 1.0
+	var gained := base_points * mult
+	points += gained
+	_update_rank()
+	return gained
+
+## The player got hit: drop 2 ranks (points go to the bottom of the new rank).
+func player_hit() -> void:
+	var target := maxi(rank_index - 2, 0)
+	points = minf(points, float(THRESHOLDS[target]))
+	_recent.clear()
+	_update_rank()
+
+func advance(dt: float) -> void:
+	if points <= 0.0:
+		return
+	points = maxf(points - DECAY[rank_index] * dt, 0.0)
+	_update_rank()
+
+func reset() -> void:
+	points = 0.0
+	_recent.clear()
+	var old := rank_index
+	rank_index = 0
+	best_rank_index = 0
+	if old != 0:
+		rank_changed.emit(RANKS[0])
+
+func _update_rank() -> void:
+	var r := rank_for_points(points)
+	if r != rank_index:
+		rank_index = r
+		best_rank_index = maxi(best_rank_index, r)
+		rank_changed.emit(RANKS[r])
+	best_rank_index = maxi(best_rank_index, rank_index)
+
+func _process(delta: float) -> void:
+	advance(delta)

@@ -1,0 +1,53 @@
+extends SceneTree
+## Variety rule: spamming one move stays <= B; varied moves reach S. Hit drops 2 ranks. Decay works.
+var fails := 0
+func check(ok: bool, msg: String) -> void:
+	if not ok:
+		fails += 1
+		print("FAIL ", msg)
+
+func _init() -> void:
+	var sm: Node = load("res://core/style_meter.gd").new()
+	# repeats: 3rd use of the same move inside the last 6 is worth x0.3
+	check(is_equal_approx(sm.add_hit(&"launcher", 25.0), 25.0), "1st launcher full")
+	check(is_equal_approx(sm.add_hit(&"launcher", 25.0), 25.0), "2nd launcher full")
+	check(is_equal_approx(sm.add_hit(&"launcher", 25.0), 7.5), "3rd launcher x0.3")
+	# spam one move 3 hits/s for 90 s
+	sm.reset()
+	var best_spam := 0
+	for i in 90 * 30:
+		if i % 10 == 0:
+			sm.add_hit(&"launcher", 25.0)
+		sm.advance(1.0 / 30.0)
+		best_spam = maxi(best_spam, sm.rank_index)
+	check(best_spam <= 2, "spam stays <= B (best rank index %d)" % best_spam)
+	# varied moves at the same hit rate
+	sm.reset()
+	var ids: Array[StringName] = [&"ground_1", &"ground_2", &"ground_3", &"ground_4", &"launcher", &"air_1", &"air_2", &"air_3", &"helm_breaker", &"stinger", &"heavy", &"rush_3"]
+	var pts: Array[float] = [10, 12, 12, 30, 25, 12, 12, 25, 40, 25, 40, 35]
+	var best_var := 0
+	for i in 60 * 30:
+		if i % 10 == 0:
+			var k := (i / 10) % ids.size()
+			sm.add_hit(ids[k], pts[k])
+		sm.advance(1.0 / 30.0)
+		best_var = maxi(best_var, sm.rank_index)
+	check(best_var >= 4, "varied moves reach S (best rank index %d)" % best_var)
+	# a hit drops 2 ranks
+	sm.reset()
+	sm.points = 720.0
+	sm._update_rank()
+	check(sm.rank() == "S", "S at 720")
+	sm.player_hit()
+	check(sm.rank() == "B", "hit drops S -> B (2 ranks), got %s" % sm.rank())
+	# decay is faster at higher ranks
+	check(sm.DECAY[6] > sm.DECAY[1], "decay rises with rank")
+	sm.reset()
+	sm.points = 300.0
+	sm._update_rank()
+	sm.advance(2.0)
+	check(sm.points < 300.0 - 2.0 * 21.0, "points decay (got %.1f)" % sm.points)
+	sm.free()
+	if fails == 0:
+		print("unit style_meter ok")
+	quit(1 if fails > 0 else 0)

@@ -1,0 +1,233 @@
+class_name Clocker
+extends CharacterBody3D
+## Clocker: melee grunt. Node-based state machine under $States (idle, approach, circle, windup, strike, recover,
+## hitstun, airborne, knockdown, dead). Everything is scaled by TimeDebt.world_scale (perfect-dodge slow-mo).
+## "swipe" / "lunge" are the same WindUp -> Strike states fed a different MoveData (data/enemies/clocker.tres).
+signal windup_started(move: MoveData)
+signal strike_started(move: MoveData)
+signal died(who: Clocker)
+
+@export var data: EnemyData = preload("res://data/enemies/clocker.tres")
+## seconds into the Sword_Attack clip where the blow visibly lands (the wind-up is played so it lines up)
+@export var hit_frame_s: float = 0.42
+
+@onready var pivot: Node3D = $Pivot
+@onready var visual: PlayerVisual = $Pivot/Visual
+@onready var hitbox: HitboxComponent = $Pivot/Hitbox
+@onready var hurtbox: HurtboxComponent = $Hurtbox
+@onready var health: HealthComponent = $Health
+@onready var agent: NavigationAgent3D = $Nav
+
+var states: Dictionary = {}
+var state: EnemyState
+var state_name: StringName = &""
+var frozen: bool = false
+var dt: float = 0.0              # this frame's delta x world_scale
+var clock: float = 0.0           # scaled seconds alive
+var juggle_left: float = 0.0
+var air_time: float = 0.0
+var warp_left: float = 0.0
+var circle_dir: float = 1.0
+var attack_cooldown: float = 0.0
+var hits_taken: int = 0
+var attacks_started: int = 0
+var player: Player
+var _nav_t: float = 0.0
+var _dead: bool = false
+
+func _ready() -> void:
+	add_to_group("targetable")
+	add_to_group("clockers")
+	health.max_health = data.max_hp
+	health.current = data.max_hp
+	circle_dir = 1.0 if randf() < 0.5 else -1.0
+	for s in $States.get_children():
+		var es := s as EnemyState
+		es.enemy = self
+		states[StringName(String(s.name).to_lower())] = es
+	hitbox.hit.connect(func(_t: Node, info: HitInfo) -> void: HitStop.request(self, info.hitstop_s))
+	agent.path_desired_distance = 0.6
+	agent.target_desired_distance = 1.0
+	_nav_t = randf() * 0.3
+	change_state(&"idle")
+
+func is_alive() -> bool:
+	return not _dead
+
+func director() -> EnemyDirector:
+	return get_tree().get_first_node_in_group("enemy_director") as EnemyDirector
+
+func get_player() -> Player:
+	if player == null or not is_instance_valid(player):
+		player = get_tree().get_first_node_in_group("player") as Player
+	return player
+
+## Cyan flash + short pause while the enemy "warps in".
+func warp_in(seconds: float = 0.5) -> void:
+	warp_left = seconds
+	visual.flash(seconds, Color(0.2, 0.95, 1.0))
+
+func set_frozen(on: bool) -> void:
+	frozen = on
+	visual.set_frozen(on)
+
+func change_state(n: StringName, args: Dictionary = {}) -> void:
+	if state != null:
+		state.exit()
+	state_name = n
+	state = states[n]
+	state.enter(args)
+
+func _physics_process(delta: float) -> void:
+	if frozen:
+		return
+	var s := TimeDebt.world_scale
+	dt = delta * s
+	clock += dt
+	if warp_left > 0.0:
+		warp_left -= dt
+	attack_cooldown = maxf(attack_cooldown - dt, 0.0)
+	if juggle_left > 0.0:
+		juggle_left -= dt
+	if is_on_floor():
+		air_time = 0.0
+		if velocity.y <= 0.0:
+			velocity.y = -0.5
+	else:
+		air_time += delta
+		var g := CombatConsts.GRAVITY * (CombatConsts.JUGGLE_GRAVITY_SCALE if juggle_left > 0.0 else 1.0)
+		velocity.y -= g * dt
+	state.physics_update(dt)
+	# velocity is in "world" m/s; the world runs at s x real time
+	velocity *= s
+	move_and_slide()
+	velocity /= s
+
+# ---------- helpers for states ----------
+func friction(rate: float) -> void:
+	var h := Vector3(velocity.x, 0, velocity.z).move_toward(Vector3.ZERO, rate * dt)
+	velocity.x = h.x
+	velocity.z = h.z
+
+func flat_to_player() -> Vector3:
+	var p := get_player()
+	if p == null:
+		return Vector3.ZERO
+	var to := p.global_position - global_position
+	to.y = 0
+	return to
+
+func face(dir: Vector3, rate: float = -1.0) -> void:
+	if dir.length() < 0.001:
+		return
+	var want := atan2(-dir.x, -dir.z)
+	var r := data.turn_rate if rate < 0.0 else rate
+	pivot.rotation.y = lerp_angle(pivot.rotation.y, want, 1.0 - exp(-r * dt))
+
+func facing() -> Vector3:
+	return Vector3(-sin(pivot.rotation.y), 0, -cos(pivot.rotation.y))
+
+## Walk direction toward `target`: nav path if one exists, else straight; then side-step walls, then spread from friends.
+func steer(target: Vector3) -> Vector3:
+	var direct := target - global_position
+	direct.y = 0
+	var dir := direct.normalized() if direct.length() > 0.01 else Vector3.ZERO
+	_nav_t -= dt
+	if _nav_t <= 0.0:
+		_nav_t = 0.3
+		agent.target_position = target
+	if NavigationServer3D.map_get_iteration_id(agent.get_navigation_map()) > 0 and not agent.is_navigation_finished():
+		var nxt := agent.get_next_path_position() - global_position
+		nxt.y = 0
+		if nxt.length() > 0.2:
+			dir = nxt.normalized()
+	dir = _sidestep_walls(dir)
+	return dir
+
+func _sidestep_walls(dir: Vector3) -> Vector3:
+	if dir == Vector3.ZERO:
+		return dir
+	var space := get_world_3d().direct_space_state
+	for ang in [0.0, 0.9, -0.9, 1.7, -1.7]:
+		var d := dir.rotated(Vector3.UP, ang)
+		var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.6, 0), global_position + Vector3(0, 0.6, 0) + d * 1.3, CombatConsts.L_WORLD)
+		if space.intersect_ray(q).is_empty():
+			return d
+	return dir
+
+func separation() -> Vector3:
+	var push := Vector3.ZERO
+	for n in get_tree().get_nodes_in_group("clockers"):
+		var o := n as Clocker
+		if o == null or o == self or o._dead:
+			continue
+		var away := global_position - o.global_position
+		away.y = 0
+		var d := away.length()
+		if d < 1.6 and d > 0.001:
+			push += away.normalized() * (1.6 - d)
+	return push
+
+func release_token() -> void:
+	var d := director()
+	if d != null:
+		d.release_token(self)
+
+# ---------- being hit ----------
+func receive_hit(info: HitInfo) -> bool:
+	if _dead or state_name == &"knockdown" or warp_left > 0.0:
+		return false
+	var was_airborne := not is_on_floor()
+	health.damage(info.damage)
+	hits_taken += 1
+	Events.hit_landed.emit(info.source, self, info.damage)
+	visual.flash()
+	HitSpark.spawn(get_tree().current_scene, global_position + Vector3(0, 1.1, 0))
+	HitStop.request(self, info.hitstop_s)
+	if health.is_dead():
+		_die(info)
+		return true
+	if info.no_flinch:
+		# Tick: no stagger on the ground; in the air it keeps the enemy floating
+		if was_airborne:
+			juggle_left = CombatConsts.JUGGLE_TIME_S
+			velocity.y = maxf(velocity.y, -1.0)
+		return true
+	hitbox.set_active(false)
+	release_token()
+	var kb := info.knockback
+	velocity.x = kb.x
+	velocity.z = kb.z
+	if info.launch_height > 0.0:
+		velocity.y = maxf(velocity.y, sqrt(2.0 * CombatConsts.GRAVITY * info.launch_height * data.launch_mult))
+	elif kb.y < 0.0:
+		velocity.y = kb.y
+	if was_airborne:
+		juggle_left = CombatConsts.JUGGLE_TIME_S
+	if velocity.y > 0.5 or was_airborne:
+		change_state(&"airborne")
+	else:
+		change_state(&"hitstun", {"long": kb.length() >= 8.0})
+	return true
+
+## Test/dev helper: a normal hit that kills.
+func debug_kill() -> void:
+	var i := HitInfo.new()
+	i.damage = 99999.0
+	i.hitstop_s = 0.0
+	warp_left = 0.0
+	receive_hit(i)
+
+func _die(info: HitInfo) -> void:
+	if _dead:
+		return
+	_dead = true
+	remove_from_group("targetable")
+	hitbox.set_active(false)
+	release_token()
+	var kb := info.knockback
+	velocity.x = kb.x
+	velocity.z = kb.z
+	Events.enemy_died.emit(self)
+	died.emit(self)
+	change_state(&"dead")

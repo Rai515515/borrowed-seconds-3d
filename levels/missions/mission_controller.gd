@@ -1,0 +1,229 @@
+class_name MissionController
+extends Node
+## Mission 1 "First Loan" flow (DRAFT framework; M3 hardens it). Plain node inside the level scene.
+## Arena rule (GDD): player enters arena_0N_zone -> that arena's gates close -> waves -> exit gate opens.
+## Gates: A1 = gate_01 in / gate_02 out, A2 = gate_03 / gate_04, A3 = gate_05 / none. Exit gates also open the next
+## arena's entry gate, so the alley is one walk.
+signal arena_started(arena: int)
+signal arena_cleared(arena: int)
+signal mission_cleared(stats: Dictionary)
+const GATE_RISE := 3.8
+const GATE_TIME := 0.6
+const ENTRY_GATE: Array[int] = [1, 3, 5]
+const EXIT_GATE: Array[int] = [2, 4, 0]
+const LIGHT_COLORS := {
+	"cyan": Color(0.0, 0.85, 1.0), "magenta": Color(1.0, 0.15, 0.7),
+	"amber": Color(1.0, 0.6, 0.2), "green": Color(0.3, 1.0, 0.4)}
+const TRAINING_SCENE := "res://levels/test/arena_m1.tscn"
+
+## Found by name among our siblings in mission_01.tscn (node-typed exports did not resolve from the .tscn in 4.7).
+var player: Player
+var hud: Hud
+var spawner: WaveSpawner
+var nav_region: NavigationRegion3D
+var level: Node3D
+var rig: CameraRig
+var gates: Dictionary = {}          # int -> MeshInstance3D
+var gate_open: Dictionary = {}
+var _gate_tw: Dictionary = {}
+var zones: Array[Area3D] = []
+var end_area: Area3D
+var state: StringName = &"start"    # start, between, arena, final_clear, done
+var current_arena: int = -1
+var next_arena: int = 0
+var elapsed: float = 0.0
+var damage_taken: float = 0.0
+var nav_bake_ms: int = -1
+var stats: Dictionary = {}
+
+func _ready() -> void:
+	var root := get_parent()
+	player = root.get_node("Player")
+	hud = root.get_node("Hud")
+	spawner = root.get_node("WaveSpawner")
+	nav_region = root.get_node("NavRegion")
+	level = root.get_node("NavRegion/Level")
+	rig = root.get_node("CameraRig")
+	TimeDebt.world_scale = 1.0
+	StyleMeter.reset()
+	var t0 := Time.get_ticks_msec()
+	if nav_region != null:
+		nav_region.bake_navigation_mesh(false)
+		nav_bake_ms = Time.get_ticks_msec() - t0
+	for i in range(1, 6):
+		gates[i] = level.get_node("gate_%02d" % i)
+		gate_open[i] = false
+	_make_zones()
+	_make_lights()
+	var sp := level.get_node("spawn_player") as Node3D
+	player.global_position = sp.global_position + Vector3(0, 0.05, 0)
+	player.spawn_transform = player.global_transform
+	rig.target = player
+	rig.global_position = player.global_position + Vector3(0, rig.pivot_height, 0)
+	hud.bind_player(player)
+	spawner.level = level
+	spawner.enemy_root = get_parent().get_node("Enemies")
+	spawner.player = player
+	spawner.wave_started.connect(_on_wave_started)
+	spawner.wave_cleared.connect(_on_wave_cleared)
+	spawner.arena_finished.connect(_on_arena_finished)
+	player.respawned.connect(_on_player_respawned)
+	Events.hit_landed.connect(_on_hit_landed)
+	Events.player_died.connect(func() -> void: hud.show_banner("YOU DIED", 2.0))
+	GameState.set_state(&"mission_1")
+	hud.show_banner("MISSION 1: FIRST LOAN", 3.0)
+	state = &"between"
+	set_gate(1, true)
+
+var _frames: int = 0
+
+func _physics_process(_delta: float) -> void:
+	_frames += 1
+
+func _process(delta: float) -> void:
+	if state != &"done":
+		elapsed += delta
+
+# ---------- level markers ----------
+func _make_zones() -> void:
+	for i in 3:
+		var m := level.get_node("arena_%02d_zone" % (i + 1)) as Node3D
+		var a := Area3D.new()
+		a.name = "ZoneArea%d" % (i + 1)
+		a.collision_layer = 0
+		a.collision_mask = CombatConsts.L_PLAYER_BODY
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		# the empty's scale is the half size; shrink a little so a gate never closes on the player
+		bs.size = Vector3(maxf(m.scale.x * 2.0 - 1.0, 1.0), m.scale.y * 2.0, maxf(m.scale.z * 2.0 - 1.0, 1.0))
+		cs.shape = bs
+		a.add_child(cs)
+		a.position = level.to_local(m.global_position)  # set before entering the tree
+		level.add_child(a)
+		a.body_entered.connect(_on_zone_entered.bind(i))
+		zones.append(a)
+	var me := level.get_node("mission_end") as Node3D
+	end_area = Area3D.new()
+	end_area.name = "EndArea"
+	end_area.collision_layer = 0
+	end_area.collision_mask = CombatConsts.L_PLAYER_BODY
+	var ecs := CollisionShape3D.new()
+	var ebs := BoxShape3D.new()
+	ebs.size = Vector3(5, 3, 4)
+	ecs.shape = ebs
+	end_area.add_child(ecs)
+	end_area.position = level.to_local(me.global_position + Vector3(0, 1.5, 0))
+	level.add_child(end_area)
+	end_area.body_entered.connect(_on_end_entered)
+
+func _make_lights() -> void:
+	for n in level.get_children():
+		if not String(n.name).begins_with("light_"):
+			continue
+		var parts := String(n.name).split("_")
+		var col: Color = LIGHT_COLORS.get(parts[1], Color.WHITE)
+		var l := OmniLight3D.new()
+		l.light_color = col
+		l.omni_range = 7.0
+		l.light_energy = 1.5
+		l.shadow_enabled = false
+		level.add_child(l)
+		l.global_position = (n as Node3D).global_position
+
+# ---------- gates ----------
+func set_gate(i: int, open: bool, instant: bool = false) -> void:
+	if i <= 0 or gate_open[i] == open:
+		return
+	gate_open[i] = open
+	var g := gates[i] as MeshInstance3D
+	var body := g.get_child(0) as StaticBody3D
+	var y := GATE_RISE if open else 0.0
+	if instant:
+		g.position.y = y
+		body.collision_layer = 0 if open else CombatConsts.L_WORLD
+		return
+	if _gate_tw.has(i) and (_gate_tw[i] as Tween).is_valid():
+		(_gate_tw[i] as Tween).kill()
+	var tw := create_tween()
+	_gate_tw[i] = tw
+	tw.tween_property(g, "position:y", y, GATE_TIME).set_trans(Tween.TRANS_SINE)
+	if open:
+		tw.tween_callback(func() -> void: body.collision_layer = 0)
+	else:
+		body.collision_layer = CombatConsts.L_WORLD # solid from the moment it starts to come down
+
+func is_gate_open(i: int) -> bool:
+	return gate_open[i]
+
+# ---------- flow ----------
+func _on_zone_entered(body: Node3D, arena: int) -> void:
+	if body != player or state != &"between" or arena != next_arena or _frames < 3:
+		return
+	# the physics body can still sit at its old spot for the first step: double-check by maths
+	var a := zones[arena]
+	var half := (a.get_child(0) as CollisionShape3D).shape.size * 0.5 as Vector3
+	var d := (player.global_position - a.global_position).abs()
+	if d.x > half.x or d.z > half.z:
+		return
+	start_arena(arena)
+
+func start_arena(arena: int) -> void:
+	current_arena = arena
+	state = &"arena"
+	set_gate(ENTRY_GATE[arena], false)
+	set_gate(EXIT_GATE[arena], false)
+	var gp := (gates[ENTRY_GATE[arena]] as Node3D).global_position
+	player.spawn_transform = Transform3D(Basis.IDENTITY, Vector3(gp.x, 0.05, gp.z - 2.5))
+	hud.show_banner("ARENA %d" % (arena + 1), 2.0)
+	arena_started.emit(arena)
+	spawner.start_arena(arena)
+
+func _on_wave_started(arena: int, wave: int, count: int) -> void:
+	var total := spawner.waves.wave_count(arena)
+	hud.set_wave_text("Arena %d   Wave %d/%d   Enemies %d" % [arena + 1, wave + 1, total, count])
+	hud.show_banner("WAVE %d / %d" % [wave + 1, total], 1.5)
+
+func _on_wave_cleared(_arena: int, _wave: int) -> void:
+	hud.set_wave_text("")
+
+func _on_arena_finished(arena: int) -> void:
+	arena_cleared.emit(arena)
+	hud.set_wave_text("")
+	if arena >= 2:
+		state = &"final_clear"
+		hud.show_banner("ARENA CLEAR - head for the pawn shop", 4.0)
+		return
+	state = &"between"
+	next_arena = arena + 1
+	hud.show_banner("ARENA CLEAR - GO", 3.0)
+	set_gate(EXIT_GATE[arena], true)
+	set_gate(ENTRY_GATE[arena + 1], true)
+
+func _on_end_entered(body: Node3D) -> void:
+	if body != player or state != &"final_clear" or _frames < 3:
+		return
+	state = &"done"
+	stats = {"time": elapsed, "rank": StyleMeter.RANKS[StyleMeter.best_rank_index], "damage": damage_taken}
+	var secs := int(elapsed)
+	hud.hide_banner_now()
+	hud.show_clear("MISSION CLEAR\n\nClear time      %d:%02d\nHighest style   %s\nDamage taken    %d\n\nR  restart        T  training arena" % [
+		secs / 60, secs % 60, stats["rank"], int(damage_taken)])
+	mission_cleared.emit(stats)
+
+func _on_hit_landed(_attacker: Node, target: Node, damage: float) -> void:
+	if target == player:
+		damage_taken += damage
+
+func _on_player_respawned() -> void:
+	if state == &"arena":
+		hud.show_banner("RETRY - ARENA %d" % (current_arena + 1), 2.0)
+		spawner.restart_arena(1.0)
+
+func _unhandled_input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k == null or not k.pressed or k.echo:
+		return
+	if k.keycode == KEY_F2 or (state == &"done" and k.keycode == KEY_T):
+		get_tree().change_scene_to_file(TRAINING_SCENE)
+	elif state == &"done" and k.keycode == KEY_R:
+		get_tree().reload_current_scene()

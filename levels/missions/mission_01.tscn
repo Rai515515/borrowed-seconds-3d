@@ -1,0 +1,67 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/mission1/bs3d_level_mission1.glb" id="1"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://camera/camera_rig.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://ui/hud/hud.tscn" id="4"]
+[ext_resource type="Script" path="res://enemies/enemy_director.gd" id="5"]
+[ext_resource type="Script" path="res://levels/missions/wave_spawner.gd" id="6"]
+[ext_resource type="Script" path="res://levels/missions/mission_controller.gd" id="7"]
+[ext_resource type="Resource" path="res://data/waves/mission_01.tres" id="8"]
+[ext_resource type="PackedScene" path="res://enemies/clocker/clocker.tscn" id="9"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.02, 0.025, 0.05, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.35, 0.4, 0.6, 1)
+ambient_light_energy = 0.6
+glow_enabled = true
+glow_intensity = 0.8
+glow_hdr_threshold = 1.0
+fog_enabled = true
+fog_light_color = Color(0.06, 0.05, 0.12, 1)
+fog_density = 0.012
+
+[sub_resource type="NavigationMesh" id="nav"]
+geometry_parsed_geometry_type = 1
+cell_size = 0.2
+cell_height = 0.1
+agent_height = 1.8
+agent_radius = 0.4
+agent_max_climb = 0.3
+
+[node name="Mission01" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Moon" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 20, 0)
+light_color = Color(0.6, 0.7, 1, 1)
+light_energy = 0.6
+shadow_enabled = false
+
+[node name="NavRegion" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("nav")
+
+[node name="Level" parent="NavRegion" instance=ExtResource("1")]
+
+[node name="Enemies" type="Node3D" parent="."]
+
+[node name="Player" parent="." instance=ExtResource("2")]
+
+[node name="CameraRig" parent="." instance=ExtResource("3")]
+
+[node name="Hud" parent="." instance=ExtResource("4")]
+
+[node name="EnemyDirector" type="Node" parent="."]
+script = ExtResource("5")
+
+[node name="WaveSpawner" type="Node" parent="."]
+script = ExtResource("6")
+waves = ExtResource("8")
+enemy_scene = ExtResource("9")
+
+[node name="MissionController" type="Node" parent="."]
+script = ExtResource("7")

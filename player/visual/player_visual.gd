@@ -2,7 +2,16 @@ class_name PlayerVisual
 extends Node3D
 ## Visual wrapper: swap `model` (same skeleton + UAL clips) to change the look, no code changes.
 ## Also owns anim playback, hit-stop pausing, white flash and telegraph glow.
-@export var model: PackedScene = preload("res://assets/third_party/quaternius_ual/ual1.glb")
+@export var model: PackedScene = preload("res://assets/models/debtor/bs3d_hero_debtor.glb")
+## Shared UAL clips, used when the model has no AnimationPlayer of its own (Debtor, Clocker).
+@export var library: AnimationLibrary = preload("res://assets/models/ual_library.res")
+## Optional weapon glued to a hand bone (the Chrono Blade for the player).
+@export var weapon: PackedScene
+@export var weapon_bone: String = "DEF-hand.R"
+@export var weapon_pos: Vector3 = Vector3(-0.0088, 0.0611, 0.0004)
+@export var weapon_rot_deg: Vector3 = Vector3(90, 0, 0)
+## Add the CoatFollow modifier if the skeleton has coat bones (Debtor).
+@export var coat_follow: bool = true
 ## Quaternius rigs face +Z; the game's forward is -Z.
 @export var yaw_offset: float = PI
 ## alpha 0 = keep the model's own look
@@ -17,13 +26,36 @@ var _glow: Color = Color(0, 0, 0, 0)
 var _time: float = 0.0
 var _frozen: bool = false
 var _warned: Dictionary = {}
+var skeleton: Skeleton3D
+var _glow_mats: Array[StandardMaterial3D] = []  # per-instance copies of `telegraph_glow`
+var _glow_base: Array[Color] = []
+var _glow_base_e: Array[float] = []
+var _tele: float = 0.0
 
 func _ready() -> void:
 	var inst := model.instantiate() as Node3D
 	inst.rotation.y = yaw_offset
 	add_child(inst)
 	anim = inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if anim == null and library != null:
+		anim = AnimationPlayer.new()
+		inst.add_child(anim)
+		anim.add_animation_library(&"", library)
+	skeleton = inst.find_child("Skeleton3D", true, false) as Skeleton3D
 	_collect(inst)
+	_setup_glow_materials()
+	if skeleton != null and weapon != null:
+		var ba := BoneAttachment3D.new()
+		skeleton.add_child(ba)
+		ba.bone_name = weapon_bone
+		var w := weapon.instantiate() as Node3D
+		w.position = weapon_pos
+		w.rotation_degrees = weapon_rot_deg
+		ba.add_child(w)
+		_collect(w)
+		_setup_glow_materials()
+	if skeleton != null and coat_follow and skeleton.find_bone("coat.F.L") >= 0:
+		skeleton.add_child(CoatFollow.new())
 	_overlay = StandardMaterial3D.new()
 	_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -38,6 +70,28 @@ func _collect(n: Node) -> void:
 		_meshes.append(n)
 	for c in n.get_children():
 		_collect(c)
+
+## Give every mesh its own copy of the `telegraph_glow` material (glb materials are shared by all instances).
+func _setup_glow_materials() -> void:
+	for m in _meshes:
+		if m.mesh == null:
+			continue
+		for i in m.mesh.get_surface_count():
+			var mat := m.get_active_material(i) as StandardMaterial3D
+			if mat != null and mat.resource_name == "telegraph_glow" and m.get_surface_override_material(i) == null:
+				var c := mat.duplicate() as StandardMaterial3D
+				m.set_surface_override_material(i, c)
+				_glow_mats.append(c)
+				_glow_base.append(c.emission)
+				_glow_base_e.append(c.emission_energy_multiplier)
+
+## Telegraph ramp 0..1: emission x1 -> x6 and tint toward bright red. 0 = normal look.
+func set_telegraph(k: float, max_mult: float = 6.0) -> void:
+	_tele = clampf(k, 0.0, 1.0)
+	for i in _glow_mats.size():
+		var c := _glow_mats[i]
+		c.emission = _glow_base[i].lerp(Color(1.0, 0.08, 0.04), _tele)
+		c.emission_energy_multiplier = lerpf(_glow_base_e[i], _glow_base_e[i] * max_mult, _tele)
 
 func has_clip(clip: StringName) -> bool:
 	return anim != null and anim.has_animation(clip)
