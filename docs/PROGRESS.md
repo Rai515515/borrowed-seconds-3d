@@ -204,3 +204,37 @@ SIM PASS
   OCC FINAL occluded=1.5% arm_pulled_in=11.7% frames=8971
 ALL TESTS PASSED
 ```
+
+## Draft 2 — phase 5 - Rusher, Winder, Riot Bailiff, Pinger
+
+Rusher / Winder are Clocker data variants (behaviour enum, tint, scale). Bailiff and Pinger extend Clocker (same state names, so director, spawner, lock-on and bot work for all). Director: 2 melee tokens + 1 ranged + 1 slam. Floor rings for area attacks, PLACEHOLDER beep sounds synthesised in code (combat/sfx.gd). Waves are now lists of enemy types (data/waves/mission_01.tres): 3,4 / 4,3 / 4,3. New sims sim_bailiff, sim_pinger. Screens: docs/screens/draft2/enemy_*.png.
+
+```
+== load levels/missions/mission_01.tscn
+== load levels/test/arena_m1.tscn
+== load tests/perf/perf_arena.tscn
+== unit tests/unit/test_hit_registry.gd
+== unit tests/unit/test_input_buffer.gd
+== unit tests/unit/test_move_data.gd
+== unit tests/unit/test_style_meter.gd
+== unit tests/unit/test_time_debt.gd
+== sim tests/sim/sim_bailiff.tscn
+SIM PASS
+== sim tests/sim/sim_clocker.tscn
+SIM PASS
+== sim tests/sim/sim_combat.tscn
+SIM PASS
+== sim tests/sim/sim_input_timing.tscn
+SIM PASS
+== sim tests/sim/sim_mission_smoke.tscn
+SIM PASS
+== sim tests/sim/sim_mission.tscn
+SIM PASS
+== sim tests/sim/sim_pinger.tscn
+SIM PASS
+== sim tests/sim/sim_walk_in.tscn
+SIM PASS
+== camera meter
+  OCC FINAL occluded=0.4% arm_pulled_in=7.8% frames=7503
+ALL TESTS PASSED
+```

@@ -126,3 +126,23 @@ func sc_views() -> void:
 	cam.queue_free()
 	await enter_arena(0, 200)
 	await snap("view_gameplay")
+
+func sc_enemies() -> void:
+	for type in ["rusher", "winder", "bailiff", "pinger"]:
+		await load_mission()
+		mc.next_arena = 9
+		player.global_position = Vector3(0, 0.1, -2)
+		var sp := m.get_node("WaveSpawner") as WaveSpawner
+		var e := sp.spawn_enemy(type, Vector3(1.2, 0, -5.0 if type != "pinger" else -8.0), false)
+		var cam := Camera3D.new()
+		cam.fov = 50
+		m.add_child(cam)
+		cam.global_position = Vector3(4.5, 2.6, -2.0)
+		cam.look_at(Vector3(1.0, 1.4 if type != "pinger" else 2.2, -5.5 if type != "pinger" else -8.0))
+		cam.make_current()
+		await frames(50)
+		e.attack_cooldown = 99.0
+		var mv: MoveData = e.data.lunge if type == "bailiff" else e.data.swipe
+		e.change_state(&"windup", {"move": mv})
+		await frames(int(mv.startup_s * 60) - 6)
+		await snap("enemy_%s" % type)

@@ -19,3 +19,11 @@ extends Resource
 @export var getup_s: float = 0.6
 @export var knockdown_s: float = 0.9
 @export var turn_rate: float = 9.0
+@export_group("Draft 2")
+## 0 = brawler, 1 = rusher (zig-zags in), 2 = winder (keeps away, spin attack)
+@export var behaviour: int = 0
+@export var tint: Color = Color(1, 1, 1, 1)
+@export var body_scale: float = 1.0
+@export var chips: int = 10
+@export var telegraph_color: Color = Color(1.0, 0.1, 0.05)
+@export var ranged: bool = false

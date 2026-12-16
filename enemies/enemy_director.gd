@@ -5,6 +5,9 @@ extends Node
 @export var max_tokens: int = 2
 ## Safety: a token is taken back after this long (an enemy that got stuck or was freed).
 @export var token_timeout_s: float = 6.0
+## Ranged attacks (Pinger orbs) have their own single token; only one Bailiff may charge a slam at a time.
+var ranged_holder: int = 0
+var slam_holder: int = 0
 var holders: Dictionary = {}   # instance_id -> seconds held
 var peak_tokens: int = 0
 var grants: int = 0
@@ -27,7 +30,24 @@ func request_token(e: Object) -> bool:
 	return true
 
 func release_token(e: Object) -> void:
-	holders.erase(e.get_instance_id())
+	var id := e.get_instance_id()
+	holders.erase(id)
+	if ranged_holder == id:
+		ranged_holder = 0
+	if slam_holder == id:
+		slam_holder = 0
+
+func request_ranged(e: Object) -> bool:
+	if ranged_holder != 0 and ranged_holder != e.get_instance_id() and is_instance_id_valid(ranged_holder):
+		return false
+	ranged_holder = e.get_instance_id()
+	return true
+
+func request_slam(e: Object) -> bool:
+	if slam_holder != 0 and slam_holder != e.get_instance_id() and is_instance_id_valid(slam_holder):
+		return false
+	slam_holder = e.get_instance_id()
+	return true
 
 func has_token(e: Object) -> bool:
 	return holders.has(e.get_instance_id())

@@ -6,4 +6,6 @@ signal player_died
 signal perfect_dodge
 signal camera_shake_requested(strength: float, duration: float)
 signal style_rank_changed(rank: String)
+signal guard_broken(enemy: Node)
+signal orb_returned
 signal seconds_changed(seconds: float, debt: float)

@@ -47,6 +47,11 @@ func add_hit(move_id: StringName, base_points: float) -> float:
 	_update_rank()
 	return gained
 
+## Flat style reward for a skill move (perfect dodge, guard break, returned orb...).
+func add_bonus(p: float) -> void:
+	points += p
+	_update_rank()
+
 ## The player got hit: drop 2 ranks (points go to the bottom of the new rank).
 func player_hit() -> void:
 	var target := maxi(rank_index - 2, 0)

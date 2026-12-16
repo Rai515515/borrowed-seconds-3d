@@ -91,7 +91,7 @@ func run() -> void:
 	await step(5)
 	check(mc.state == &"arena" and mc.current_arena == 2, "arena 3 started")
 	check(not mc.is_gate_open(5), "gate_05 closed")
-	await kill_arena(2, 3)
+	await kill_arena(2, 2)
 	ok = await wait_until(func() -> bool: return mc.state == &"final_clear", 400)
 	check(ok, "arena 3 clear -> final_clear (go to the pawn shop)")
 	var counts: Array = []
@@ -100,7 +100,7 @@ func run() -> void:
 		counts.append(e[2])
 		if int(e[3]) > 8:
 			cap_ok = false
-	check(counts == [3, 4, 4, 5, 5, 6, 8], "wave sizes 3,4 / 4,5 / 5,6,8 (got %s)" % str(counts))
+	check(counts == [3, 4, 4, 3, 4, 3], "wave sizes 3,4 / 4,3 / 4,3 (got %s)" % str(counts))
 	check(cap_ok and sp.peak_alive <= 8, "never more than 8 alive (peak %d)" % sp.peak_alive)
 	print("End")
 	StyleMeter.add_hit(&"launcher", 300.0)

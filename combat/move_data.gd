@@ -19,6 +19,10 @@ extends Resource
 @export var launch_height: float = 0.0
 @export var style_points: int = 10
 @export var input_pattern: String = ""
+## Enemy attacks: > 0 = hits everything within this radius (no hit box); shows a floor ring while winding up.
+@export var radius: float = 0.0
+## Enemy attacks: next hit of a flurry (wound up again after this one instead of recovering).
+@export var chain: MoveData
 @export_group("M1a extras (see DECISIONS D-03)")
 ## Forward speed (m/s) while the move is active (stinger dash).
 @export var lunge_speed: float = 0.0

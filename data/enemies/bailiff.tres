@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://enemies/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/bailiff_bash.tres" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/bailiff_slam.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"bailiff"
+max_hp = 220.0
+walk_speed = 1.8
+swipe_range = 2.5
+turn_rate = 3.0
+knockdown_s = 1.0
+swipe = ExtResource("2")
+lunge = ExtResource("3")
+chips = 30
+telegraph_color = Color(1.0, 0.6, 0.05, 1)

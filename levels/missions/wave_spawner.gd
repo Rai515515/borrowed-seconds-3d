@@ -6,7 +6,7 @@ signal wave_started(arena: int, wave: int, count: int)
 signal wave_cleared(arena: int, wave: int)
 signal arena_finished(arena: int)
 @export var waves: MissionWaves
-@export var enemy_scene: PackedScene
+@export var enemy_scene: PackedScene   # fallback for unknown types
 @export var wave_gap_s: float = 1.6
 @export var min_spawn_distance: float = 6.0
 var level: Node3D
@@ -74,7 +74,8 @@ func markers_for(a: int) -> Array[Node3D]:
 	return out
 
 func _spawn(a: int, w: int) -> void:
-	var count := mini(waves.enemies_in(a, w), waves.max_alive - alive.size())
+	var types := waves.types_in(a, w)
+	var count := mini(types.size(), waves.max_alive - alive.size())
 	var ms := markers_for(a)
 	var ppos := player.global_position if player != null else Vector3.ZERO
 	var far: Array[Node3D] = []
@@ -91,14 +92,21 @@ func _spawn(a: int, w: int) -> void:
 		if i >= order.size():
 			var ang := float(i) * 2.4
 			pos += Vector3(cos(ang), 0, sin(ang)) * 1.6
-		var c := enemy_scene.instantiate() as Clocker
-		enemy_root.add_child(c)
-		c.global_position = pos + Vector3(0, 0.05, 0)
-		c.warp_in(0.5)
-		c.died.connect(_on_died)
-		alive.append(c)
+		spawn_enemy(types[i], pos)
 	peak_alive = maxi(peak_alive, alive.size())
 	wave_started.emit(a, w, count)
+
+## Add one enemy of `type` to the current fight.
+func spawn_enemy(type: String, pos: Vector3, tracked: bool = true) -> Clocker:
+	var scene: PackedScene = load(MissionWaves.SCENES[type]) if MissionWaves.SCENES.has(type) else enemy_scene
+	var c := scene.instantiate() as Clocker
+	enemy_root.add_child(c)
+	c.global_position = pos + Vector3(0, 0.05, 0)
+	c.warp_in(0.5)
+	if tracked:
+		c.died.connect(_on_died)
+		alive.append(c)
+	return c
 
 func _on_died(who: Clocker) -> void:
 	alive.erase(who)

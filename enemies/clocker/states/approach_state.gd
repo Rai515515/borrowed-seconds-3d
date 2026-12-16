@@ -4,7 +4,7 @@ var want_lunge: bool = false
 
 func enter(_args: Dictionary = {}) -> void:
 	super.enter()
-	want_lunge = randf() < 0.45
+	want_lunge = enemy.data.lunge != null and randf() < 0.45
 	enemy.visual.play(&"Jog_Fwd")
 
 func physics_update(dt: float) -> void:
@@ -30,6 +30,8 @@ func physics_update(dt: float) -> void:
 		enemy.change_state(&"circle")
 		return
 	var want := enemy.steer(p.global_position) + enemy.separation() * 0.5
+	if data.behaviour == 1 and dist > 3.0:
+		want = want.normalized().rotated(Vector3.UP, 0.8 * signf(sin(t * 6.0)))   # zig-zag
 	want = want.normalized() * data.jog_speed if want.length() > 0.01 else Vector3.ZERO
 	var h := Vector3(enemy.velocity.x, 0, enemy.velocity.z).move_toward(want, 40.0 * dt)
 	enemy.velocity.x = h.x

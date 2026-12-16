@@ -96,6 +96,23 @@ func _setup_rim() -> void:
 				mat.rim = 0.35
 				mat.rim_tint = 0.5
 
+## Colour variant: per-instance copies of the materials, multiplied by `c` (texture kept).
+func apply_tint(c: Color) -> void:
+	for m in _meshes:
+		if m.mesh == null:
+			continue
+		for i in m.mesh.get_surface_count():
+			var mat := m.get_active_material(i) as StandardMaterial3D
+			if mat == null or mat.resource_name == "telegraph_glow":
+				continue
+			var d := mat.duplicate() as StandardMaterial3D
+			d.albedo_color = mat.albedo_color * c
+			if d.emission_enabled:
+				d.emission = c
+			m.set_surface_override_material(i, d)
+
+var glow_color: Color = Color(1.0, 0.08, 0.04)
+
 ## Give every mesh its own copy of the `telegraph_glow` material (glb materials are shared by all instances).
 func _setup_glow_materials() -> void:
 	for m in _meshes:
@@ -115,7 +132,7 @@ func set_telegraph(k: float, max_mult: float = 6.0) -> void:
 	_tele = clampf(k, 0.0, 1.0)
 	for i in _glow_mats.size():
 		var c := _glow_mats[i]
-		c.emission = _glow_base[i].lerp(Color(1.0, 0.08, 0.04), _tele)
+		c.emission = _glow_base[i].lerp(glow_color, _tele)
 		c.emission_energy_multiplier = lerpf(_glow_base_e[i], _glow_base_e[i] * max_mult, _tele)
 
 ## "U2_x" lives in the second library.

@@ -1,0 +1,102 @@
+class_name Orb
+extends Node3D
+## Slow homing shot. Slash it just before it arrives (last 0.15 s) and it flies back at whoever fired it.
+const SPEED := 7.0
+const HOMING := 0.524          # 30 deg/s
+const HOMING_S := 1.0
+const RETURN_REACH := 1.9      # from the chest: about 0.15 s of flight plus the body
+const RETURN_DAMAGE := 30.0
+static var cap: int = 12
+var dir: Vector3
+var move: MoveData
+var source: Node3D
+var returned: bool = false
+var t: float = 0.0
+var mat: StandardMaterial3D
+
+static func spawn(parent: Node, pos: Vector3, direction: Vector3, m: MoveData, from: Node3D) -> Orb:
+	var o := Orb.new()
+	o.dir = direction
+	o.move = m
+	o.source = from
+	parent.add_child(o)
+	o.global_position = pos
+	return o
+
+func _ready() -> void:
+	add_to_group("orbs")
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.2
+	sm.height = 0.4
+	sm.radial_segments = 10
+	sm.rings = 5
+	mat = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.2, 0.25)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.1, 0.2)
+	mat.emission_energy_multiplier = 3.0
+	sm.material = mat
+	mi.mesh = sm
+	add_child(mi)
+
+func _physics_process(delta: float) -> void:
+	var dt := delta * TimeDebt.world_scale
+	t += dt
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if returned:
+		if source == null or not is_instance_valid(source) or not source.is_alive():
+			queue_free()
+			return
+		var to_src := source.global_position + Vector3(0, 0.95, 0) - global_position
+		global_position += to_src.normalized() * SPEED * 2.2 * dt
+		if to_src.length() < 0.7:
+			var i := HitInfo.new()
+			i.damage = RETURN_DAMAGE
+			i.hitstop_s = 0.08
+			i.heavy = true
+			i.move_id = &"orb_return"
+			i.source = player
+			source.receive_hit(i)
+			queue_free()
+		elif t > 6.0:
+			queue_free()
+		return
+	if player == null:
+		queue_free()
+		return
+	var chest := player.global_position + Vector3(0, 1.0, 0)
+	var to := chest - global_position
+	if t < HOMING_S and to.length() > 0.1:
+		var want := to.normalized()
+		var ang := dir.angle_to(want)
+		if ang > 0.001:
+			dir = dir.slerp(want, minf(HOMING * dt / ang, 1.0)).normalized()
+	global_position += dir * SPEED * dt
+	to = chest - global_position
+	var flat := Vector3(to.x, 0, to.z)
+	if player.state_name == &"attack" and player.hitbox.active and to.length() <= RETURN_REACH and player.facing.dot(-flat.normalized()) > 0.2:
+		_return(player)
+		return
+	if to.length() < 0.55:
+		var info := HitInfo.new()
+		info.damage = move.damage
+		info.knockback = Vector3(dir.x, 0, dir.z).normalized() * 3.0
+		info.hitstop_s = move.hitstop_s
+		info.move_id = move.id
+		info.source = source if is_instance_valid(source) else null
+		if player.receive_hit(info) or not player.is_invulnerable():
+			queue_free()
+	elif t > 6.0 or global_position.y < -1.0:
+		queue_free()
+
+func _return(player: Player) -> void:
+	returned = true
+	t = 0.0
+	mat.albedo_color = Color(0.2, 1.0, 1.0)
+	mat.emission = Color(0.1, 0.9, 1.0)
+	PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 0.4, 0), "RETURNED", Color(0.3, 1.0, 1.0))
+	Events.orb_returned.emit()
+	StyleMeter.add_bonus(40.0)
+	player.hits_landed += 1

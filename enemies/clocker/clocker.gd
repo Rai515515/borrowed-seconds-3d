@@ -37,6 +37,11 @@ var _nav_t: float = 0.0
 var _dead: bool = false
 
 func _ready() -> void:
+	if data.tint != Color(1, 1, 1, 1):
+		visual.apply_tint(data.tint)
+	visual.glow_color = data.telegraph_color
+	if data.body_scale != 1.0:
+		pivot.scale = Vector3.ONE * data.body_scale
 	add_to_group("targetable")
 	add_to_group("clockers")
 	health.max_health = data.max_hp
@@ -128,6 +133,30 @@ func face(dir: Vector3, rate: float = -1.0) -> void:
 
 func facing() -> Vector3:
 	return Vector3(-sin(pivot.rotation.y), 0, -cos(pivot.rotation.y))
+
+## One hit of an area attack (spin, slam, boss moves): everyone within `radius` of `from`.
+func area_hit(move: MoveData, from: Vector3, radius: float) -> bool:
+	var p := get_player()
+	if p == null:
+		return false
+	var to := p.global_position - from
+	if Vector2(to.x, to.z).length() > radius + 0.3 or to.y > 1.4:
+		return false
+	return p.receive_hit(make_info(move, Vector3(to.x, 0, to.z)))
+
+## HitInfo for an attack; knockback points along `dir` (default: the way we face).
+func make_info(move: MoveData, dir: Vector3 = Vector3.ZERO) -> HitInfo:
+	var i := HitInfo.new()
+	i.damage = move.damage
+	var b := pivot.global_basis.orthonormalized()
+	if dir.length() > 0.05:
+		b = Basis(Vector3.UP, atan2(-dir.x, -dir.z))
+	i.knockback = b * move.knockback
+	i.hitstop_s = move.hitstop_s
+	i.move_id = move.id
+	i.source = self
+	i.heavy = move.is_heavy_hit()
+	return i
 
 ## Walk direction toward `target`: nav path if one exists, else straight; then side-step walls, then spread from friends.
 func steer(target: Vector3) -> Vector3:
