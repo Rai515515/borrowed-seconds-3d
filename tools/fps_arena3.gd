@@ -9,6 +9,9 @@ var frames := 0
 var worst := 0.0
 var started := false
 var begun := false
+var times: Array[float] = []
+var draws := 0.0
+var prims := 0.0
 
 func _ready() -> void:
 	m = (load("res://levels/missions/mission_01.tscn") as PackedScene).instantiate()
@@ -41,9 +44,18 @@ func _process(delta: float) -> void:
 	if started:
 		frames += 1
 		worst = maxf(worst, delta)
+		times.append(delta)
+		draws = maxf(draws, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+		prims = maxf(prims, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 		if t >= 20.0:
 			var avg := float(frames) / t
 			var msg := "ARENA3 8 clockers, 20 s: avg %.1f FPS, worst frame %.1f ms, renderer=%s" % [avg, worst * 1000.0, ProjectSettings.get_setting("rendering/renderer/rendering_method")]
+			times.sort()
+			var slow := times.slice(int(times.size() * 0.99))
+			var sum := 0.0
+			for d in slow:
+				sum += d
+			msg += ", 1%% low %.1f FPS, max draws %d, max prims %d" % [slow.size() / sum, draws, prims]
 			print(msg)
 			DirAccess.make_dir_recursive_absolute("res://build")
 			var f := FileAccess.open("res://build/fps_arena3.txt", FileAccess.WRITE)

@@ -18,6 +18,8 @@ extends Node3D
 @export var yaw_offset: float = PI
 ## alpha 0 = keep the model's own look
 @export var tint: Color = Color(1, 1, 1, 0)
+## Rim light so characters read against the dark street (set on the model's materials).
+@export var rim: bool = true
 
 var anim: AnimationPlayer
 var _meshes: Array[MeshInstance3D] = []
@@ -50,6 +52,8 @@ func _ready() -> void:
 			anim.add_animation_library(&"u2", library2)
 	skeleton = inst.find_child("Skeleton3D", true, false) as Skeleton3D
 	_collect(inst)
+	if rim:
+		_setup_rim()
 	_setup_glow_materials()
 	if skeleton != null and weapon != null:
 		var ba := BoneAttachment3D.new()
@@ -80,6 +84,17 @@ func _collect(n: Node) -> void:
 		_meshes.append(n)
 	for c in n.get_children():
 		_collect(c)
+
+func _setup_rim() -> void:
+	for m in _meshes:
+		if m.mesh == null:
+			continue
+		for i in m.mesh.get_surface_count():
+			var mat := m.mesh.surface_get_material(i) as StandardMaterial3D
+			if mat != null:
+				mat.rim_enabled = true
+				mat.rim = 0.35
+				mat.rim_tint = 0.5
 
 ## Give every mesh its own copy of the `telegraph_glow` material (glb materials are shared by all instances).
 func _setup_glow_materials() -> void:

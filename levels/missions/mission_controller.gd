@@ -14,6 +14,8 @@ const EXIT_GATE: Array[int] = [2, 4, 0]
 const LIGHT_COLORS := {
 	"cyan": Color(0.0, 0.85, 1.0), "magenta": Color(1.0, 0.15, 0.7),
 	"amber": Color(1.0, 0.6, 0.2), "green": Color(0.3, 1.0, 0.4)}
+## Zone streaming: only the zone you are in and its neighbours are drawn (collision stays on everywhere).
+const ZONE_ORDER: Array[String] = ["zone_start", "zone_a1", "zone_alley1", "zone_a2", "zone_alley2", "zone_a3"]
 const TRAINING_SCENE := "res://levels/test/arena_m1.tscn"
 
 ## Found by name among our siblings in mission_01.tscn (node-typed exports did not resolve from the .tscn in 4.7).
@@ -35,6 +37,9 @@ var elapsed: float = 0.0
 var damage_taken: float = 0.0
 var nav_bake_ms: int = -1
 var stats: Dictionary = {}
+var current_zone: int = -1
+var _zone_nodes: Array = []      # per zone: meshes, lights, probes
+var _zone_z: Array[Vector2] = [] # per zone: z range
 
 func _ready() -> void:
 	var root := get_parent()
@@ -57,6 +62,7 @@ func _ready() -> void:
 	CameraRig.setup_level_fade(level)
 	_make_zones()
 	_make_lights()
+	_setup_streaming()
 	var sp := level.get_node("spawn_player") as Node3D
 	player.global_position = sp.global_position + Vector3(0, 0.05, 0)
 	player.spawn_transform = player.global_transform
@@ -94,6 +100,44 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	if state != &"done":
 		elapsed += delta
+	_stream()
+
+func _setup_streaming() -> void:
+	for zn in ZONE_ORDER:
+		var mi := level.get_node(zn) as MeshInstance3D
+		var box := mi.global_transform * mi.get_aabb()
+		_zone_z.append(Vector2(box.position.z, box.end.z))
+		_zone_nodes.append([mi])
+	var things: Array[Node] = []
+	for n in level.get_children():
+		if n is OmniLight3D:
+			things.append(n)
+	if get_parent().has_node("NightLook"):
+		things.append_array(get_parent().get_node("NightLook").get_children())
+	for t in things:
+		_zone_nodes[zone_at((t as Node3D).global_position.z)].append(t)
+
+## The zone whose middle is closest, among those that contain z.
+func zone_at(z: float) -> int:
+	var best := 0
+	var best_d := INF
+	for i in _zone_z.size():
+		var r := _zone_z[i]
+		var d := absf(z - (r.x + r.y) * 0.5) - (r.y - r.x) * 0.5   # < 0 = inside
+		if d < best_d:
+			best_d = d
+			best = i
+	return best
+
+func _stream() -> void:
+	var z := zone_at(player.global_position.z)
+	if z == current_zone:
+		return
+	current_zone = z
+	for i in _zone_nodes.size():
+		var on := absi(i - z) <= 1
+		for n in _zone_nodes[i]:
+			(n as Node3D).visible = on
 
 # ---------- level markers ----------
 func _make_zones() -> void:

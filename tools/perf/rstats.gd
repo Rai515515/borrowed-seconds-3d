@@ -10,7 +10,7 @@ var t0 := 0
 func _ready() -> void:
 	m = (load("res://levels/missions/mission_01.tscn") as PackedScene).instantiate()
 	add_child(m)
-	if OS.get_environment("LOOK") == "v2":
+	if OS.get_environment("LOOK") == "v2" and not m.has_node("NightLook"):
 		load("res://tools/perf/look_v2_recipe.gd").new().apply(m)
 	cam = Camera3D.new(); add_child(cam); cam.current = true; cam.fov = 65
 func _process(_d: float) -> void:

@@ -174,3 +174,33 @@ SIM PASS
   OCC FINAL occluded=1.5% arm_pulled_in=11.7% frames=8971
 ALL TESTS PASSED
 ```
+
+## Draft 2 — phase 4 - night look baked, rim light, zone streaming
+
+Night look baked into mission_01.tscn (tools/bake_look.gd, one-off): sky, AgX, glow, fog, 6 reflection probes, 8 neon lights, rain sheets on the camera; fill light on the player; rim light on character materials. MissionController hides zones (mesh + lights + probes) other than yours and its neighbours. Laptop (Vega 7, windowed, Mobile), tools/fps_arena3 20 s, 8 Clockers: avg 60.0 FPS, 1 % low 55.4, worst 19.5 ms, max draw calls 33, max primitives 62.6k. Screens: docs/screens/draft2/view_*.png.
+
+```
+== load levels/missions/mission_01.tscn
+== load levels/test/arena_m1.tscn
+== load tests/perf/perf_arena.tscn
+== unit tests/unit/test_hit_registry.gd
+== unit tests/unit/test_input_buffer.gd
+== unit tests/unit/test_move_data.gd
+== unit tests/unit/test_style_meter.gd
+== unit tests/unit/test_time_debt.gd
+== sim tests/sim/sim_clocker.tscn
+SIM PASS
+== sim tests/sim/sim_combat.tscn
+SIM PASS
+== sim tests/sim/sim_input_timing.tscn
+SIM PASS
+== sim tests/sim/sim_mission_smoke.tscn
+SIM PASS
+== sim tests/sim/sim_mission.tscn
+SIM PASS
+== sim tests/sim/sim_walk_in.tscn
+SIM PASS
+== camera meter
+  OCC FINAL occluded=1.5% arm_pulled_in=11.7% frames=8971
+ALL TESTS PASSED
+```

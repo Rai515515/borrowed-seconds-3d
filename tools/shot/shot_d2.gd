@@ -104,3 +104,25 @@ func sc_anims() -> void:
 		await frames(maxi(int((mv.startup_s + 0.03) * 60.0), 1))
 		await snap("anim_%s" % id)
 		await frames(40)
+
+const VIEWS := [["street", Vector3(0, 3.0, 4.5), Vector3(0, 1.0, -6), Vector3(0, 0.1, 9)],
+	["arena1", Vector3(9.5, 4.2, 4.0), Vector3(-3, 1.0, -10), Vector3(0, 0.1, -6)],
+	["arena2", Vector3(-9, 3.4, -31.5), Vector3(5, 1.2, -45), Vector3(0, 0.1, -40)],
+	["arena3", Vector3(0, 3.2, -63.0), Vector3(0, 4.0, -88), Vector3(0, 0.1, -74)]]
+
+func sc_views() -> void:
+	await load_mission()
+	var cam := Camera3D.new()
+	cam.fov = 65
+	add_child(cam)
+	for v in VIEWS:
+		mc.next_arena = 9   # nothing starts
+		player.global_position = v[3]
+		cam.global_position = v[1]
+		cam.look_at(v[2])
+		cam.make_current()
+		await frames(30)
+		await snap("view_%s" % v[0])
+	cam.queue_free()
+	await enter_arena(0, 200)
+	await snap("view_gameplay")
