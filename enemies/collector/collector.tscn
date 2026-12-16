@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/collector/collector.gd" id="1"]
+[ext_resource type="PackedScene" path="res://player/visual/player_visual.tscn" id="2"]
+[ext_resource type="Script" path="res://combat/hitbox_component.gd" id="3"]
+[ext_resource type="Script" path="res://combat/hurtbox_component.gd" id="4"]
+[ext_resource type="Script" path="res://combat/health_component.gd" id="5"]
+[ext_resource type="Script" path="res://combat/blob_shadow.gd" id="6"]
+[ext_resource type="PackedScene" path="res://assets/models/collector/bs3d_boss_collector.glb" id="7"]
+[ext_resource type="Resource" path="res://data/enemies/collector.tres" id="8"]
+[ext_resource type="Script" path="res://enemies/collector/boss_state.gd" id="10"]
+[ext_resource type="Script" path="res://enemies/clocker/states/dead_state.gd" id="11"]
+
+[sub_resource type="CapsuleShape3D" id="body"]
+radius = 0.55
+height = 2.3
+
+[sub_resource type="CapsuleShape3D" id="hurt"]
+radius = 0.7
+height = 2.5
+
+[sub_resource type="BoxShape3D" id="hit"]
+size = Vector3(2.6, 2.4, 2.8)
+
+[node name="Collector" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1")
+data = ExtResource("8")
+
+[node name="Body" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+shape = SubResource("body")
+
+[node name="Pivot" type="Node3D" parent="."]
+
+[node name="Visual" parent="Pivot" instance=ExtResource("2")]
+model = ExtResource("7")
+coat_follow = false
+
+[node name="Hitbox" type="Area3D" parent="Pivot"]
+collision_layer = 0
+collision_mask = 8
+script = ExtResource("3")
+
+[node name="Shape" type="CollisionShape3D" parent="Pivot/Hitbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -1.2)
+shape = SubResource("hit")
+
+[node name="Hurtbox" type="Area3D" parent="."]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("4")
+
+[node name="Shape" type="CollisionShape3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+shape = SubResource("hurt")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("5")
+
+[node name="Nav" type="NavigationAgent3D" parent="."]
+radius = 0.55
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+script = ExtResource("6")
+
+[node name="States" type="Node" parent="."]
+
+[node name="Circle" type="Node" parent="States"]
+script = ExtResource("10")
+
+[node name="Windup" type="Node" parent="States"]
+script = ExtResource("10")
+
+[node name="Strike" type="Node" parent="States"]
+script = ExtResource("10")
+
+[node name="Recover" type="Node" parent="States"]
+script = ExtResource("10")
+
+[node name="Stagger" type="Node" parent="States"]
+script = ExtResource("10")
+
+[node name="Roar" type="Node" parent="States"]
+script = ExtResource("10")
+
+[node name="Idle" type="Node" parent="States"]
+script = ExtResource("10")
+
+[node name="Dead" type="Node" parent="States"]
+script = ExtResource("11")

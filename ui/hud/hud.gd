@@ -19,6 +19,20 @@ var clear_panel: PanelContainer
 var clear_text: Label
 var _banner_left: float = 0.0
 var _last_rank: int = 0
+# --- story ---
+var objective: Label
+var sub_panel: PanelContainer
+var sub_name: Label
+var sub_text: Label
+var _lines: Array = []      # queued [speaker, text]
+var _line_t: float = 0.0
+var timer_bar: ProgressBar
+var timer_label: Label
+var boss_box: VBoxContainer
+var boss_bar: ProgressBar
+var stagger_bar: ProgressBar
+var boss: Node3D
+const CHARS_PER_S := 40.0
 
 func _ready() -> void:
 	layer = 10
@@ -87,6 +101,103 @@ func _ready() -> void:
 	clear_panel.add_child(clear_text)
 	add_child(clear_panel)
 	StyleMeter.rank_changed.connect(_on_rank_changed)
+	_build_story()
+
+func _build_story() -> void:
+	objective = _label("", 20)
+	objective.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	objective.add_theme_constant_override("outline_size", 6)
+	objective.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	wave_label.get_parent().add_child(objective)
+	sub_panel = PanelContainer.new()
+	sub_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	sub_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	sub_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	sub_panel.offset_left = -360
+	sub_panel.offset_right = 360
+	sub_panel.offset_top = -120
+	sub_panel.offset_bottom = -48
+	sub_panel.visible = false
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.02, 0.03, 0.08, 0.82)
+	sb.border_color = Color(0.1, 0.9, 1.0, 0.7)
+	sb.border_width_left = 4
+	sb.set_content_margin_all(12)
+	sub_panel.add_theme_stylebox_override("panel", sb)
+	var v := VBoxContainer.new()
+	sub_panel.add_child(v)
+	sub_name = _label("", 14)
+	sub_name.add_theme_color_override("font_color", Color(0.3, 0.95, 1.0))
+	v.add_child(sub_name)
+	sub_text = _label("", 20)
+	sub_text.custom_minimum_size = Vector2(690, 0)
+	sub_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(sub_text)
+	add_child(sub_panel)
+	var top := VBoxContainer.new()
+	top.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	top.position = Vector2(-260, 14)
+	top.custom_minimum_size = Vector2(520, 0)
+	add_child(top)
+	timer_label = _label("", 18)
+	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	top.add_child(timer_label)
+	timer_bar = _bar(Vector2(520, 10), Color(0.2, 0.9, 1.0))
+	timer_bar.visible = false
+	top.add_child(timer_bar)
+	boss_box = VBoxContainer.new()
+	boss_box.visible = false
+	top.add_child(boss_box)
+	var bn := _label("THE COLLECTOR", 20)
+	bn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_box.add_child(bn)
+	boss_bar = _bar(Vector2(520, 16), Color(1.0, 0.25, 0.6))
+	boss_box.add_child(boss_bar)
+	stagger_bar = _bar(Vector2(520, 7), Color(1.0, 0.85, 0.3))
+	boss_box.add_child(stagger_bar)
+
+func set_objective(text: String) -> void:
+	if objective.text == text:
+		return
+	objective.text = text
+	objective.modulate = Color(3, 3, 3, 1)
+	create_tween().tween_property(objective, "modulate", Color.WHITE, 0.9)
+
+## Queue subtitle lines ([speaker, text]); they type out and advance by themselves. Never pauses the game.
+func say(lines: Array) -> void:
+	_lines.append_array(lines)
+	while _lines.size() > 3:   # never let old talk pile up behind the action
+		_lines.remove_at(1)
+
+## seconds_left < 0 hides the bar
+func set_timer(seconds_left: float, total: float = 1.0) -> void:
+	timer_bar.visible = seconds_left >= 0.0
+	timer_label.text = "HOLD  %d" % ceili(seconds_left) if seconds_left >= 0.0 else ""
+	timer_bar.value = clampf(seconds_left / total, 0.0, 1.0)
+
+func set_boss(b: Node3D) -> void:
+	boss = b
+	boss_box.visible = b != null
+
+func _update_story(delta: float) -> void:
+	if not _lines.is_empty():
+		var line: Array = _lines[0]
+		sub_panel.visible = true
+		sub_name.text = line[0]
+		sub_text.text = line[1]
+		_line_t += delta
+		sub_text.visible_characters = int(_line_t * CHARS_PER_S)
+		if _line_t > String(line[1]).length() / CHARS_PER_S + 1.8:
+			_lines.pop_front()
+			_line_t = 0.0
+	else:
+		sub_panel.visible = false
+	if boss != null and is_instance_valid(boss):
+		var h: HealthComponent = boss.get_node("Health")
+		boss_bar.value = h.current / h.max_health
+		stagger_bar.value = boss.stagger_ratio()
+		if not boss.is_alive():
+			set_boss(null)
 
 func _label(text: String, size: int) -> Label:
 	var l := Label.new()
@@ -162,6 +273,7 @@ func _process(delta: float) -> void:
 	(rank_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = RANK_COLORS[ri]
 	pts_label.text = "%d pts" % int(StyleMeter.points)
 	_update_lock_bar()
+	_update_story(delta)
 
 func _update_lock_bar() -> void:
 	var t: Node3D = player.lock_target if player != null and is_instance_valid(player) else null

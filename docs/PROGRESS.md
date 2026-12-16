@@ -238,3 +238,39 @@ SIM PASS
   OCC FINAL occluded=0.4% arm_pulled_in=7.8% frames=7503
 ALL TESTS PASSED
 ```
+
+## Draft 2 — phase 6 - story mission and the Collector
+
+Story text in data/story/mission_01_story.tres (PROVISIONAL - Rahul decides the story). Subtitles (typewriter, never pauses), objective line, Ito at the noodle stall, Courier chase (6 Tick tags), 2 rooftop Pingers, Arena 2 is a 60 s hold with a Bailiff at 20 s, Bailiff + Pinger in alley 2, then the Collector: 900 HP, 3 phases, stagger bar, Blink Cut, Midnight wedges, boss checkpoint. Sims: sim_collector new, sim_mission updated for the hold and the boss. Screens: boss_*.png, story_*.png.
+
+```
+== load levels/missions/mission_01.tscn
+== load levels/test/arena_m1.tscn
+== load tests/perf/perf_arena.tscn
+== unit tests/unit/test_hit_registry.gd
+== unit tests/unit/test_input_buffer.gd
+== unit tests/unit/test_move_data.gd
+== unit tests/unit/test_style_meter.gd
+== unit tests/unit/test_time_debt.gd
+== sim tests/sim/sim_bailiff.tscn
+SIM PASS
+== sim tests/sim/sim_clocker.tscn
+SIM PASS
+== sim tests/sim/sim_collector.tscn
+SIM PASS
+== sim tests/sim/sim_combat.tscn
+SIM PASS
+== sim tests/sim/sim_input_timing.tscn
+SIM PASS
+== sim tests/sim/sim_mission_smoke.tscn
+SIM PASS
+== sim tests/sim/sim_mission.tscn
+SIM PASS
+== sim tests/sim/sim_pinger.tscn
+SIM PASS
+== sim tests/sim/sim_walk_in.tscn
+SIM PASS
+== camera meter
+  OCC FINAL occluded=1.0% arm_pulled_in=7.1% frames=8846
+ALL TESTS PASSED
+```

@@ -8,4 +8,5 @@ signal camera_shake_requested(strength: float, duration: float)
 signal style_rank_changed(rank: String)
 signal guard_broken(enemy: Node)
 signal orb_returned
+signal courier_caught
 signal seconds_changed(seconds: float, debt: float)

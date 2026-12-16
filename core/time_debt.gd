@@ -10,6 +10,18 @@ var seconds: float = 10.0
 var debt: float = 0.0
 var _slow_left: float = 0.0
 
+## The Collector's hits: take Seconds; with none left it becomes Debt.
+func steal(amount: float) -> void:
+	var from_bar := minf(seconds, amount)
+	seconds -= from_bar
+	debt += amount - from_bar
+	_changed()
+
+func _changed() -> void:
+	var ev := get_node_or_null("/root/Events") if is_inside_tree() else null
+	if ev != null:
+		ev.seconds_changed.emit(seconds, debt)
+
 func slow_mo(scale: float, duration: float) -> void:
 	world_scale = scale
 	_slow_left = duration

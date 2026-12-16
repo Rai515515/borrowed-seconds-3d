@@ -16,6 +16,9 @@ var alive: Array[Clocker] = []
 var arena: int = -1
 var wave: int = -1
 var running: bool = false
+var hold_left: float = -1.0   # "hold the court" arena: seconds still to survive
+var _hold_t: float = 0.0
+var _elite_in: bool = false
 var peak_alive: int = 0
 var _token: int = 0   # bumps on restart so stale timers do nothing
 
@@ -25,7 +28,43 @@ func start_arena(a: int, first_wave: int = 0) -> void:
 	wave = first_wave - 1
 	running = true
 	_token += 1
-	_next_wave(_token)
+	hold_left = -1.0
+	if a == waves.hold_arena:
+		_start_hold()
+	else:
+		_next_wave(_token)
+
+func _start_hold() -> void:
+	wave = 0
+	hold_left = waves.hold_s
+	_hold_t = 1.0
+	_elite_in = false
+	wave_started.emit(arena, 0, 0)
+
+func _physics_process(delta: float) -> void:
+	if hold_left < 0.0 or not running:
+		return
+	hold_left -= delta
+	_hold_t -= delta
+	if not _elite_in and hold_left <= waves.hold_s - waves.hold_elite_at:
+		_elite_in = true
+		_spawn_types([waves.hold_elite])
+	if _hold_t <= 0.0 and alive.size() < waves.hold_alive:
+		_hold_t = 1.6
+		_spawn_types([waves.hold_mix[randi() % waves.hold_mix.size()]])
+	if hold_left <= 0.0:
+		hold_left = -1.0
+		running = false
+		warp_out()
+		arena_finished.emit(arena)
+
+## Survivors vanish (no kill reward).
+func warp_out() -> void:
+	for c in alive:
+		if is_instance_valid(c):
+			HitSpark.spawn(get_tree().current_scene, c.global_position + Vector3(0, 1.0, 0), Color(0.2, 0.95, 1.0), 2.0)
+			c.queue_free()
+	alive.clear()
 
 func stop() -> void:
 	running = false
@@ -36,6 +75,7 @@ func restart_arena(delay: float = 1.0) -> void:
 	var a := arena
 	clear_all()
 	running = false
+	hold_left = -1.0
 	_token += 1
 	var tok := _token
 	await get_tree().create_timer(delay).timeout
@@ -43,13 +83,18 @@ func restart_arena(delay: float = 1.0) -> void:
 		arena = a
 		wave = -1
 		running = true
-		_next_wave(tok)
+		if a == waves.hold_arena:
+			_start_hold()
+		else:
+			_next_wave(tok)
 
 func clear_all() -> void:
 	for c in alive:
 		if is_instance_valid(c):
 			c.queue_free()
 	alive.clear()
+	get_tree().call_group("orbs", "queue_free")
+	get_tree().call_group("floor_marks", "queue_free")
 
 func debug_kill_all() -> void:
 	for c in alive.duplicate():
@@ -75,6 +120,11 @@ func markers_for(a: int) -> Array[Node3D]:
 
 func _spawn(a: int, w: int) -> void:
 	var types := waves.types_in(a, w)
+	_spawn_types(types)
+	wave_started.emit(a, w, types.size())
+
+func _spawn_types(types: Variant) -> void:
+	var a := arena
 	var count := mini(types.size(), waves.max_alive - alive.size())
 	var ms := markers_for(a)
 	var ppos := player.global_position if player != null else Vector3.ZERO
@@ -94,7 +144,6 @@ func _spawn(a: int, w: int) -> void:
 			pos += Vector3(cos(ang), 0, sin(ang)) * 1.6
 		spawn_enemy(types[i], pos)
 	peak_alive = maxi(peak_alive, alive.size())
-	wave_started.emit(a, w, count)
 
 ## Add one enemy of `type` to the current fight.
 func spawn_enemy(type: String, pos: Vector3, tracked: bool = true) -> Clocker:
@@ -110,7 +159,7 @@ func spawn_enemy(type: String, pos: Vector3, tracked: bool = true) -> Clocker:
 
 func _on_died(who: Clocker) -> void:
 	alive.erase(who)
-	if alive.is_empty() and running:
+	if alive.is_empty() and running and hold_left < 0.0:
 		wave_cleared.emit(arena, wave)
 		var tok := _token
 		await get_tree().create_timer(wave_gap_s).timeout

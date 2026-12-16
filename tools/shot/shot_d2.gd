@@ -146,3 +146,47 @@ func sc_enemies() -> void:
 		e.change_state(&"windup", {"move": mv})
 		await frames(int(mv.startup_s * 60) - 6)
 		await snap("enemy_%s" % type)
+
+func free_cam(pos: Vector3, look: Vector3) -> Camera3D:
+	var cam := Camera3D.new()
+	cam.fov = 60
+	m.add_child(cam)
+	cam.global_position = pos
+	cam.look_at(look)
+	cam.make_current()
+	return cam
+
+func sc_boss() -> void:
+	await load_mission()
+	mc.current_arena = 2
+	mc.next_arena = 9
+	player.global_position = Vector3(0, 0.1, -72)
+	mc.story.start_boss()
+	var b := mc.story.boss
+	b.attack_cooldown = 99.0
+	await frames(100)
+	var cam := free_cam(Vector3(4.0, 3.0, -74.0), Vector3(-0.5, 2.0, -82))
+	await snap("boss_intro")
+	b.phase = 3
+	b.start_attack_named("midnight")
+	cam.global_position = Vector3(0, 11.0, -62)
+	cam.look_at(Vector3(0, 0, -76))
+	await frames(75)
+	await snap("boss_midnight")
+
+func sc_story() -> void:
+	await load_mission()
+	await frames(40)
+	await snap("story_intro")
+	await enter_arena(0, 100)
+	await snap("story_arena1")
+	(m.get_node("WaveSpawner") as WaveSpawner).stop()
+	(m.get_node("WaveSpawner") as WaveSpawner).clear_all()
+	mc.next_arena = 1
+	mc.state = &"between"
+	mc.story._on_arena_cleared(0)
+	mc.set_gate(2, true, true)
+	mc.set_gate(3, true, true)
+	player.global_position = Vector3(0, 0.1, -16)
+	await frames(70)
+	await snap("story_courier")

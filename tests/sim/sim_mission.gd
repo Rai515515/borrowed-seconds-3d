@@ -83,7 +83,18 @@ func run() -> void:
 	await step(5)
 	check(mc.state == &"arena" and mc.current_arena == 1, "arena 2 started")
 	check(not mc.is_gate_open(3) and not mc.is_gate_open(4), "gate_03 and gate_04 closed")
-	await kill_arena(1, 2)
+	await step(30)
+	check(sp.hold_left > 0.0, "arena 2 is a hold timer (%.0f s left)" % sp.hold_left)
+	var saw_bailiff := false
+	for i in 4200:
+		await step()
+		player.health.heal_full()
+		for e in sp.alive:
+			saw_bailiff = saw_bailiff or e is Bailiff
+		if sp.hold_left < 0.0:
+			break
+	check(saw_bailiff, "a Bailiff joins the hold")
+	check(sp.alive.is_empty(), "enemies warp out when the timer ends")
 	ok = await wait_until(func() -> bool: return mc.is_gate_open(4), 400)
 	check(ok, "arena 2 clear -> gate_04 opens")
 	print("A3")
@@ -92,6 +103,10 @@ func run() -> void:
 	check(mc.state == &"arena" and mc.current_arena == 2, "arena 3 started")
 	check(not mc.is_gate_open(5), "gate_05 closed")
 	await kill_arena(2, 2)
+	ok = await wait_until(func() -> bool: return mc.story.boss != null, 400)
+	check(ok and mc.story.boss_active, "after the arena 3 waves the Collector arrives")
+	await step(90)
+	mc.story.boss.debug_kill()
 	ok = await wait_until(func() -> bool: return mc.state == &"final_clear", 400)
 	check(ok, "arena 3 clear -> final_clear (go to the pawn shop)")
 	var counts: Array = []
@@ -100,7 +115,7 @@ func run() -> void:
 		counts.append(e[2])
 		if int(e[3]) > 8:
 			cap_ok = false
-	check(counts == [3, 4, 4, 3, 4, 3], "wave sizes 3,4 / 4,3 / 4,3 (got %s)" % str(counts))
+	check(counts == [3, 4, 0, 4, 3], "wave sizes 3,4 / hold / 4,3 (got %s)" % str(counts))
 	check(cap_ok and sp.peak_alive <= 8, "never more than 8 alive (peak %d)" % sp.peak_alive)
 	print("End")
 	StyleMeter.add_hit(&"launcher", 300.0)

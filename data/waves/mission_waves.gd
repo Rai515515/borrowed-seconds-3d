@@ -7,6 +7,13 @@ const SCENES := {
 	"pinger": "res://enemies/pinger/pinger.tscn"}
 @export var max_alive: int = 8
 @export var arenas: Array = []
+## "Hold the court": this arena is a timer instead of waves.
+@export var hold_arena: int = 1
+@export var hold_s: float = 60.0
+@export var hold_alive: int = 3
+@export var hold_mix: PackedStringArray = PackedStringArray(["clocker", "clocker", "rusher", "winder"])
+@export var hold_elite: String = "bailiff"
+@export var hold_elite_at: float = 20.0
 
 func wave_count(arena: int) -> int:
 	return (arenas[arena] as Array).size() if arena >= 0 and arena < arenas.size() else 0

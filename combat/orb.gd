@@ -8,6 +8,9 @@ const RETURN_REACH := 1.9      # from the chest: about 0.15 s of flight plus the
 const RETURN_DAMAGE := 30.0
 static var cap: int = 12
 var dir: Vector3
+var speed: float = SPEED
+var homing: float = HOMING
+var color := Color(1.0, 0.2, 0.25)
 var move: MoveData
 var source: Node3D
 var returned: bool = false
@@ -33,9 +36,9 @@ func _ready() -> void:
 	sm.rings = 5
 	mat = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.2, 0.25)
+	mat.albedo_color = color
 	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.1, 0.2)
+	mat.emission = color
 	mat.emission_energy_multiplier = 3.0
 	sm.material = mat
 	mi.mesh = sm
@@ -72,8 +75,8 @@ func _physics_process(delta: float) -> void:
 		var want := to.normalized()
 		var ang := dir.angle_to(want)
 		if ang > 0.001:
-			dir = dir.slerp(want, minf(HOMING * dt / ang, 1.0)).normalized()
-	global_position += dir * SPEED * dt
+			dir = dir.slerp(want, minf(homing * dt / ang, 1.0)).normalized()
+	global_position += dir * speed * dt
 	to = chest - global_position
 	var flat := Vector3(to.x, 0, to.z)
 	if player.state_name == &"attack" and player.hitbox.active and to.length() <= RETURN_REACH and player.facing.dot(-flat.normalized()) > 0.2:
@@ -86,7 +89,10 @@ func _physics_process(delta: float) -> void:
 		info.hitstop_s = move.hitstop_s
 		info.move_id = move.id
 		info.source = source if is_instance_valid(source) else null
-		if player.receive_hit(info) or not player.is_invulnerable():
+		var hit_landed := player.receive_hit(info)
+		if hit_landed and source != null and is_instance_valid(source) and source.has_method("on_player_hit"):
+			source.on_player_hit()
+		if hit_landed or not player.is_invulnerable():
 			queue_free()
 	elif t > 6.0 or global_position.y < -1.0:
 		queue_free()

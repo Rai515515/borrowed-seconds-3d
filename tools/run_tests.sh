@@ -11,7 +11,7 @@ for s in $(find levels tests -name '*.tscn' -not -path 'tests/sim/*' 2>/dev/null
 done
 for u in $(ls tests/unit/*.gd 2>/dev/null); do
   echo "== unit $u"
-  godot --headless --script "res://$u" >"$LOG" 2>&1 || FAIL=1
+  timeout 60 godot --headless --script "res://$u" >"$LOG" 2>&1 || FAIL=1
   if grep -qE "ERROR|FAIL" "$LOG"; then grep -E "ERROR|FAIL" "$LOG" | head -5; FAIL=1; fi
 done
 for s in $(find tests/sim -name '*.tscn' 2>/dev/null | sort); do

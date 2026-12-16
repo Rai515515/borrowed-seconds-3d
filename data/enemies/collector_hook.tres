@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"collector_hook"
+animation = &"U2_Sword_Dash_RM"
+damage = 14.0
+startup_s = 0.6
+active_s = 0.3
+recovery_s = 0.8
+hitstop_s = 0.09
+knockback = Vector3(0, 9, -2)
+style_points = 0
+lunge_speed = 11.0

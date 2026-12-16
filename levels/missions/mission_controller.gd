@@ -31,6 +31,8 @@ var _gate_tw: Dictionary = {}
 var zones: Array[Area3D] = []
 var end_area: Area3D
 var state: StringName = &"start"    # start, between, arena, final_clear, done
+var story: StoryDirector
+var boss_enabled: bool = true
 var current_arena: int = -1
 var next_arena: int = 0
 var elapsed: float = 0.0
@@ -78,6 +80,10 @@ func _ready() -> void:
 	player.respawned.connect(_on_player_respawned)
 	Events.hit_landed.connect(_on_hit_landed)
 	Events.player_died.connect(func() -> void: hud.show_banner("YOU DIED", 2.0))
+	story = StoryDirector.new()
+	story.name = "Story"
+	add_child(story)
+	story.setup(self)
 	GameState.set_state(&"mission_1")
 	hud.show_banner("MISSION 1: FIRST LOAN", 3.0)
 	state = &"between"
@@ -234,6 +240,9 @@ func start_arena(arena: int, first_wave: int = 0) -> void:
 	spawner.start_arena(arena, first_wave)
 
 func _on_wave_started(arena: int, wave: int, count: int) -> void:
+	if arena == spawner.waves.hold_arena:
+		hud.set_wave_text("Arena %d" % (arena + 1))
+		return
 	var total := spawner.waves.wave_count(arena)
 	hud.set_wave_text("Arena %d   Wave %d/%d   Enemies %d" % [arena + 1, wave + 1, total, count])
 	hud.show_banner("WAVE %d / %d" % [wave + 1, total], 1.5)
@@ -245,6 +254,9 @@ func _on_arena_finished(arena: int) -> void:
 	arena_cleared.emit(arena)
 	hud.set_wave_text("")
 	if arena >= 2:
+		if boss_enabled and story.boss_beaten == false:
+			story.start_boss()
+			return
 		state = &"final_clear"
 		hud.show_banner("ARENA CLEAR - head for the pawn shop", 4.0)
 		return
@@ -271,6 +283,9 @@ func _on_hit_landed(_attacker: Node, target: Node, damage: float) -> void:
 
 func _on_player_respawned() -> void:
 	if state == &"arena":
+		if story.boss_active:
+			story.restart_boss()
+			return
 		hud.show_banner("RETRY - ARENA %d" % (current_arena + 1), 2.0)
 		spawner.restart_arena(1.0)
 
