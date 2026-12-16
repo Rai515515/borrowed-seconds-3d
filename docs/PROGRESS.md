@@ -360,3 +360,42 @@ SIM PASS
   OCC FINAL occluded=0.2% arm_pulled_in=5.5% frames=8971
 ALL TESTS PASSED
 ```
+
+## Draft 2 — phase 9 - web twin tooling, F3 overlay
+
+tools/web/make_web_twin.sh rebuilds the browser twin from draft2; levels/missions/web_quality.gd is only attached in the twin. F3 overlay (FPS, frame time, draw calls, enemies) in both. Laptop native (Vega 7, Mobile, windowed): Arena 3 8 mixed enemies avg 57.0 FPS, 1% low 30.0, max draws 46; Arena 1 6 mixed avg 57.0, 1% low 31.7, max draws 36.
+
+```
+== load levels/missions/mission_01.tscn
+== load levels/test/arena_m1.tscn
+== load tests/perf/perf_arena.tscn
+== unit tests/unit/test_hit_registry.gd
+== unit tests/unit/test_input_buffer.gd
+== unit tests/unit/test_move_data.gd
+== unit tests/unit/test_shop.gd
+== unit tests/unit/test_style_meter.gd
+== unit tests/unit/test_time_debt.gd
+== sim tests/sim/sim_bailiff.tscn
+SIM PASS
+== sim tests/sim/sim_clocker.tscn
+SIM PASS
+== sim tests/sim/sim_collector.tscn
+SIM PASS
+== sim tests/sim/sim_combat.tscn
+SIM PASS
+== sim tests/sim/sim_economy.tscn
+SIM PASS
+== sim tests/sim/sim_input_timing.tscn
+SIM PASS
+== sim tests/sim/sim_mission_smoke.tscn
+SIM PASS
+== sim tests/sim/sim_mission.tscn
+SIM PASS
+== sim tests/sim/sim_pinger.tscn
+SIM PASS
+== sim tests/sim/sim_walk_in.tscn
+SIM PASS
+== camera meter
+  OCC FINAL occluded=0.2% arm_pulled_in=5.5% frames=8971
+ALL TESTS PASSED
+```

@@ -1,13 +1,15 @@
 class_name HitSpark
 extends RefCounted
 ## Small one-shot spark burst.
-const MAX_ALIVE := 200   # particles TODO(sound): hit sound when a CC0 sfx lands in assets/third_party.
+static var max_alive: int = 200   # particles (web twin: 100)
+static var amount_scale: float = 1.0
+# TODO(sound): hit sound when a CC0 sfx lands in assets/third_party.
 static func spawn(parent: Node, pos: Vector3, color: Color = Color(1.0, 0.9, 0.5), size: float = 1.0) -> void:
 	if parent == null or not parent.is_inside_tree():
 		return
-	var n := int(14 * size)
+	var n := maxi(int(14 * size * amount_scale), 3)
 	var alive := int(parent.get_meta("sparks", 0))
-	if alive + n > MAX_ALIVE:
+	if alive + n > max_alive:
 		return
 	parent.set_meta("sparks", alive + n)
 	var p := GPUParticles3D.new()

@@ -1,6 +1,7 @@
 extends Node
 ## Laptop FPS sanity (NOT a phone number): godot --path . res://tools/fps_arena3.tscn
-## 20 s in Arena 3 with 8 Clockers (the last wave) after a 3 s warm-up. Needs a window.
+## 20 s with a mixed group (FPS_N, default 8) in arena FPS_ARENA (1..3, default 3) after a 3 s warm-up. Needs a window.
+const MIX: Array[String] = ["clocker", "rusher", "winder", "bailiff", "pinger", "clocker", "rusher", "clocker"]
 var m: Node
 var mc: MissionController
 var player: Player
@@ -25,11 +26,16 @@ func _process(delta: float) -> void:
 	t += delta
 	if not begun and t > 1.0:
 		begun = true
+		var ai := int(OS.get_environment("FPS_ARENA")) - 1 if OS.get_environment("FPS_ARENA") != "" else 2
+		var n := int(OS.get_environment("FPS_N")) if OS.get_environment("FPS_N") != "" else 8
 		mc.state = &"between"
-		mc.next_arena = 2
-		var z := mc.level.get_node("arena_03_zone") as Node3D
+		mc.next_arena = 9
+		mc.current_arena = ai
+		var z := mc.level.get_node("arena_%02d_zone" % (ai + 1)) as Node3D
 		player.global_position = z.global_position + Vector3(0, 0.1, 6)
-		mc.start_arena(2, 2) # wave 3 of arena 3 = 8 Clockers
+		for i in n:
+			var a := TAU * i / n
+			mc.spawner.spawn_enemy(MIX[i % MIX.size()], z.global_position + Vector3(cos(a) * 4.0, 0, sin(a) * 4.0))
 		t = 0.0
 		return
 	if not begun:
@@ -39,7 +45,7 @@ func _process(delta: float) -> void:
 		frames = 0
 		t = 0.0
 		worst = 0.0
-		print("alive clockers: ", (m.get_node("WaveSpawner") as WaveSpawner).alive.size())
+		print("alive enemies: ", mc.spawner.alive.size())
 		return
 	if started:
 		frames += 1
@@ -49,7 +55,7 @@ func _process(delta: float) -> void:
 		prims = maxf(prims, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 		if t >= 20.0:
 			var avg := float(frames) / t
-			var msg := "ARENA3 8 clockers, 20 s: avg %.1f FPS, worst frame %.1f ms, renderer=%s" % [avg, worst * 1000.0, ProjectSettings.get_setting("rendering/renderer/rendering_method")]
+			var msg := "ARENA%s n=%d, 20 s: avg %.1f FPS, worst frame %.1f ms, renderer=%s" % [OS.get_environment("FPS_ARENA") if OS.get_environment("FPS_ARENA") != "" else "3", mc.spawner.alive.size(), avg, worst * 1000.0, ProjectSettings.get_setting("rendering/renderer/rendering_method")]
 			times.sort()
 			var slow := times.slice(int(times.size() * 0.99))
 			var sum := 0.0

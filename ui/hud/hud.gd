@@ -38,6 +38,7 @@ var sec_label: Label
 var debt_tint: ColorRect
 var buffs: Control
 var shop_button: Button
+var perf_label: Label   # F3
 var _t: float = 0.0
 
 func _ready() -> void:
@@ -65,6 +66,11 @@ func _ready() -> void:
 	debt_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	debt_tint.color = Color(0.6, 0.1, 0.9, 0.0)
 	add_child(debt_tint)
+	perf_label = _label("", 14)
+	perf_label.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	perf_label.position.x = 16
+	perf_label.visible = false
+	add_child(perf_label)
 	# --- style (right) ---
 	var st := Control.new()
 	st.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -197,6 +203,22 @@ func set_timer(seconds_left: float, total: float = 1.0) -> void:
 func set_boss(b: Node3D) -> void:
 	boss = b
 	boss_box.visible = b != null
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k != null and k.pressed and not k.echo and k.keycode == KEY_F3:
+		perf_label.visible = not perf_label.visible
+
+func _update_perf() -> void:
+	if not perf_label.visible:
+		return
+	var fps := Engine.get_frames_per_second()
+	var alive := 0
+	for c in get_tree().get_nodes_in_group("clockers"):
+		if (c as Clocker).is_alive():
+			alive += 1
+	perf_label.text = "FPS %d\nframe %.1f ms\ndraw calls %d\nenemies %d" % [fps, 1000.0 / maxf(fps, 1.0),
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), alive]
 
 func add_shop_button() -> void:
 	shop_button = Button.new()
@@ -338,6 +360,7 @@ func _process(delta: float) -> void:
 	_update_lock_bar()
 	_update_story(delta)
 	_update_time(delta)
+	_update_perf()
 
 func _update_lock_bar() -> void:
 	var t: Node3D = player.lock_target if player != null and is_instance_valid(player) else null
