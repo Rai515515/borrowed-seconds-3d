@@ -10,6 +10,7 @@ const VARIETY_WINDOW := 6
 const REPEAT_LIMIT := 3
 const REPEAT_MULT := 0.3
 var points: float = 0.0
+var decay_mult: float = 1.0   # "Rush Hour" halves it
 var rank_index: int = 0
 var best_rank_index: int = 0
 var _recent: Array[StringName] = []
@@ -62,7 +63,7 @@ func player_hit() -> void:
 func advance(dt: float) -> void:
 	if points <= 0.0:
 		return
-	points = maxf(points - DECAY[rank_index] * dt, 0.0)
+	points = maxf(points - DECAY[rank_index] * decay_mult * dt, 0.0)
 	_update_rank()
 
 func reset() -> void:

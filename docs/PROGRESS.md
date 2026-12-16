@@ -274,3 +274,42 @@ SIM PASS
   OCC FINAL occluded=1.0% arm_pulled_in=7.1% frames=8846
 ALL TESTS PASSED
 ```
+
+## Draft 2 — phase 7 - time debt, pickups, pawn shop
+
+Seconds/Overclock/Debt (TimeDebt), heal, pickups and timed power-ups, breakable time capsule, 5 attributes + 5 moves + 3 consumables, Pawn & Seconds shop, pause screen with move list, rank and Chips payout, save to user://save.json (headless runs never write it), F9 = +1000 test Chips in debug builds. New: test_time_debt (rewritten), test_shop, sim_economy. Screens eco_*.png. Choice made: the training arena opens the shop with B.
+
+```
+== load levels/missions/mission_01.tscn
+== load levels/test/arena_m1.tscn
+== load tests/perf/perf_arena.tscn
+== unit tests/unit/test_hit_registry.gd
+== unit tests/unit/test_input_buffer.gd
+== unit tests/unit/test_move_data.gd
+== unit tests/unit/test_shop.gd
+== unit tests/unit/test_style_meter.gd
+== unit tests/unit/test_time_debt.gd
+== sim tests/sim/sim_bailiff.tscn
+SIM PASS
+== sim tests/sim/sim_clocker.tscn
+SIM PASS
+== sim tests/sim/sim_collector.tscn
+SIM PASS
+== sim tests/sim/sim_combat.tscn
+SIM PASS
+== sim tests/sim/sim_economy.tscn
+SIM PASS
+== sim tests/sim/sim_input_timing.tscn
+SIM PASS
+== sim tests/sim/sim_mission_smoke.tscn
+SIM PASS
+== sim tests/sim/sim_mission.tscn
+SIM PASS
+== sim tests/sim/sim_pinger.tscn
+SIM PASS
+== sim tests/sim/sim_walk_in.tscn
+SIM PASS
+== camera meter
+  OCC FINAL occluded=0.1% arm_pulled_in=7.3% frames=8721
+ALL TESTS PASSED
+```

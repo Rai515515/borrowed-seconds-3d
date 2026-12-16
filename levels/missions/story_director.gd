@@ -122,7 +122,9 @@ func _spawn_boss() -> void:
 	boss.centre = Vector3(zone.global_position.x, 0, zone.global_position.z)
 	boss.global_position = boss.centre + Vector3(0, 0.05, -6)
 	boss.warp_in(1.0)
-	boss.phase_changed.connect(func(p: int) -> void: say("phase%d" % p))
+	boss.phase_changed.connect(func(p: int) -> void:
+		say("phase%d" % p)
+		mc.loot.grace())
 	boss.summon_requested.connect(func(types: Array) -> void:
 		for i in types.size():
 			if minions.filter(func(m: Variant) -> bool: return is_instance_valid(m) and m.is_alive()).size() < 4:
@@ -146,6 +148,8 @@ func restart_boss() -> void:
 	hud.set_boss(null)
 	TimeDebt.seconds = 5.0
 	TimeDebt.debt = 0.0
+	TimeDebt.noticed = false
+	TimeDebt.set_overclock(false)
 	hud.show_banner("RETRY - THE COLLECTOR", 2.0)
 	_spawn_boss()
 

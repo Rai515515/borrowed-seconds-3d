@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"round_trip"
+animation = &"U2_Sword_Regular_C"
+anim_hit_s = 0.43
+anim_speed = 1.5
+damage = 18.0
+startup_s = 0.12
+active_s = 0.14
+recovery_s = 0.3
+cancel_from_s = 0.26
+hitstop_s = 0.09
+knockback = Vector3(0, 0, 0)
+style_points = 35
+launch_height = 2.6
+follow_jump_speed = 13.0

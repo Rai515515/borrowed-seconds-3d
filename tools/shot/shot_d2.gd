@@ -190,3 +190,28 @@ func sc_story() -> void:
 	player.global_position = Vector3(0, 0.1, -16)
 	await frames(70)
 	await snap("story_courier")
+
+func sc_economy() -> void:
+	await load_mission()
+	Save.model.chips = 1500
+	await enter_arena(0, 100)
+	TimeDebt.seconds = 0.0
+	TimeDebt.debt = 6.5
+	mc.loot.collect("rush")
+	mc.loot.collect("golden")
+	await frames(20)
+	await snap("eco_hud_debt")
+	var menu := PauseMenu.open(mc)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await snap("eco_pause")
+	menu.close()
+	var shop := Shop.open(mc)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await snap("eco_shop")
+	shop.show_tab(1)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await snap("eco_shop_moves")
+	shop.close()

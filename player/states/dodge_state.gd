@@ -15,6 +15,7 @@ func enter(_args: Dictionary = {}) -> void:
 	player.snap_face(dir)
 	player.visual.play_fit(&"Roll" if player.is_on_floor() else &"U2_Slide_Start", DURATION)
 	if not player.is_on_floor():
+		player.air_dodged = true
 		player.velocity.y = maxf(player.velocity.y, 0.0) * 0.2
 
 func physics_update(delta: float) -> void:

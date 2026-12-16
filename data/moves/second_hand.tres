@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"second_hand"
+animation = &"U2_Sword_Regular_C"
+anim_hit_s = 0.66
+anim_speed = 2.0
+damage = 24.0
+startup_s = 0.18
+active_s = 0.12
+recovery_s = 0.3
+cancel_from_s = 0.3
+hitstop_s = 0.09
+knockback = Vector3(0, 0, -9)
+style_points = 35
+radius = 2.5

@@ -1,4 +1,37 @@
 extends Node
-## Save/load. TODO: M3.
+## Save/load (user://save.json). Headless runs (tests, bots) never touch the real save.
 signal saved
 signal loaded
+const PATH := "user://save.json"
+var model := SaveModel.new()
+var persist: bool = true
+
+func _ready() -> void:
+	persist = DisplayServer.get_name() != "headless"
+	if persist and FileAccess.file_exists(PATH):
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+		if d is Dictionary:
+			model.from_dict(d)
+	loaded.emit()
+
+func write() -> void:
+	if persist:
+		var f := FileAccess.open(PATH, FileAccess.WRITE)
+		if f != null:
+			f.store_string(JSON.stringify(model.to_dict()))
+	saved.emit()
+
+func reset() -> void:
+	model = SaveModel.new()
+
+func buy(id: String) -> bool:
+	if not model.buy(id):
+		return false
+	write()
+	return true
+
+func _unhandled_input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k != null and k.pressed and not k.echo and k.keycode == KEY_F9 and OS.is_debug_build():
+		model.chips += 1000   # test money, debug builds only
+		write()

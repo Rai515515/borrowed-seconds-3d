@@ -29,3 +29,10 @@ func _process(_d: float) -> void:
 	var lt := "-" if player.lock_target == null else str(player.lock_target.name)
 	$UI/Debug.text = "state: %s   move: %s   lock: %s   hp: %d   world_scale: %.1f" % [
 		player.state_name, player.current_move_id, lt, player.health.current, TimeDebt.world_scale]
+
+func _input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k != null and k.pressed and not k.echo and k.keycode == KEY_B and not has_node("Shop"):
+		var s := Shop.open(self)
+		s.name = "Shop"
+		s.closed.connect(func() -> void: get_node("Player").apply_loadout())

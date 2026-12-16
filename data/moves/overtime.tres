@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"overtime"
+animation = &"U2_Sword_Regular_Combo"
+anim_hit_s = 0.73
+anim_speed = 1.6
+damage = 10.0
+startup_s = 0.1
+active_s = 1.1
+recovery_s = 0.3
+cancel_from_s = 1.2000000000000002
+hitstop_s = 0.03
+knockback = Vector3(0, 0, -2)
+style_points = 15

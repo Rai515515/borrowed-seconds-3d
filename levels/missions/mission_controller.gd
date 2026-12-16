@@ -33,6 +33,7 @@ var end_area: Area3D
 var state: StringName = &"start"    # start, between, arena, final_clear, done
 var story: StoryDirector
 var boss_enabled: bool = true
+var loot: Loot
 var current_arena: int = -1
 var next_arena: int = 0
 var elapsed: float = 0.0
@@ -51,7 +52,7 @@ func _ready() -> void:
 	nav_region = root.get_node("NavRegion")
 	level = root.get_node("NavRegion/Level")
 	rig = root.get_node("CameraRig")
-	TimeDebt.world_scale = 1.0
+	TimeDebt.reset_run(Save.model.value("reserve"), Save.model.value("credit"))
 	StyleMeter.reset()
 	var t0 := Time.get_ticks_msec()
 	if nav_region != null:
@@ -84,6 +85,11 @@ func _ready() -> void:
 	story.name = "Story"
 	add_child(story)
 	story.setup(self)
+	loot = Loot.new()
+	loot.name = "Loot"
+	add_child(loot)
+	loot.setup(self)
+	TimeDebt.collector_noticed.connect(_on_collector_noticed)
 	GameState.set_state(&"mission_1")
 	hud.show_banner("MISSION 1: FIRST LOAN", 3.0)
 	state = &"between"
@@ -216,6 +222,20 @@ func set_gate(i: int, open: bool, instant: bool = false) -> void:
 func is_gate_open(i: int) -> bool:
 	return gate_open[i]
 
+## Too deep in Debt: he comes early in Arena 3, elsewhere two extra enemies turn up.
+func _on_collector_noticed() -> void:
+	if state != &"arena" or story.boss_active:
+		return
+	story.say("debt_cap", false)
+	if current_arena == 2 and boss_enabled and not story.boss_beaten:
+		spawner.stop()
+		spawner.clear_all()
+		story.start_boss()
+		return
+	var p := player.global_position
+	for i in 2:
+		spawner.spawn_enemy("clocker", p + Vector3(-3.0 + 6.0 * i, 0, -4.0))
+
 # ---------- flow ----------
 func _on_zone_entered(body: Node3D, arena: int) -> void:
 	if body != player or state != &"between" or arena != next_arena or _frames < 3:
@@ -270,11 +290,17 @@ func _on_end_entered(body: Node3D) -> void:
 	if body != player or state != &"final_clear" or _frames < 3:
 		return
 	state = &"done"
-	stats = {"time": elapsed, "rank": StyleMeter.RANKS[StyleMeter.best_rank_index], "damage": damage_taken}
+	var grade := ShopData.grade(elapsed, StyleMeter.best_rank_index, damage_taken, TimeDebt.debt)
+	var pay := ShopData.payout(loot.earned, grade, TimeDebt.debt)
+	Save.model.chips += pay["total"]
+	Save.write()
+	stats = {"time": elapsed, "rank": StyleMeter.RANKS[StyleMeter.best_rank_index], "damage": damage_taken,
+		"grade": grade, "debt": TimeDebt.debt, "chips": pay["total"], "interest": pay["interest"]}
 	var secs := int(elapsed)
 	hud.hide_banner_now()
-	hud.show_clear("MISSION CLEAR\n\nClear time      %d:%02d\nHighest style   %s\nDamage taken    %d\n\nR  restart        T  training arena" % [
-		secs / 60, secs % 60, stats["rank"], int(damage_taken)])
+	hud.show_clear("MISSION CLEAR        RANK %s\n\nClear time      %d:%02d\nHighest style   %s\nDamage taken    %d\nDebt left       %.1f s\n\nChips            %d  (interest -%d)\nSaved total      %d\n\nR  restart        T  training arena" % [
+		grade, secs / 60, secs % 60, stats["rank"], int(damage_taken), TimeDebt.debt, pay["total"], pay["interest"], Save.model.chips])
+	hud.add_shop_button()
 	mission_cleared.emit(stats)
 
 func _on_hit_landed(_attacker: Node, target: Node, damage: float) -> void:
@@ -290,6 +316,9 @@ func _on_player_respawned() -> void:
 		spawner.restart_arena(1.0)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and state != &"done":
+		PauseMenu.open(self)
+		return
 	var k := event as InputEventKey
 	if k == null or not k.pressed or k.echo:
 		return

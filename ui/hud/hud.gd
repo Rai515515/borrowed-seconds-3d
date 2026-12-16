@@ -33,6 +33,12 @@ var boss_bar: ProgressBar
 var stagger_bar: ProgressBar
 var boss: Node3D
 const CHARS_PER_S := 40.0
+var sec_bar: ProgressBar
+var sec_label: Label
+var debt_tint: ColorRect
+var buffs: Control
+var shop_button: Button
+var _t: float = 0.0
 
 func _ready() -> void:
 	layer = 10
@@ -44,8 +50,21 @@ func _ready() -> void:
 	hp_box.add_child(hp_label)
 	hp_bar = _bar(Vector2(320, 22), Color(0.25, 0.95, 0.5))
 	hp_box.add_child(hp_bar)
+	sec_label = _label("", 15)
+	hp_box.add_child(sec_label)
+	sec_bar = _bar(Vector2(320, 12), Color(0.25, 0.85, 1.0))
+	hp_box.add_child(sec_bar)
+	buffs = Control.new()
+	buffs.custom_minimum_size = Vector2(320, 34)
+	buffs.draw.connect(_draw_buffs)
+	hp_box.add_child(buffs)
 	wave_label = _label("", 18)
 	hp_box.add_child(wave_label)
+	debt_tint = ColorRect.new()
+	debt_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	debt_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	debt_tint.color = Color(0.6, 0.1, 0.9, 0.0)
+	add_child(debt_tint)
 	# --- style (right) ---
 	var st := Control.new()
 	st.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -80,7 +99,7 @@ func _ready() -> void:
 	banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	add_child(banner)
 	# --- help (bottom) ---
-	help_label = _label("WASD move  Space jump  J attack  K Tick (hold)  Shift dodge  Q lock-on / switch (hold: let go)  arrows/mouse camera   |   F2 training   Pad: X atk, Y Tick, A jump, B dodge, RB lock", 14)
+	help_label = _label("WASD move  Space jump  J attack  K Tick (hold)  Shift dodge  Q lock / switch  E overclock  F heal  Esc pause  arrows/mouse camera   |   F2 training", 14)
 	help_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	help_label.position = Vector2(16, -28)
 	help_label.modulate = Color(1, 1, 1, 0.55)
@@ -179,6 +198,50 @@ func set_boss(b: Node3D) -> void:
 	boss = b
 	boss_box.visible = b != null
 
+func add_shop_button() -> void:
+	shop_button = Button.new()
+	shop_button.text = "Visit the pawn shop"
+	shop_button.custom_minimum_size = Vector2(260, 40)
+	shop_button.position = Vector2(get_viewport().get_visible_rect().size.x * 0.5 - 130.0, get_viewport().get_visible_rect().size.y - 90.0)
+	shop_button.pressed.connect(func() -> void:
+		shop_button.hide()
+		Shop.open(self).closed.connect(func() -> void:
+			shop_button.show()
+			shop_button.grab_focus()))
+	add_child(shop_button)
+	shop_button.grab_focus()
+
+## Active power-ups: a ring that runs down, with the name under the HP bar.
+func _draw_buffs() -> void:
+	if Loot.current == null or not is_instance_valid(Loot.current):
+		return
+	var x := 16.0
+	for k in Loot.current.active:
+		var info: Dictionary = Pickup.KINDS[k]
+		var left := clampf(float(Loot.current.active[k]) / float(info["time"]), 0.0, 1.0)
+		buffs.draw_circle(Vector2(x, 16), 7.0, info["color"])
+		buffs.draw_arc(Vector2(x, 16), 13.0, -PI / 2, -PI / 2 + TAU * left, 24, info["color"], 3.0)
+		buffs.draw_string(ThemeDB.fallback_font, Vector2(x + 18, 21), info["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+		x += 150.0
+
+func _update_time(delta: float) -> void:
+	_t += delta
+	var debt := TimeDebt.debt
+	sec_bar.value = TimeDebt.seconds / TimeDebt.max_seconds
+	var fill := sec_bar.get_theme_stylebox("fill") as StyleBoxFlat
+	var txt := "SECONDS  %.1f" % TimeDebt.seconds
+	if debt > 0.05:
+		sec_bar.value = debt / TimeDebt.credit_line
+		txt = "DEBT  %.1f / %d" % [debt, int(TimeDebt.credit_line)]
+		fill.bg_color = Color(1.0, 0.2, 0.3)
+		sec_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.5))
+	else:
+		fill.bg_color = Color(0.25, 0.85, 1.0) if not TimeDebt.overclock else Color(1.0, 0.85, 0.3)
+		sec_label.add_theme_color_override("font_color", Color(0.9, 0.97, 1.0))
+	sec_label.text = txt + ("   OVERCLOCK" if TimeDebt.overclock else "")
+	debt_tint.color.a = 0.07 + 0.05 * sin(_t * 9.0) if debt >= 5.0 else 0.0
+	buffs.queue_redraw()
+
 func _update_story(delta: float) -> void:
 	if not _lines.is_empty():
 		var line: Array = _lines[0]
@@ -274,6 +337,7 @@ func _process(delta: float) -> void:
 	pts_label.text = "%d pts" % int(StyleMeter.points)
 	_update_lock_bar()
 	_update_story(delta)
+	_update_time(delta)
 
 func _update_lock_bar() -> void:
 	var t: Node3D = player.lock_target if player != null and is_instance_valid(player) else null

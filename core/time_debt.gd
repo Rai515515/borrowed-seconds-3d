@@ -1,36 +1,109 @@
 extends Node
 ## Seconds / Overclock / Debt. world_scale is read by enemies+projectiles (never Engine.time_scale).
-## M1a: only the perfect-dodge slow-mo. TODO(M2): the economy.
+## Hits earn Seconds; Overclock burns them; with none left it runs into Debt (up to the Credit Line).
+## Earned Seconds repay Debt first. Pure rules (unit-tested without the engine).
 signal world_scale_changed(scale: float)
+signal collector_noticed
+const OVERCLOCK_SCALE := 0.5
+const DRAIN_PER_S := 1.0
+const PURPLE_AT := 5.0
 var world_scale: float = 1.0:
 	set(v):
 		world_scale = v
 		world_scale_changed.emit(v)
+var max_seconds: float = 10.0
+var credit_line: float = 10.0
 var seconds: float = 10.0
 var debt: float = 0.0
+var overclock: bool = false
+var no_drain: bool = false      # "Grace Period" pickup
+var noticed: bool = false       # the Collector has noticed this debt
 var _slow_left: float = 0.0
+var _slow_scale: float = 1.0
+
+func reset_run(reserve: float = 10.0, credit: float = 10.0) -> void:
+	max_seconds = reserve
+	credit_line = credit
+	seconds = reserve
+	debt = 0.0
+	noticed = false
+	overclock = false
+	no_drain = false
+	_slow_left = 0.0
+	_apply()
+	_changed()
+
+func earn(amount: float) -> void:
+	var pay := minf(debt, amount)
+	debt -= pay
+	seconds = minf(seconds + amount - pay, max_seconds)
+	if debt < credit_line * 0.5:
+		noticed = false
+	_changed()
+
+func can_spend(amount: float) -> bool:
+	return seconds + maxf(credit_line - debt, 0.0) >= amount
+
+## Take from the bar first, then borrow. Never past the Credit Line. Returns what was actually taken.
+func spend(amount: float) -> float:
+	var from_bar := minf(seconds, amount)
+	seconds -= from_bar
+	var borrowed := minf(amount - from_bar, maxf(credit_line - debt, 0.0))
+	debt += borrowed
+	_check_cap()
+	_changed()
+	return from_bar + borrowed
 
 ## The Collector's hits: take Seconds; with none left it becomes Debt.
 func steal(amount: float) -> void:
 	var from_bar := minf(seconds, amount)
 	seconds -= from_bar
 	debt += amount - from_bar
+	_check_cap()
 	_changed()
+
+func set_overclock(on: bool) -> void:
+	on = on and (no_drain or can_spend(0.05))
+	if on == overclock:
+		return
+	overclock = on
+	_apply()
+
+func slow_mo(scale: float, duration: float) -> void:
+	_slow_scale = scale
+	_slow_left = duration
+	_apply()
+
+## Perfect dodge: a Second of Debt is forgiven.
+func refund_debt(amount: float) -> void:
+	debt = maxf(debt - amount, 0.0)
+	_changed()
+
+func tick(delta: float) -> void:
+	if _slow_left > 0.0:
+		_slow_left -= delta
+		if _slow_left <= 0.0:
+			_apply()
+	if overclock and not no_drain:
+		spend(DRAIN_PER_S * delta)
+		if not can_spend(0.001):
+			set_overclock(false)
+
+func _process(delta: float) -> void:
+	tick(delta)
+
+func _apply() -> void:
+	var s := OVERCLOCK_SCALE if overclock else 1.0
+	if _slow_left > 0.0:
+		s = minf(s, _slow_scale)
+	world_scale = s
+
+func _check_cap() -> void:
+	if not noticed and debt >= credit_line - 0.001:
+		noticed = true
+		collector_noticed.emit()
 
 func _changed() -> void:
 	var ev := get_node_or_null("/root/Events") if is_inside_tree() else null
 	if ev != null:
 		ev.seconds_changed.emit(seconds, debt)
-
-func slow_mo(scale: float, duration: float) -> void:
-	world_scale = scale
-	_slow_left = duration
-
-func refund_debt(_seconds: float) -> void:
-	pass # TODO(M2): perfect dodge refunds debt
-
-func _process(delta: float) -> void:
-	if _slow_left > 0.0:
-		_slow_left -= delta
-		if _slow_left <= 0.0:
-			world_scale = 1.0

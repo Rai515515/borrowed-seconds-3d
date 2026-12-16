@@ -5,6 +5,7 @@ var t: float = 0.0
 var active_on: bool = false
 var active_over: bool = false
 var followed: bool = false
+var _flurry_t: float = 0.0
 
 func enter(args: Dictionary = {}) -> void:
 	move = args["move"]
@@ -12,6 +13,7 @@ func enter(args: Dictionary = {}) -> void:
 	active_on = false
 	active_over = false
 	followed = false
+	_flurry_t = 0.0
 	player.current_move_id = move.id
 	player.last_move = null
 	player.face_for_attack()
@@ -29,6 +31,7 @@ func enter(args: Dictionary = {}) -> void:
 			player.velocity.z *= 0.3
 
 func exit() -> void:
+	player.visual.tempo = 1.0
 	player.hitbox.set_active(false)
 	if player.visual.trail != null:
 		player.visual.trail.emit_now(false)
@@ -37,12 +40,25 @@ func exit() -> void:
 	player.last_move_end_clock = player.clock
 
 func physics_update(delta: float) -> void:
+	delta *= player.attack_speed
 	t += delta
+	player.visual.tempo = player.attack_speed
 	var airborne := not player.is_on_floor()
 	var in_active := t >= move.startup_s and t < move.active_end_s() and not active_over
 	if in_active != active_on:
 		active_on = in_active
-		player.hitbox.set_active(in_active)
+		if move.radius > 0.0:
+			if in_active:
+				player.area_attack(move)
+		elif move.id != &"overtime":
+			player.hitbox.set_active(in_active)
+	if move.radius > 0.0:
+		player.pivot.rotate_y(TAU * delta / (move.active_end_s() + 0.1) if t < move.active_end_s() else 0.0)
+	if move.id == &"overtime" and in_active:
+		_flurry_t -= delta
+		if _flurry_t <= 0.0:
+			_flurry_t = 0.18
+			player.overtime_hit()
 	if player.visual.trail != null:
 		player.visual.trail.emit_now(t > move.startup_s - 0.06 and t < move.active_end_s() + 0.02 and not active_over)
 	_move_body(delta, airborne, in_active)
@@ -56,7 +72,8 @@ func physics_update(delta: float) -> void:
 	if t >= move.active_end_s():
 		player.try_fire() # Tick can follow any swing once its active window is over
 	var cancelable_dodge := active_over or move.can_dodge_cancel_at(t)
-	if cancelable_dodge and player.buffer.consume(&"dodge", player.clock):
+	if cancelable_dodge and player.buffer.has(&"dodge", player.clock) and player.can_dodge():
+		player.buffer.consume(&"dodge", player.clock)
 		player.change_state(&"dodge")
 		return
 	if player.buffer.has(&"attack", player.clock):

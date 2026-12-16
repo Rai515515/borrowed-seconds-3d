@@ -13,13 +13,24 @@ const ACCEL := 50.0
 const AIR_ACCEL := 22.0
 const JUMP_VELOCITY := 9.5
 const MOVE_IDS: Array[StringName] = [&"ground_1", &"ground_2", &"ground_3", &"ground_4", &"rush_3", &"heavy",
-	&"launcher", &"stinger", &"air_1", &"air_2", &"air_3", &"helm_breaker"]
+	&"launcher", &"stinger", &"air_1", &"air_2", &"air_3", &"helm_breaker",
+	&"second_hand", &"round_trip", &"overtime"]
 ## Tick pistol
 const TICK_DAMAGE := 5.0
 const TICK_INTERVAL := 0.12
 const TICK_RANGE := 30.0
 const TICK_STYLE := 3
 const SPECIALS: Array[StringName] = [&"launcher", &"stinger", &"helm_breaker", &"heavy"]
+const TICK_RELOAD_S := 0.6
+const HEAL_HOLD_S := 1.0
+const HEAL_COST := 3.0
+const HEAL_HP := 25.0
+const OVERCLOCK_DAMAGE := 1.3
+const OVERCLOCK_STYLE := 1.5
+const SECOND_HAND_HOLD_S := 0.6
+const SECOND_HAND_COST := 1.0
+const COLLECT_HOLD_S := 0.5
+const OVERTIME_COST := 4.0
 
 @onready var pivot: Node3D = $Pivot
 @onready var visual: PlayerVisual = $Pivot/Visual
@@ -50,6 +61,18 @@ var shots_fired: int = 0
 var _charge_k: float = 0.0
 var _lock_held: float = -1.0
 var _stick_flicked: bool = false
+# --- attributes (set from the save by apply_loadout) ---
+var damage_mult: float = 1.0
+var tick_damage: float = TICK_DAMAGE
+var tick_mag: int = 6
+var shots_left: int = 6
+var attack_speed: float = 1.0       # "Rush Hour" pickup
+var heal_t: float = -1.0
+var air_dodged: bool = false
+var overtime_used: bool = false
+var _second_used: bool = false
+var _gun_held_t: float = 0.0
+var _tethered: bool = false
 
 func _ready() -> void:
 	for id in MOVE_IDS:
@@ -62,7 +85,113 @@ func _ready() -> void:
 	hitbox.hit.connect(_on_hitbox_hit)
 	health.died.connect(_on_died)
 	spawn_transform = global_transform
+	apply_loadout()
 	change_state(&"idle")
+
+## Attributes bought in the shop.
+func apply_loadout() -> void:
+	var s: SaveModel = Save.model
+	health.max_health = s.value("vitality")
+	health.heal_full()
+	damage_mult = s.value("edge")
+	tick_mag = int(s.value("tickmag"))
+	shots_left = tick_mag
+	tick_damage = TICK_DAMAGE * (1.0 + 0.1 * s.level("tickmag"))
+
+func owns(move_id: String) -> bool:
+	return Save.model.owns(move_id)
+
+func heal(amount: float) -> void:
+	health.current = minf(health.current + amount, health.max_health)
+	health.changed.emit(health.current, health.max_health)
+
+# ---------- time debt ----------
+func _poll_time(delta: float) -> void:
+	var want := input.held(&"borrow") and state_name != &"dead"
+	var was := TimeDebt.overclock
+	TimeDebt.set_overclock(want)
+	if TimeDebt.overclock and not was:
+		overtime_used = false
+		Sfx.play(get_tree().current_scene, "blink")
+	# heal: hold F for 1 s, a hit interrupts it
+	if input.just_pressed(&"heal") and health.current < health.max_health and TimeDebt.can_spend(HEAL_COST):
+		heal_t = 0.0
+	if heal_t >= 0.0:
+		if not input.held(&"heal") or state_name == &"hitstun" or state_name == &"dead":
+			heal_t = -1.0
+		else:
+			heal_t += delta
+			visual.set_glow(Color(0.2, 1.0, 0.4, 0.35 * heal_t))
+			if heal_t >= HEAL_HOLD_S:
+				heal_t = -1.0
+				TimeDebt.spend(HEAL_COST)
+				heal(HEAL_HP)
+				PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.2, 0), "+25", Color(0.3, 1.0, 0.45))
+				Sfx.play(get_tree().current_scene, "pickup")
+		if heal_t < 0.0:
+			visual.set_glow(Color(0, 0, 0, 0))
+
+# ---------- bought moves ----------
+func _poll_moves(delta: float) -> void:
+	# Second Hand: keep holding J after a ground string
+	if not input.held(&"attack"):
+		_second_used = false
+	elif owns("second_hand") and not _second_used and attack_held_t >= SECOND_HAND_HOLD_S and is_on_floor() \
+			and state_name in [&"attack", &"idle", &"run"] and String(current_move_id).begins_with("ground_") \
+			and clock - last_move_end_clock < 0.5 and TimeDebt.can_spend(SECOND_HAND_COST):
+		_second_used = true
+		TimeDebt.spend(SECOND_HAND_COST)
+		start_attack(moves[&"second_hand"])
+	# Collect Call: keep holding K on a locked target
+	if not input.held(&"gun"):
+		_gun_held_t = 0.0
+		_tethered = false
+		return
+	_gun_held_t += delta
+	if owns("collect_call") and not _tethered and _gun_held_t >= COLLECT_HOLD_S and lock_target != null and _target_ok(lock_target):
+		_tethered = true
+		collect_call(lock_target as Clocker)
+
+## Light enemies come to you; you go to the heavy ones.
+func collect_call(e: Clocker) -> void:
+	if e == null or e is Courier:
+		return
+	var to := e.global_position - global_position
+	to.y = 0
+	if to.length() < 2.2:
+		return
+	var heavy_one := e is Bailiff or e is Collector
+	TickFx.shot(get_tree().current_scene, global_position + Vector3(0, 1.2, 0), e.global_position + Vector3(0, 1.0, 0))
+	var mover: Node3D = self if heavy_one else e
+	var goal := e.global_position - to.normalized() * 1.8 if heavy_one else global_position + to.normalized() * 1.6
+	goal.y = mover.global_position.y
+	var q := PhysicsRayQueryParameters3D.create(mover.global_position + Vector3(0, 0.8, 0), goal + Vector3(0, 0.8, 0), CombatConsts.L_WORLD)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		goal = (hit["position"] as Vector3) - to.normalized() * (0.5 if heavy_one else -0.5) - Vector3(0, 0.8, 0)
+	create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_property(mover, "global_position", goal, 0.22)
+
+## One Overtime flurry hit on the locked target (no hit box needed).
+func overtime_hit() -> void:
+	var t := lock_target as Clocker
+	if t == null or not _target_ok(t) or global_position.distance_to(t.global_position) > 4.5:
+		return
+	var i := make_info(moves[&"overtime"])
+	if t.receive_hit(i):
+		_on_hitbox_hit(t, i)
+
+## Everyone within `radius` (spin slash).
+func area_attack(m: MoveData) -> void:
+	for n in get_tree().get_nodes_in_group("targetable"):
+		var t := n as Node3D
+		if t == null or not _target_ok(t) or t.global_position.distance_to(global_position) > m.radius + 0.4:
+			continue
+		var i := make_info(m)
+		var away := t.global_position - global_position
+		away.y = 0
+		i.knockback = away.normalized() * absf(m.knockback.z)
+		if t.has_method("receive_hit") and t.receive_hit(i):
+			_on_hitbox_hit(t, i)
 
 # ---------- state machine ----------
 func change_state(new_name: StringName, args: Dictionary = {}) -> void:
@@ -77,10 +206,14 @@ func _physics_process(delta: float) -> void:
 	clock += delta
 	_poll_input(delta)
 	fire_cd = maxf(fire_cd - delta, 0.0)
+	_poll_time(delta)
+	if is_on_floor():
+		air_dodged = false
 	if frozen:
 		return # hit-stop: hold velocity, timers and animation
 	if lock_target != null and not _target_ok(lock_target):
 		set_lock(null)
+	_poll_moves(delta)
 	state.physics_update(delta)
 	move_and_slide()
 
@@ -286,6 +419,12 @@ func plan_attack(prev: MoveData, t: float) -> MoveData:
 	if prev != null and t > prev.total_s() + CombatConsts.CHAIN_GRACE_S:
 		prev = null
 	var airborne := not is_on_floor()
+	if prev != null and prev.id == &"stinger" and owns("round_trip") and not airborne and t >= prev.active_end_s():
+		return moves[&"round_trip"]
+	if owns("overtime") and TimeDebt.overclock and not overtime_used and not airborne and lock_target != null \
+			and _target_ok(lock_target) and global_position.distance_to(lock_target.global_position) < 4.0 \
+			and TimeDebt.can_spend(OVERTIME_COST):
+		return moves[&"overtime"]
 	if prev != null:
 		# a move from the other "layer" (ground move then airborne, or air move then landed) starts a fresh chain
 		var prev_air := String(prev.id).begins_with("air_") or prev.id == &"helm_breaker"
@@ -325,6 +464,10 @@ func plan_attack(prev: MoveData, t: float) -> MoveData:
 
 func start_attack(m: MoveData) -> void:
 	buffer.consume(&"attack", clock)
+	if m.id == &"overtime":
+		overtime_used = true
+		TimeDebt.spend(OVERTIME_COST)
+		PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.4, 0), "OVERTIME", Color(1.0, 0.85, 0.2))
 	change_state(&"attack", {"move": m})
 
 func face_for_attack() -> void:
@@ -338,7 +481,7 @@ func face_for_attack() -> void:
 
 func make_info(m: MoveData) -> HitInfo:
 	var i := HitInfo.new()
-	i.damage = m.damage
+	i.damage = m.damage * damage_mult * (OVERCLOCK_DAMAGE if TimeDebt.overclock else 1.0)
 	i.knockback = pivot.global_basis * m.knockback
 	i.launch_height = m.launch_height
 	i.hitstop_s = m.hitstop_s
@@ -350,7 +493,8 @@ func make_info(m: MoveData) -> HitInfo:
 
 ## Shared "what did the player just ask for" check for idle/run/jump/fall.
 func handle_common_actions() -> bool:
-	if buffer.consume(&"dodge", clock):
+	if buffer.has(&"dodge", clock) and can_dodge():
+		buffer.consume(&"dodge", clock)
 		change_state(&"dodge")
 		return true
 	if buffer.has(&"attack", clock):
@@ -372,11 +516,23 @@ func handle_common_actions() -> bool:
 	return false
 
 # ---------- Tick pistol ----------
-## Hold Gun to fire (0.12 s apart). Called by states that allow shooting.
+## The dodge is free on the ground; in the air it is the bought "Rewind Step", once per jump.
+func can_dodge() -> bool:
+	return is_on_floor() or (owns("rewind_step") and not air_dodged)
+
+## Hold Gun to fire (0.12 s apart, short reload after each magazine). Called by states that allow shooting.
 func try_fire() -> bool:
 	if fire_cd > 0.0 or not input.held(&"gun"):
 		return false
 	fire_cd = TICK_INTERVAL
+	shots_left -= 1
+	if shots_left <= 0:
+		shots_left = tick_mag
+		fire_cd = TICK_RELOAD_S
+		if Loot.run_items.has("battery"):
+			Loot.run_items.erase("battery")
+			fire_cd = TICK_INTERVAL
+			PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.2, 0), "SPARE BATTERY", Color(0.3, 1.0, 1.0))
 	fire_tick()
 	return true
 
@@ -418,7 +574,7 @@ func fire_tick() -> void:
 		var hb := res["collider"] as HurtboxComponent
 		if hb != null:
 			var info := HitInfo.new()
-			info.damage = TICK_DAMAGE
+			info.damage = tick_damage
 			info.knockback = Vector3.ZERO
 			info.hitstop_s = 0.0
 			info.style_points = TICK_STYLE
@@ -429,13 +585,16 @@ func fire_tick() -> void:
 			if hb.receive_hit(info):
 				hits_landed += 1
 				StyleMeter.add_hit(&"tick", TICK_STYLE)
+				TimeDebt.earn(0.02)
 		else:
 			HitSpark.spawn(get_tree().current_scene, end, Color(0.5, 1.0, 1.0))
 	TickFx.shot(get_tree().current_scene, muzzle, end)
 	# TODO(sound): pistol shot when a CC0 sfx exists in the repo
 
 func _on_hitbox_hit(_target: Node, info: HitInfo) -> void:
-	StyleMeter.add_hit(info.move_id, float(info.style_points))
+	StyleMeter.add_hit(info.move_id, float(info.style_points) * (OVERCLOCK_STYLE if TimeDebt.overclock else 1.0))
+	if not TimeDebt.overclock:
+		TimeDebt.earn(0.08 * (1.0 + 0.25 * StyleMeter.rank_index))
 	hits_landed += 1
 	HitStop.request(self, info.hitstop_s)
 	if info.heavy:
@@ -446,7 +605,7 @@ func is_invulnerable() -> bool:
 	return state_name == &"dodge" and state.get("t") < CombatConsts.DODGE_INVULN_S
 
 func receive_hit(info: HitInfo) -> bool:
-	if state_name == &"dead":
+	if state_name == &"dead" or (state_name == &"attack" and current_move_id == &"overtime"):
 		return false
 	if is_invulnerable():
 		var d: float = state.get("t")
@@ -455,6 +614,7 @@ func receive_hit(info: HitInfo) -> bool:
 			TimeDebt.slow_mo(0.5, 1.0)
 			TimeDebt.refund_debt(1.0)
 			Events.perfect_dodge.emit()
+			PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.3, 0), "SECOND SAVED", Color(0.3, 1.0, 1.0))
 			visual.flash(0.25, Color(0.3, 1.0, 1.0))
 		return false
 	health.damage(info.damage)
@@ -482,5 +642,6 @@ func respawn() -> void:
 	buffer.clear()
 	set_lock(null)
 	StyleMeter.reset()
+	shots_left = tick_mag
 	change_state(&"idle")
 	respawned.emit()

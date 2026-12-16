@@ -30,6 +30,11 @@ var _glow: Color = Color(0, 0, 0, 0)
 var _time: float = 0.0
 var _frozen: bool = false
 var _speed: float = 1.0
+var tempo: float = 1.0:
+	set(v):
+		tempo = v
+		if anim != null and not _frozen:
+			anim.speed_scale = v
 var trail: SlashTrail
 var _lean_tw: Tween
 var _warned: Dictionary = {}
