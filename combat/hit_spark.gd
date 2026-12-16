@@ -37,6 +37,12 @@ static func spawn(parent: Node, pos: Vector3, color: Color = Color(1.0, 0.9, 0.5
 	parent.add_child(p)
 	p.global_position = pos
 	p.emitting = true
-	parent.get_tree().create_timer(0.8).timeout.connect(func() -> void:
-		parent.set_meta("sparks", maxi(int(parent.get_meta("sparks", 0)) - n, 0))
-		p.queue_free())
+	# the timer lives inside the burst, so nothing is left dangling if the whole scene goes away first
+	p.tree_exiting.connect(func() -> void:
+		parent.set_meta("sparks", maxi(int(parent.get_meta("sparks", 0)) - n, 0)))
+	var t := Timer.new()
+	t.one_shot = true
+	t.autostart = true
+	t.wait_time = 0.8
+	t.timeout.connect(p.queue_free)
+	p.add_child(t)
