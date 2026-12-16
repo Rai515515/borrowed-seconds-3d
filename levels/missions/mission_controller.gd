@@ -312,8 +312,8 @@ func _on_player_respawned() -> void:
 		if story.boss_active:
 			story.restart_boss()
 			return
-		hud.show_banner("RETRY - ARENA %d" % (current_arena + 1), 2.0)
-		spawner.restart_arena(1.0)
+		hud.show_banner("RETRY - ARENA %d" % (current_arena + 1) + ("" if current_arena == spawner.waves.hold_arena else ", WAVE %d" % (maxi(spawner.wave, 0) + 1)), 2.0)
+		spawner.restart_wave(1.0)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and state != &"done":

@@ -5,10 +5,15 @@ signal rank_changed(rank: String)
 const RANKS: Array[String] = ["D", "C", "B", "A", "S", "SS", "SSS"]
 const THRESHOLDS: Array[int] = [0, 100, 250, 450, 700, 1000, 1400]
 ## points lost per second at each rank (starting values, tune in playtests)
-const DECAY: Array[float] = [8.0, 14.0, 22.0, 30.0, 38.0, 46.0, 56.0]
+const DECAY: Array[float] = [3.0, 6.0, 10.0, 14.0, 18.0, 24.0, 30.0]
 const VARIETY_WINDOW := 6
 const REPEAT_LIMIT := 3
-const REPEAT_MULT := 0.3
+const REPEAT_MULT := 0.15   # was 0.3; lowered so spam still stays <= B with the slower decay
+const AIR_MULT := 1.5
+const PERFECT_DODGE_BONUS := 40.0
+const GUARD_BREAK_BONUS := 50.0
+const CHAIN_BONUS := 60.0   # launcher -> air string -> helm breaker
+var _chain: int = 0
 var points: float = 0.0
 var decay_mult: float = 1.0   # "Rush Hour" halves it
 var rank_index: int = 0
@@ -34,7 +39,17 @@ func rank_for_points(p: float) -> int:
 	return r
 
 ## Returns the points actually gained (after the variety multiplier).
-func add_hit(move_id: StringName, base_points: float) -> float:
+func add_hit(move_id: StringName, base_points: float, airborne: bool = false) -> float:
+	if move_id == &"launcher":
+		_chain = 1
+	elif _chain >= 1 and String(move_id).begins_with("air_"):
+		_chain = 2
+	elif move_id == &"helm_breaker":
+		if _chain == 2:
+			points += CHAIN_BONUS
+		_chain = 0
+	elif move_id != &"tick":
+		_chain = 0
 	_recent.append(move_id)
 	if _recent.size() > VARIETY_WINDOW:
 		_recent.pop_front()
@@ -43,7 +58,7 @@ func add_hit(move_id: StringName, base_points: float) -> float:
 		if m == move_id:
 			same += 1
 	var mult := REPEAT_MULT if same >= REPEAT_LIMIT else 1.0
-	var gained := base_points * mult
+	var gained := base_points * mult * (AIR_MULT if airborne else 1.0)
 	points += gained
 	_update_rank()
 	return gained
@@ -58,6 +73,7 @@ func player_hit() -> void:
 	var target := maxi(rank_index - 2, 0)
 	points = minf(points, float(THRESHOLDS[target]))
 	_recent.clear()
+	_chain = 0
 	_update_rank()
 
 func advance(dt: float) -> void:
@@ -68,6 +84,7 @@ func advance(dt: float) -> void:
 
 func reset() -> void:
 	points = 0.0
+	_chain = 0
 	_recent.clear()
 	var old := rank_index
 	rank_index = 0

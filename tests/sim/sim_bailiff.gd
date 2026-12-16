@@ -74,7 +74,7 @@ func _ready() -> void:
 		await step(80)
 		var lost := 100.0 - player.health.current
 		if d < 3.5:
-			check(lost == 18.0, "slam ring hurts at %.1f m (lost %d)" % [d, lost])
+			check(lost == 13.0, "slam ring hurts at %.1f m (lost %d)" % [d, lost])
 		else:
 			check(lost == 0.0, "slam ring misses at %.1f m (lost %d)" % [d, lost])
 	print("SIM ", "PASS" if fails == 0 else "FAIL (%d)" % fails)

@@ -25,3 +25,7 @@ M1b (Clocker, waves, Tick, style meter, health bar) is built together with an ea
 
 ## 2026-12-15 — D-05 — Navigation cell size (draft, small)
 `project.godot` got `[navigation] 3d/default_cell_size=0.2, default_cell_height=0.1` so the Mission 1 navmesh can use agent radius 0.4 and max climb 0.3 exactly (the defaults round them up and warn). Navigation only; no renderer/physics change. Mission 1 bakes its navmesh at load (about 25 ms on the laptop).
+
+## Draft 2 tuning (Phase 8, data only, PROVISIONAL)
+- Repeated move style value 0.3 -> 0.15, so mashing still stays <= B with the slower decay.
+- Enemy and Collector damage down about 25 % from the spec numbers; Chips: Clocker 7, Rusher 6, Winder 10, Bailiff 22, Pinger 9, Courier 100, Collector 150.

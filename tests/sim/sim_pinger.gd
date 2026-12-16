@@ -50,7 +50,7 @@ func _ready() -> void:
 	check(orbs().size() == 1, "orb fires after the charge (%d)" % orbs().size())
 	var before := player.health.current
 	await step(120)
-	check(player.health.current == before - 8.0, "a standing player is hit for 8")
+	check(player.health.current == before - p.data.swipe.damage, "a standing player is hit")
 
 	# slash it back
 	p.health.heal_full()

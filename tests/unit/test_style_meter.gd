@@ -8,10 +8,10 @@ func check(ok: bool, msg: String) -> void:
 
 func _init() -> void:
 	var sm: Node = load("res://core/style_meter.gd").new()
-	# repeats: 3rd use of the same move inside the last 6 is worth x0.3
+	# repeats: 3rd use of the same move inside the last 6 is worth x0.15
 	check(is_equal_approx(sm.add_hit(&"launcher", 25.0), 25.0), "1st launcher full")
 	check(is_equal_approx(sm.add_hit(&"launcher", 25.0), 25.0), "2nd launcher full")
-	check(is_equal_approx(sm.add_hit(&"launcher", 25.0), 7.5), "3rd launcher x0.3")
+	check(is_equal_approx(sm.add_hit(&"launcher", 25.0), 3.75), "3rd launcher x0.15")
 	# spam one move 3 hits/s for 90 s
 	sm.reset()
 	var best_spam := 0
@@ -46,7 +46,22 @@ func _init() -> void:
 	sm.points = 300.0
 	sm._update_rank()
 	sm.advance(2.0)
-	check(sm.points < 300.0 - 2.0 * 21.0, "points decay (got %.1f)" % sm.points)
+	check(is_equal_approx(sm.points, 280.0), "B decays 10/s (got %.1f)" % sm.points)
+	sm.reset()
+	check(is_equal_approx(sm.add_hit(&"air_1", 12.0, true), 18.0), "air hits x1.5")
+	sm.reset()
+	sm.add_hit(&"launcher", 25.0)
+	sm.add_hit(&"air_1", 12.0, true)
+	var before: float = sm.points
+	sm.add_hit(&"helm_breaker", 40.0, true)
+	check(is_equal_approx(sm.points - before, 60.0 + 60.0), "launcher > air > helm breaker chain +60")
+	sm.reset()
+	sm.add_hit(&"ground_1", 10.0)
+	before = sm.points
+	sm.add_hit(&"helm_breaker", 40.0, true)
+	check(is_equal_approx(sm.points - before, 60.0), "no chain bonus without the launcher")
+	sm.add_bonus(sm.PERFECT_DODGE_BONUS)
+	check(sm.PERFECT_DODGE_BONUS == 40.0 and sm.GUARD_BREAK_BONUS == 50.0, "bonus values")
 	sm.free()
 	if fails == 0:
 		print("unit style_meter ok")

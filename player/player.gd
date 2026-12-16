@@ -71,6 +71,7 @@ var heal_t: float = -1.0
 var air_dodged: bool = false
 var overtime_used: bool = false
 var _second_used: bool = false
+var _heavy_used: bool = false
 var _gun_held_t: float = 0.0
 var _tethered: bool = false
 
@@ -85,6 +86,7 @@ func _ready() -> void:
 	hitbox.hit.connect(_on_hitbox_hit)
 	health.died.connect(_on_died)
 	spawn_transform = global_transform
+	Events.guard_broken.connect(func(_e: Node) -> void: StyleMeter.add_bonus(StyleMeter.GUARD_BREAK_BONUS))
 	apply_loadout()
 	change_state(&"idle")
 
@@ -133,6 +135,12 @@ func _poll_time(delta: float) -> void:
 
 # ---------- bought moves ----------
 func _poll_moves(delta: float) -> void:
+	# Heavy: keep holding J and the first swing turns into the guard breaker
+	if not input.held(&"attack"):
+		_heavy_used = false
+	elif not _heavy_used and attack_held_t >= CombatConsts.HEAVY_HOLD_S and is_on_floor() and _can_turn_heavy():
+		_heavy_used = true
+		start_attack(moves[&"heavy"])
 	# Second Hand: keep holding J after a ground string
 	if not input.held(&"attack"):
 		_second_used = false
@@ -151,6 +159,11 @@ func _poll_moves(delta: float) -> void:
 	if owns("collect_call") and not _tethered and _gun_held_t >= COLLECT_HOLD_S and lock_target != null and _target_ok(lock_target):
 		_tethered = true
 		collect_call(lock_target as Clocker)
+
+func _can_turn_heavy() -> bool:
+	if state_name == &"attack":
+		return current_move_id == &"ground_1"
+	return state_name in [&"idle", &"run"] and current_move_id == &"ground_1" and clock - last_move_end_clock < 0.25
 
 ## Light enemies come to you; you go to the heavy ones.
 func collect_call(e: Clocker) -> void:
@@ -211,7 +224,10 @@ func _physics_process(delta: float) -> void:
 		air_dodged = false
 	if frozen:
 		return # hit-stop: hold velocity, timers and animation
-	if lock_target != null and not _target_ok(lock_target):
+	if not is_instance_valid(lock_target) and typeof(lock_target) == TYPE_OBJECT:
+		lock_target = null
+		set_lock(null)
+	elif lock_target != null and not _target_ok(lock_target):
 		set_lock(null)
 	_poll_moves(delta)
 	state.physics_update(delta)
@@ -592,7 +608,7 @@ func fire_tick() -> void:
 	# TODO(sound): pistol shot when a CC0 sfx exists in the repo
 
 func _on_hitbox_hit(_target: Node, info: HitInfo) -> void:
-	StyleMeter.add_hit(info.move_id, float(info.style_points) * (OVERCLOCK_STYLE if TimeDebt.overclock else 1.0))
+	StyleMeter.add_hit(info.move_id, float(info.style_points) * (OVERCLOCK_STYLE if TimeDebt.overclock else 1.0), not is_on_floor())
 	if not TimeDebt.overclock:
 		TimeDebt.earn(0.08 * (1.0 + 0.25 * StyleMeter.rank_index))
 	hits_landed += 1
@@ -613,6 +629,7 @@ func receive_hit(info: HitInfo) -> bool:
 			state.set("perfect_done", true)
 			TimeDebt.slow_mo(0.5, 1.0)
 			TimeDebt.refund_debt(1.0)
+			StyleMeter.add_bonus(StyleMeter.PERFECT_DODGE_BONUS)
 			Events.perfect_dodge.emit()
 			PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.3, 0), "SECOND SAVED", Color(0.3, 1.0, 1.0))
 			visual.flash(0.25, Color(0.3, 1.0, 1.0))

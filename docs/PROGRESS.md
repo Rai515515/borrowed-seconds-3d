@@ -313,3 +313,50 @@ SIM PASS
   OCC FINAL occluded=0.1% arm_pulled_in=7.3% frames=8721
 ALL TESTS PASSED
 ```
+
+## Draft 2 — phase 8 - difficulty gate
+
+Checkpoint per wave. Style: decay 3/6/10/14/18/24/30, air x1.5, perfect dodge +40, chain +60, guard break +50. FIXED: Heavy (hold J) never triggered, in Draft 1 too. FIXED: a vanished lock-on target is now cleared safely. FIXED: camera tilts up to see over crates/stalls (meter had hit 3.7 % at one Arena 3 crate stack, now 0.2 %). Bot taught Tick, Heavy, safe wedges, Courier, heal.
+
+| bot | clear | deaths | rank | Chips |
+|---|---|---|---|---|
+| mid 7 | yes | 4 | B | 738 |
+| mid 31 | yes | 2 | A | 796 |
+| mid 53 | yes | 1 | B | 704 |
+| good 11 | yes | 0 | S | 920 |
+| casual 5 | yes | 4 | B | 762 |
+
+```
+== load levels/missions/mission_01.tscn
+== load levels/test/arena_m1.tscn
+== load tests/perf/perf_arena.tscn
+== unit tests/unit/test_hit_registry.gd
+== unit tests/unit/test_input_buffer.gd
+== unit tests/unit/test_move_data.gd
+== unit tests/unit/test_shop.gd
+== unit tests/unit/test_style_meter.gd
+== unit tests/unit/test_time_debt.gd
+== sim tests/sim/sim_bailiff.tscn
+SIM PASS
+== sim tests/sim/sim_clocker.tscn
+SIM PASS
+== sim tests/sim/sim_collector.tscn
+SIM PASS
+== sim tests/sim/sim_combat.tscn
+SIM PASS
+== sim tests/sim/sim_economy.tscn
+SIM PASS
+== sim tests/sim/sim_input_timing.tscn
+SIM PASS
+== sim tests/sim/sim_mission_smoke.tscn
+SIM PASS
+== sim tests/sim/sim_mission.tscn
+SIM PASS
+== sim tests/sim/sim_pinger.tscn
+SIM PASS
+== sim tests/sim/sim_walk_in.tscn
+SIM PASS
+== camera meter
+  OCC FINAL occluded=0.2% arm_pulled_in=5.5% frames=8971
+ALL TESTS PASSED
+```

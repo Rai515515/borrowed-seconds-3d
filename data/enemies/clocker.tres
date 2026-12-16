@@ -10,3 +10,4 @@ id = &"clocker"
 max_hp = 100.0
 swipe = ExtResource("2")
 lunge = ExtResource("3")
+chips = 7

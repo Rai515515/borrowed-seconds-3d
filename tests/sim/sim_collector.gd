@@ -69,7 +69,7 @@ func _ready() -> void:
 	await step(2)
 	check(boss.last_blink_behind < -0.5, "Blink Cut appears behind the player (dot %.2f)" % boss.last_blink_behind)
 	await step(50)
-	check(player.health.current == 100.0 - 22.0, "  and hits for 22 if you stay (hp %.0f)" % player.health.current)
+	check(player.health.current == 100.0 - boss._moves["blink"].damage, "  and hits if you stay (hp %.0f)" % player.health.current)
 	check(TimeDebt.seconds == 9.0, "  stealing 1 Second")
 	hit(boss.health.current - 900.0 * 0.32)
 	check(boss.phase == 3, "phase 3 at 33 %")

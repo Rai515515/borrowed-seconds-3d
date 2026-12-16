@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"collector_tally"
 animation = &"Spell_Simple_Shoot"
-damage = 8.0
+damage = 6.0
 startup_s = 0.8
 active_s = 0.1
 recovery_s = 0.7

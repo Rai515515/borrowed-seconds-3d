@@ -215,3 +215,19 @@ func sc_economy() -> void:
 	await get_tree().process_frame
 	await snap("eco_shop_moves")
 	shop.close()
+
+func sc_spot() -> void:
+	await load_mission()
+	player.global_position = Vector3(9.7, 0.1, -76.4)
+	free_cam(Vector3(13.1, 2.9, -77.0), Vector3(9.7, 1.2, -76.4))
+	await frames(40)
+	await snap("spot_cam")
+	free_cam(Vector3(5.0, 4.0, -72.0), Vector3(11.0, 1.0, -77.0))
+	await frames(10)
+	await snap("spot_side")
+	var space := player.get_world_3d().direct_space_state
+	for y in [0.3, 1.2, 2.2, 2.9]:
+		var q := PhysicsRayQueryParameters3D.create(Vector3(9.7, y, -76.4), Vector3(13.5, y, -77.0), 0xffffffff)
+		q.exclude = [player.get_rid()]
+		var r := space.intersect_ray(q)
+		print("RAY y=", y, " ", "" if r.is_empty() else str(r["collider"].get_parent().name, "/", r["collider"].name, " layer=", r["collider"].collision_layer, " at ", r["position"]))

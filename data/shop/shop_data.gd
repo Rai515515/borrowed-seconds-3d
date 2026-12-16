@@ -21,7 +21,7 @@ const CONSUMABLES := {
 	"coffee": {"name": "Cold Coffee", "effect": "Next run: 5 s of free Overclock at the start", "price": 100},
 }
 const RANK_BONUS := {"D": 0, "C": 50, "B": 100, "A": 200, "S": 350}
-const COURIER_BONUS := 150
+const COURIER_BONUS := 100
 const INTEREST_PER_SECOND := 0.10
 
 ## Mission grade from clear time (s), best style rank index (0..6), damage taken and Debt left.

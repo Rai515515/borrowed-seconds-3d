@@ -89,6 +89,7 @@ func _ready() -> void:
 	mc.mission_cleared.connect(func(s: Dictionary) -> void:
 		rep["mission_clear"] = true
 		rep["clear_stats"] = s
+		rep["boss_attacks"] = mc.story.boss.attack_log.size() if is_instance_valid(mc.story.boss) else -1
 		ev("MISSION_CLEAR", str(s)))
 	sp.wave_started.connect(func(a: int, w: int, c: int) -> void:
 		rep["wave_log"].append([a + 1, w + 1, c, snappedf(tsec, 0.1)])
@@ -103,9 +104,9 @@ func _on_hit(src: Node, target: Node, dmg: float) -> void:
 		rep["damage_taken"] += dmg
 		var mid := "?"
 		if src is Clocker:
-			var st = (src as Clocker).state
-			if st != null and st.get("move") != null:
-				mid = String(st.get("move").id)
+			var mv0 := _move_of(src as Clocker)
+			if mv0 != null:
+				mid = String(mv0.id)
 		rep["hits_taken_by"][mid] = int(rep["hits_taken_by"].get(mid, 0)) + 1
 		if frame - last_dodge_frame < 40:
 			rep["dodge_then_hit"] += 1
@@ -185,10 +186,16 @@ func _physics_process(_d: float) -> void:
 		return
 	if _maybe_dodge():
 		return
+	if _boss_floor() or _heal():
+		return
 	if frame < busy_until:
 		return
 	var cs := clockers()
-	var fight := mc.state == &"arena" and not cs.is_empty()
+	if mc.state != &"arena" and _chase_courier():
+		return
+	# alley ambushes are fought too
+	var close := cs.filter(func(c: Clocker) -> bool: return not (c is Courier) and flat_dist(c.global_position, player.global_position) < 11.0)
+	var fight := (mc.state == &"arena" and not cs.is_empty()) or (mc.state == &"between" and not close.is_empty())
 	if fight:
 		_fight(cs)
 	else:
@@ -231,17 +238,48 @@ func _track() -> void:
 		if c.state_name == &"windup" and c.state.get("t") < DT * 1.5:
 			rep["clocker_attacks"] += 1
 
+func _move_of(c: Clocker) -> MoveData:
+	if c is Collector:
+		return (c as Collector).move
+	return c.state.get("move") if c.state != null else null
+
+func _dodge(away: Vector3) -> void:
+	var side := away.cross(Vector3.UP).normalized() * (1.0 if randf() < 0.5 else -1.0)
+	inp.sim_move = world_to_stick(side + away.normalized() * 0.3)
+	inp.tap(&"dodge")
+	inp.release(&"attack")
+	last_dodge_frame = frame
+	rep["dodges"] += 1
+	script_q.clear()
+	busy_until = frame + 20
+
 func _maybe_dodge() -> bool:
 	var ws := TimeDebt.world_scale
+	# incoming shots
+	for n in get_tree().get_nodes_in_group("orbs"):
+		var o := n as Orb
+		var id := "orb_%d" % o.get_instance_id()
+		if ignored_windups.has(id) or dodged_windups.has(id):
+			continue
+		var rel := player.global_position + Vector3(0, 1.0, 0) - o.global_position
+		if rel.length() < 2.6 and o.dir.dot(rel.normalized()) > 0.5:
+			if randf() > skill_dodge_chance:
+				ignored_windups[id] = true
+				continue
+			dodged_windups[id] = true
+			_dodge(Vector3(rel.x, 0, rel.z))
+			return true
 	for c in clockers():
 		if c.state_name != &"windup":
 			continue
 		var st = c.state
-		var mv: MoveData = st.get("move")
+		var mv := _move_of(c)
+		if mv == null or c is Pinger or mv.id == &"collector_midnight" or mv.id == &"collector_tally":
+			continue
 		var key := "%d_%d" % [c.get_instance_id(), c.attacks_started]
 		if dodged_windups.has(key) or ignored_windups.has(key):
 			continue
-		var reach := 3.2 if mv.lunge_speed <= 0.0 else 8.5
+		var reach := maxf(3.2, mv.radius + 1.0) if mv.lunge_speed <= 0.0 else 8.5
 		if flat_dist(c.global_position, player.global_position) > reach:
 			continue
 		if not planned_dodge.has(key):
@@ -253,20 +291,56 @@ func _maybe_dodge() -> bool:
 		var to_hit_real: float = (mv.startup_s - float(st.get("t"))) / maxf(ws, 0.01)
 		if to_hit_real <= float(planned_dodge[key]):
 			dodged_windups[key] = true
-			var away := player.global_position - c.global_position
-			var side := away.cross(Vector3.UP).normalized() * (1.0 if randf() < 0.5 else -1.0)
-			inp.sim_move = world_to_stick(side + away.normalized() * 0.3)
-			inp.tap(&"dodge")
-			inp.release(&"attack")
-			last_dodge_frame = frame
-			rep["dodges"] += 1
-			script_q.clear()
-			busy_until = frame + 20
+			_dodge(player.global_position - c.global_position)
 			if not demo_done["dodge"]:
 				demo_done["dodge"] = true
 				ev("DEMO_DODGE_TRY", "move=%s" % mv.id)
 			return true
 	return false
+
+# ---------------- special fights ----------------
+## Midnight: read the lit wedges on the floor and walk to the nearest dark one.
+func _boss_floor() -> bool:
+	var b := mc.story.boss
+	if b == null or not is_instance_valid(b) or b.attack_name != "midnight" or b.state_name not in [&"windup", &"strike"]:
+		return false
+	var rel := player.global_position - b.global_position
+	var mine := b.wedge_of(player.global_position)
+	var goal_i := mine
+	for off in [0, 1, -1, 2, -2, 3, -3]:
+		var i := posmod(mine + off, 12)
+		if not b.wedges.has(i):
+			goal_i = i
+			break
+	var a := (goal_i + 0.5) * TAU / 12.0
+	var r := clampf(Vector2(rel.x, rel.z).length(), 3.0, 7.0)
+	var goal := b.global_position + Vector3(-sin(a), 0, -cos(a)) * r
+	inp.release(&"attack")
+	inp.release(&"gun")
+	script_q.clear()
+	inp.sim_move = world_to_stick(goal - player.global_position) if flat_dist(goal, player.global_position) > 0.4 else Vector2.ZERO
+	return true
+
+func _heal() -> bool:
+	var want := player.health.current < player.health.max_health * 0.45 and TimeDebt.can_spend(3.0) and TimeDebt.debt < 4.0
+	var near := nearest(clockers())
+	if not want or (near != null and flat_dist(near.global_position, player.global_position) < 4.5):
+		inp.release(&"heal")
+		return false
+	if not inp.held(&"heal") or (player.heal_t < 0.0 and frame % 30 == 0):
+		inp.press(&"heal")
+	inp.sim_move = Vector2.ZERO
+	return true
+
+func _chase_courier() -> bool:
+	var c := mc.story.courier
+	if c == null or not is_instance_valid(c) or not c.is_alive() or not c.running_away:
+		return false
+	if player.lock_target != c:
+		player.set_lock(c)
+	inp.press(&"gun")
+	inp.sim_move = world_to_stick(avoid(c.global_position - player.global_position))
+	return true
 
 # ---------------- travel between arenas ----------------
 func _travel() -> void:
@@ -317,7 +391,7 @@ func avoid(dir: Vector3) -> Vector3:
 
 # ---------------- fighting ----------------
 func _fight(cs: Array[Clocker]) -> void:
-	var tgt: Clocker = player.lock_target as Clocker
+	var tgt: Clocker = player.lock_target as Clocker if is_instance_valid(player.lock_target) else null
 	var near := nearest(cs)
 	if tgt == null or not tgt.is_alive():
 		if near != null and flat_dist(near.global_position, player.global_position) < 16.0:
@@ -339,6 +413,11 @@ func _fight(cs: Array[Clocker]) -> void:
 		return
 	var to := tgt.global_position - player.global_position
 	var d := flat_dist(tgt.global_position, player.global_position)
+	if tgt is Pinger and tgt.state_name != &"knockdown" and tgt.state_name != &"down":
+		# shoot the drone down
+		inp.sim_move = world_to_stick(to) if d > 10.0 else Vector2.ZERO
+		inp.press(&"gun")
+		return
 	if tgt.warp_left > 0.0 or tgt.state_name == &"knockdown":
 		# can't hit it: shoot it or wait at mid range
 		inp.sim_move = world_to_stick(to) if d > 4.0 else Vector2.ZERO
@@ -363,6 +442,15 @@ func _fight(cs: Array[Clocker]) -> void:
 		return
 	inp.sim_move = Vector2.ZERO
 	combo_n += 1
+	if tgt is Bailiff and (tgt as Bailiff).guard_up():
+		_do_heavy()
+		return
+	if tgt is Collector:
+		if combo_n % 3 == 0:
+			_do_heavy()
+		else:
+			_do_string(tgt)
+		return
 	var pick := combo_n % 5
 	if not demo_done["string"]:
 		pick = 0

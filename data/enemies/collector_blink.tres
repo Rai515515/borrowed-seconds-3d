@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"collector_blink"
 animation = &"U2_Sword_Regular_C"
-damage = 22.0
+damage = 17.0
 startup_s = 0.5
 active_s = 0.2
 recovery_s = 0.9

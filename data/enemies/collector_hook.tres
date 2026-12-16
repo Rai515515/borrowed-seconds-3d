@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"collector_hook"
 animation = &"U2_Sword_Dash_RM"
-damage = 14.0
+damage = 11.0
 startup_s = 0.6
 active_s = 0.3
 recovery_s = 0.8

@@ -29,6 +29,7 @@ var _shake_left: float = 0.0
 var _shake_dur: float = 0.001
 var _idle_input_t: float = 0.0
 var _fov_kick: float = 0.0
+var _lift: float = 0.0   # extra downward tilt to see over crates and stalls
 var _base_fov: float = 65.0
 @onready var arm: SpringArm3D = $Arm
 @onready var cam: Camera3D = $Arm/Camera
@@ -69,6 +70,20 @@ static func setup_level_fade(level: Node, near: float = 0.8, far: float = 2.2) -
 			mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 			mat.distance_fade_min_distance = near
 			mat.distance_fade_max_distance = far
+
+## Smallest extra tilt from which the player's chest is visible past low props.
+## Walls are the SpringArm's job; hits close to the lens dither away, so they don't count.
+func _lift_needed() -> float:
+	var space := get_world_3d().direct_space_state
+	var chest := target.global_position + Vector3(0, 1.2, 0)
+	for extra in [0.0, 0.2, 0.4, 0.6]:
+		var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -minf(pitch + extra, 1.15))
+		var eye := global_position + b * Vector3(shoulder_offset, 0, arm.spring_length)
+		var q := PhysicsRayQueryParameters3D.create(eye, chest, CombatConsts.L_WORLD)
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or eye.distance_to(hit["position"]) < 2.2 or (hit["collider"] as CollisionObject3D).collision_layer & CAMERA_BLOCK:
+			return extra
+	return 0.0   # nothing helps: stay put
 
 func shake(strength: float, duration: float) -> void:
 	_shake_amp = maxf(_shake_amp * (_shake_left / _shake_dur), strength)
@@ -129,9 +144,11 @@ func _process(delta: float) -> void:
 	var want := focus + Vector3(0, height, 0)
 	global_position = global_position.lerp(want, 1.0 - exp(-follow_rate * delta))
 	rotation.y = yaw
-	arm.rotation.x = -pitch
 	arm.position = Vector3(shoulder_offset, 0, 0)
 	arm.spring_length = lerpf(arm.spring_length, dist, 1.0 - exp(-6.0 * delta))
+	var need := _lift_needed()
+	_lift = lerpf(_lift, need, 1.0 - exp(-(7.0 if need > _lift else 1.5) * delta))
+	arm.rotation.x = -minf(pitch + _lift, 1.15)
 	_fov_kick = move_toward(_fov_kick, 0.0, 40.0 * delta)
 	cam.fov = _base_fov + _fov_kick
 	if _shake_left > 0.0:

@@ -43,6 +43,24 @@ func _ready() -> void:
 	await step(20)
 	clear()
 
+	# Heavy by really holding the button
+	clear()
+	var wall := foe("bailiff", 1.8)
+	await step(3)
+	player.input.press(&"attack")
+	var heavy := false
+	for i in 60:
+		await step()
+		heavy = heavy or player.current_move_id == &"heavy"
+	player.input.release(&"attack")
+	check(heavy and wall.breaks == 1, "hold J = Heavy, and it breaks the Bailiff's guard (heavy %s)" % heavy)
+	await step(40)
+	clear()
+	player.input.tap(&"attack")
+	await step(40)
+	check(player.current_move_id == &"ground_1", "  a tap stays a light swing")
+	await step(30)
+
 	# Overclock
 	player.input.press(&"borrow")
 	await step(60)
@@ -158,7 +176,7 @@ func _ready() -> void:
 	await step(3)
 	c.debug_kill()
 	await step(3)
-	check(mc.loot.earned == before + 10, "a Clocker is worth 10 Chips")
+	check(mc.loot.earned == before + c.data.chips and c.data.chips > 0, "a Clocker pays Chips")
 
 	# pause and shop
 	var menu := PauseMenu.open(mc)

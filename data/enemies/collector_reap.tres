@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"collector_reap"
 animation = &"U2_Sword_Regular_B"
-damage = 16.0
+damage = 12.0
 startup_s = 0.7
 active_s = 0.2
 recovery_s = 1.1

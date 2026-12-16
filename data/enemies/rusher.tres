@@ -16,4 +16,4 @@ swipe = ExtResource("2")
 behaviour = 1
 tint = Color(1.6, 1.0, 0.35, 1)
 body_scale = 0.92
-chips = 8
+chips = 6

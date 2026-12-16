@@ -70,9 +70,10 @@ func stop() -> void:
 	running = false
 	_token += 1
 
-## Death-restart: remove what's left and start the same arena again after `delay`.
-func restart_arena(delay: float = 1.0) -> void:
+## Death-restart (checkpoint per wave): remove what's left and start the same wave again after `delay`.
+func restart_wave(delay: float = 1.0) -> void:
 	var a := arena
+	var w := maxi(wave, 0)
 	clear_all()
 	running = false
 	hold_left = -1.0
@@ -81,7 +82,7 @@ func restart_arena(delay: float = 1.0) -> void:
 	await get_tree().create_timer(delay).timeout
 	if tok == _token:
 		arena = a
-		wave = -1
+		wave = w - 1
 		running = true
 		if a == waves.hold_arena:
 			_start_hold()

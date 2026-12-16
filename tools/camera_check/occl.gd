@@ -38,6 +38,8 @@ func _physics_process(d: float) -> void:
 	var r := player.get_world_3d().direct_space_state.intersect_ray(q)
 	if not r.is_empty() and from.distance_to(r["position"]) > FADE_IGNORE:
 		occl_frames += 1
+		if OS.get_environment("OCC_DEBUG") != "" and frame % 20 == 0:
+			print("OCCAT t=%.0f %s player=%s cam=%s state=%s/%s" % [tsec, (r["collider"] as Node).get_parent().name, player.global_position.snapped(Vector3.ONE * 0.1), from.snapped(Vector3.ONE * 0.1), mc.state, player.state_name])
 	if arm.get_hit_length() < arm.spring_length * 0.7:
 		arm_short += 1
 	if frame % 600 == 0:
