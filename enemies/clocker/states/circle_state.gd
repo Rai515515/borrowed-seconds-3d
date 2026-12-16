@@ -15,7 +15,7 @@ func physics_update(dt: float) -> void:
 	var p := enemy.get_player()
 	if p == null or p.state_name == &"dead":
 		enemy.friction(30.0)
-		enemy.visual.play(&"Idle")
+		enemy.visual.play(&"U2_Zombie_Idle")
 		return
 	var to := enemy.flat_to_player()
 	var dist := to.length()
@@ -33,11 +33,11 @@ func physics_update(dt: float) -> void:
 		enemy.visual.play(&"Jog_Fwd")
 	elif dist < data.circle_min:
 		want = -to.normalized()
-		enemy.visual.play(&"Walk")
+		enemy.visual.play(&"U2_Zombie_Walk_Fwd")
 	else:
 		var tangent := to.normalized().cross(Vector3.UP) * enemy.circle_dir
 		want = enemy._sidestep_walls(tangent)
-		enemy.visual.play(&"Walk")
+		enemy.visual.play(&"U2_Zombie_Walk_Fwd")
 	want += enemy.separation() * 0.8
 	if want.length() > 0.01:
 		want = want.normalized() * speed

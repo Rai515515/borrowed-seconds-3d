@@ -84,3 +84,23 @@ func sc_juggle() -> void:
 	player.input.tap(&"attack")
 	await frames(8)
 	await snap("cam_juggle")
+
+func sc_anims() -> void:
+	await load_mission()
+	mc.next_arena = 3   # no waves: empty street
+	var rig := m.get_node("CameraRig") as CameraRig
+	rig.base_distance = 3.2
+	for id in Player.MOVE_IDS:
+		var mv: MoveData = player.moves[id]
+		player.global_position = Vector3(0, 0.05, 9)
+		player.velocity = Vector3.ZERO
+		player.change_state(&"idle")
+		player.snap_face(Vector3(-0.8, 0, -0.6))
+		if String(id).begins_with("air_") or id == &"helm_breaker":
+			player.global_position.y = 1.6
+			await frames(1)
+		await frames(20)
+		player.start_attack(mv)
+		await frames(maxi(int((mv.startup_s + 0.03) * 60.0), 1))
+		await snap("anim_%s" % id)
+		await frames(40)

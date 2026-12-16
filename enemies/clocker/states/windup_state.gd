@@ -10,7 +10,8 @@ func enter(args: Dictionary = {}) -> void:
 	locked = false
 	enemy.attacks_started += 1
 	enemy.hitbox.set_active(false)
-	enemy.visual.play(move.animation, clampf(enemy.hit_frame_s / move.startup_s, 0.3, 2.0), 0.1)
+	var hit := move.anim_hit_s if move.anim_hit_s >= 0.0 else enemy.hit_frame_s
+	enemy.visual.play(move.animation, clampf(hit / move.startup_s, 0.3, 2.0), 0.1)
 	# TODO(sound): short rising "charge" sound when a CC0 sfx exists in the repo
 	enemy.windup_started.emit(move)
 

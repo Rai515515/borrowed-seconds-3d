@@ -7,7 +7,7 @@ func enter(args: Dictionary = {}) -> void:
 	t = 0.0
 	dur = 0.5 if info.heavy else 0.35
 	player.last_move = null
-	player.visual.play_fit(&"Hit_Chest", dur)
+	player.visual.play_fit(&"U2_Hit_Knockback" if info.heavy else &"Hit_Chest", dur)
 
 func physics_update(delta: float) -> void:
 	t += delta

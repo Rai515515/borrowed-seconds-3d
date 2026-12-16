@@ -2,7 +2,7 @@ extends EnemyState
 ## Standing still (warp-in pause, or no player around). Hands over to circle when ready.
 func enter(_args: Dictionary = {}) -> void:
 	super.enter()
-	enemy.visual.play(&"Idle")
+	enemy.visual.play(&"U2_Zombie_Idle")
 	enemy.visual.set_telegraph(0.0)
 	enemy.visual.set_glow(Color(0, 0, 0, 0))
 

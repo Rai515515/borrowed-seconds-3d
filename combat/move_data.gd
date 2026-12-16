@@ -3,6 +3,11 @@ extends Resource
 ## One attack, as data (docs/TECH_SPEC.md "MoveData"). knockback is in attacker-local space: -Z = forward.
 @export var id: StringName = &""
 @export var animation: StringName = &"Sword_Attack"
+## Second inside the clip where the blow visibly lands; the clip is started so it lands as startup ends. <0 = stretch.
+@export var anim_hit_s: float = -1.0
+@export var anim_speed: float = 1.0
+## Recovery clip queued when `animation` ends.
+@export var anim_rec: StringName = &""
 @export var damage: float = 10.0
 @export var startup_s: float = 0.1
 @export var active_s: float = 0.1

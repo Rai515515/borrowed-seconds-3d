@@ -12,7 +12,7 @@ func physics_update(dt: float) -> void:
 	enemy.friction(30.0)
 	if not getting_up and t >= enemy.data.knockdown_s:
 		getting_up = true
-		enemy.visual.play_fit(&"Sitting_Exit", enemy.data.getup_s)
+		enemy.visual.play_fit(&"U2_LayToIdle", enemy.data.getup_s)
 	if t >= enemy.data.knockdown_s + enemy.data.getup_s:
 		enemy.attack_cooldown = 0.6
 		enemy.change_state(&"circle")

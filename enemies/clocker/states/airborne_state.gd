@@ -3,7 +3,7 @@ extends EnemyState
 func enter(_args: Dictionary = {}) -> void:
 	super.enter()
 	enemy.visual.set_telegraph(0.0)
-	enemy.visual.play(&"Jump")
+	enemy.visual.hold_pose(&"U2_Hit_Knockback", 0.35)
 
 func physics_update(dt: float) -> void:
 	t += dt

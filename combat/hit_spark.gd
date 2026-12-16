@@ -1,11 +1,17 @@
 class_name HitSpark
 extends RefCounted
-## Small one-shot spark burst. TODO(sound): hit sound when a CC0 sfx lands in assets/third_party.
-static func spawn(parent: Node, pos: Vector3, color: Color = Color(1.0, 0.9, 0.5)) -> void:
+## Small one-shot spark burst.
+const MAX_ALIVE := 200   # particles TODO(sound): hit sound when a CC0 sfx lands in assets/third_party.
+static func spawn(parent: Node, pos: Vector3, color: Color = Color(1.0, 0.9, 0.5), size: float = 1.0) -> void:
 	if parent == null or not parent.is_inside_tree():
 		return
+	var n := int(14 * size)
+	var alive := int(parent.get_meta("sparks", 0))
+	if alive + n > MAX_ALIVE:
+		return
+	parent.set_meta("sparks", alive + n)
 	var p := GPUParticles3D.new()
-	p.amount = 14
+	p.amount = n
 	p.lifetime = 0.35
 	p.one_shot = true
 	p.explosiveness = 1.0
@@ -13,12 +19,12 @@ static func spawn(parent: Node, pos: Vector3, color: Color = Color(1.0, 0.9, 0.5
 	mat.direction = Vector3.UP
 	mat.spread = 180.0
 	mat.initial_velocity_min = 3.0
-	mat.initial_velocity_max = 6.0
+	mat.initial_velocity_max = 6.0 * size
 	mat.gravity = Vector3(0, -9, 0)
 	p.process_material = mat
 	var sm := SphereMesh.new()
-	sm.radius = 0.04
-	sm.height = 0.08
+	sm.radius = 0.04 * size
+	sm.height = 0.08 * size
 	sm.radial_segments = 6
 	sm.rings = 3
 	var m := StandardMaterial3D.new()
@@ -29,4 +35,6 @@ static func spawn(parent: Node, pos: Vector3, color: Color = Color(1.0, 0.9, 0.5
 	parent.add_child(p)
 	p.global_position = pos
 	p.emitting = true
-	parent.get_tree().create_timer(0.8).timeout.connect(p.queue_free)
+	parent.get_tree().create_timer(0.8).timeout.connect(func() -> void:
+		parent.set_meta("sparks", maxi(int(parent.get_meta("sparks", 0)) - n, 0))
+		p.queue_free())

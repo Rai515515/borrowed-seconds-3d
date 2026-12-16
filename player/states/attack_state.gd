@@ -16,7 +16,10 @@ func enter(args: Dictionary = {}) -> void:
 	player.last_move = null
 	player.face_for_attack()
 	player.hitbox.begin_swing(player.make_info(move))
-	player.visual.play_fit(move.animation, move.total_s())
+	if move.anim_hit_s >= 0.0:
+		player.visual.play_move(move.animation, move.anim_hit_s, move.startup_s, move.anim_speed, move.anim_rec)
+	else:
+		player.visual.play_fit(move.animation, move.total_s())
 	if not player.is_on_floor():
 		if move.dive_speed > 0.0:
 			player.velocity = Vector3.ZERO
@@ -27,6 +30,8 @@ func enter(args: Dictionary = {}) -> void:
 
 func exit() -> void:
 	player.hitbox.set_active(false)
+	if player.visual.trail != null:
+		player.visual.trail.emit_now(false)
 	player.last_move = move
 	player.last_move_t = t
 	player.last_move_end_clock = player.clock
@@ -38,6 +43,8 @@ func physics_update(delta: float) -> void:
 	if in_active != active_on:
 		active_on = in_active
 		player.hitbox.set_active(in_active)
+	if player.visual.trail != null:
+		player.visual.trail.emit_now(t > move.startup_s - 0.06 and t < move.active_end_s() + 0.02 and not active_over)
 	_move_body(delta, airborne, in_active)
 	# launcher: hold Attack to jump up with the enemy
 	if move.follow_jump_speed > 0.0 and not followed and t >= move.active_end_s():

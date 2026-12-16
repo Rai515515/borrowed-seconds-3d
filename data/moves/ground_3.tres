@@ -5,7 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"ground_3"
-animation = &"Punch_Jab"
+animation = &"U2_Sword_Regular_C"
+anim_hit_s = 0.66
+anim_speed = 1.6
+anim_rec = &""
 damage = 12.0
 startup_s = 0.08
 active_s = 0.08

@@ -3,7 +3,7 @@ extends PlayerState
 func enter(args: Dictionary = {}) -> void:
 	if not args.get("keep_velocity", false):
 		player.velocity.y = Player.JUMP_VELOCITY
-	player.visual.play(&"Jump_Start", 3.0)
+	player.visual.play(&"U2_NinjaJump_Start", 2.2)
 
 func physics_update(delta: float) -> void:
 	player.apply_gravity(delta)

@@ -5,6 +5,8 @@ extends Node3D
 @export var model: PackedScene = preload("res://assets/models/debtor/bs3d_hero_debtor.glb")
 ## Shared UAL clips, used when the model has no AnimationPlayer of its own (Debtor, Clocker).
 @export var library: AnimationLibrary = preload("res://assets/models/ual_library.res")
+## Second clip set (UAL2 retargeted); its clip names start with U2_.
+@export var library2: AnimationLibrary = preload("res://assets/models/ual2_library.res")
 ## Optional weapon glued to a hand bone (the Chrono Blade for the player).
 @export var weapon: PackedScene
 @export var weapon_bone: String = "DEF-hand.R"
@@ -26,6 +28,8 @@ var _glow: Color = Color(0, 0, 0, 0)
 var _time: float = 0.0
 var _frozen: bool = false
 var _speed: float = 1.0
+var trail: SlashTrail
+var _lean_tw: Tween
 var _warned: Dictionary = {}
 var skeleton: Skeleton3D
 var _glow_mats: Array[StandardMaterial3D] = []  # per-instance copies of `telegraph_glow`
@@ -42,6 +46,8 @@ func _ready() -> void:
 		anim = AnimationPlayer.new()
 		inst.add_child(anim)
 		anim.add_animation_library(&"", library)
+		if library2 != null:
+			anim.add_animation_library(&"u2", library2)
 	skeleton = inst.find_child("Skeleton3D", true, false) as Skeleton3D
 	_collect(inst)
 	_setup_glow_materials()
@@ -55,6 +61,9 @@ func _ready() -> void:
 		ba.add_child(w)
 		_collect(w)
 		_setup_glow_materials()
+		trail = SlashTrail.new()
+		trail.anchor = w
+		add_child(trail)
 	if skeleton != null and coat_follow and skeleton.find_bone("coat.F.L") >= 0:
 		skeleton.add_child(CoatFollow.new())
 	_overlay = StandardMaterial3D.new()
@@ -94,17 +103,55 @@ func set_telegraph(k: float, max_mult: float = 6.0) -> void:
 		c.emission = _glow_base[i].lerp(Color(1.0, 0.08, 0.04), _tele)
 		c.emission_energy_multiplier = lerpf(_glow_base_e[i], _glow_base_e[i] * max_mult, _tele)
 
+## "U2_x" lives in the second library.
+func _key(clip: StringName) -> StringName:
+	return StringName("u2/" + clip) if String(clip).begins_with("U2_") else clip
+
 func has_clip(clip: StringName) -> bool:
-	return anim != null and anim.has_animation(clip)
+	return anim != null and anim.has_animation(_key(clip))
 
 func clip_length(clip: StringName) -> float:
-	return anim.get_animation(clip).length if has_clip(clip) else 1.0
+	return anim.get_animation(_key(clip)).length if has_clip(clip) else 1.0
+
+## One attack: the blow at `hit_s` in the clip shows exactly `startup` seconds from now.
+func play_move(clip: StringName, hit_s: float, startup: float, speed: float, rec: StringName = &"") -> void:
+	if not has_clip(clip):
+		play(clip)
+		return
+	var from := hit_s - startup * speed
+	if from < 0.0:
+		from = 0.0
+		speed = hit_s / maxf(startup, 0.01)
+	play(clip, speed, 0.05)
+	anim.seek(from, false)
+	if rec != &"" and has_clip(rec):
+		anim.queue(_key(rec))
+
+## Play once, then drop back into a looping clip.
+func play_then(clip: StringName, speed: float, next: StringName) -> void:
+	play(clip, speed)
+	if has_clip(next):
+		anim.queue(_key(next))
+
+## Freeze on one pose of a clip (juggled enemies).
+func hold_pose(clip: StringName, at_s: float) -> void:
+	play(clip, 0.001)
+	if has_clip(clip):
+		anim.seek(at_s, true)
+
+## Small knock-back lean, springs back.
+func lean(amount: float = 0.28) -> void:
+	if _lean_tw != null and _lean_tw.is_valid():
+		_lean_tw.kill()
+	rotation.x = amount
+	_lean_tw = create_tween()
+	_lean_tw.tween_property(self, "rotation:x", 0.0, 0.22).set_ease(Tween.EASE_OUT)
 
 func play(clip: StringName, speed: float = 1.0, blend: float = 0.08) -> void:
 	if anim == null:
 		return
-	var n := clip
-	if not has_clip(n):
+	var n := _key(clip)
+	if not has_clip(clip):
 		if not _warned.has(clip):
 			_warned[clip] = true
 			push_warning("PlayerVisual: clip '%s' missing, using Idle" % clip)
@@ -114,6 +161,7 @@ func play(clip: StringName, speed: float = 1.0, blend: float = 0.08) -> void:
 		anim.speed_scale = 0.0 if _frozen else 1.0
 		return
 	_speed = speed
+	anim.clear_queue()
 	anim.stop()
 	anim.play(n, blend, speed, speed < 0.0)
 	anim.speed_scale = 0.0 if _frozen else 1.0
@@ -141,7 +189,7 @@ func _process(delta: float) -> void:
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	var c := Color(0, 0, 0, 0)
 	if _flash_left > 0.0:
-		c = Color(_flash_color.r, _flash_color.g, _flash_color.b, 0.85)
+		c = Color(_flash_color.r, _flash_color.g, _flash_color.b, 0.85 * _flash_color.a)
 	elif _glow.a > 0.0:
 		c = Color(_glow.r, _glow.g, _glow.b, _glow.a * (0.65 + 0.35 * sin(_time * 24.0)))
 	_overlay.albedo_color = c

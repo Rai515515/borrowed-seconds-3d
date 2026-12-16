@@ -1,7 +1,10 @@
 extends PlayerState
 
-func enter(_args: Dictionary = {}) -> void:
-	player.visual.play(&"Idle")
+func enter(args: Dictionary = {}) -> void:
+	if args.get("land", false):
+		player.visual.play_then(&"U2_NinjaJump_Land", 2.5, &"Idle")
+	else:
+		player.visual.play(&"Idle")
 	player.air_jumps_left = 1
 
 func physics_update(delta: float) -> void:

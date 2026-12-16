@@ -13,7 +13,7 @@ func enter(_args: Dictionary = {}) -> void:
 	var wm := player.world_move()
 	dir = wm.normalized() if wm != Vector3.ZERO else -player.facing
 	player.snap_face(dir)
-	player.visual.play_fit(&"Roll", DURATION)
+	player.visual.play_fit(&"Roll" if player.is_on_floor() else &"U2_Slide_Start", DURATION)
 	if not player.is_on_floor():
 		player.velocity.y = maxf(player.velocity.y, 0.0) * 0.2
 

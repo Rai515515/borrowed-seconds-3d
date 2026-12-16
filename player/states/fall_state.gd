@@ -1,7 +1,7 @@
 extends PlayerState
 
 func enter(_args: Dictionary = {}) -> void:
-	player.visual.play(&"Jump")
+	player.visual.play(&"U2_NinjaJump_Idle")
 
 func physics_update(delta: float) -> void:
 	player.apply_gravity(delta)
@@ -10,6 +10,9 @@ func physics_update(delta: float) -> void:
 	if wm != Vector3.ZERO:
 		player.turn_toward(wm, delta, 12.0)
 	if player.is_on_floor():
-		player.idle_or_run()
+		if player.world_move() == Vector3.ZERO:
+			player.change_state(&"idle", {"land": true})
+		else:
+			player.change_state(&"run")
 		return
 	player.handle_common_actions()
