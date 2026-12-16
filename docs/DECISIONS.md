@@ -29,3 +29,24 @@ M1b (Clocker, waves, Tick, style meter, health bar) is built together with an ea
 ## Draft 2 tuning (Phase 8, data only, PROVISIONAL)
 - Repeated move style value 0.3 -> 0.15, so mashing still stays <= B with the slower decay.
 - Enemy and Collector damage down about 25 % from the spec numbers; Chips: Clocker 7, Rusher 6, Winder 10, Bailiff 22, Pinger 9, Courier 100, Collector 150.
+
+## 2026-12-16 — D-06 — Art v3 and night look
+New level, hero and enemy models; night environment with 6 reflection probes, 8 neon lights, rain, hero rim light; zone streaming (current zone +-1). Renderer stays Mobile. Old models kept in assets/models/_old_v1/.
+
+## 2026-12-16 — D-07 — Story text is PROVISIONAL
+All lines live in data/story/mission_01_story.tres. Rahul decides the story later.
+
+## 2026-12-16 — D-08 — Checkpoints
+Death restarts the current wave; the hold arena restarts its timer; dying to the Collector restarts the boss fight at full HP with 5 Seconds.
+
+## 2026-12-16 — D-09 — Enemy roster and the Collector
+Clocker, Rusher, Winder, Riot Bailiff, Pinger, Courier, and the 3-phase Collector (all extend Clocker).
+
+## 2026-12-16 — D-10 — Progression and shop (PROVISIONAL numbers)
+Chips, 5 attributes, 5 moves, 3 consumables, saved to user://save.json. Headless runs never write it. The training arena opens the shop with B.
+
+## 2026-12-16 — D-11 — Web twin
+Built by tools/web/make_web_twin.sh from draft2 into the twin's branch web-twin-draft2: Compatibility renderer, 3D scale 0.7, no MSAA, 4 lights per object, physics interpolation; levels/missions/web_quality.gd turns off probes and point-light shadows, fades lights at 22 m, halves sparks, caps 6 enemies / 6 orbs, warms shaders. Glow stays on (no measurable cost).
+
+## 2026-12-16 — D-12 — Changes found while testing
+Heavy (hold J) did not trigger in Draft 1 or 2; fixed. The camera now tilts up to see over crates and stalls.

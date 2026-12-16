@@ -231,3 +231,16 @@ func sc_spot() -> void:
 		q.exclude = [player.get_rid()]
 		var r := space.intersect_ray(q)
 		print("RAY y=", y, " ", "" if r.is_empty() else str(r["collider"].get_parent().name, "/", r["collider"].name, " layer=", r["collider"].collision_layer, " at ", r["position"]))
+
+func sc_lift() -> void:
+	await load_mission()
+	var rig := m.get_node("CameraRig") as CameraRig
+	var i := 0
+	for spot in [Vector3(9.7, 0.1, -76.4), Vector3(8.6, 0.1, -76.4), Vector3(9.7, 0.1, -75.6)]:
+		player.global_position = spot
+		for f in 90:
+			rig.yaw = PI / 2
+			rig._idle_input_t = 0.0
+			await frames(1)
+		await snap("lift_%d" % i)
+		i += 1

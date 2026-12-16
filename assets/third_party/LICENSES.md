@@ -9,3 +9,6 @@
 | assets/models/nightmarket_kit/bs3d_env_nightmarket_kit.glb | original, made for this project (Claude Duet 3D pipeline) | project-owned | 2026-12-15 |
 | assets/models/mission1/bs3d_level_mission1.glb (+ mission1_layout_map.png) | original, made for this project (Claude Duet 3D pipeline) | project-owned | 2026-12-15 |
 | assets/models/test_arena/bs3d_arena_test.glb | original, made for this project (Claude Duet 3D pipeline) | project-owned | 2026-12-15 |
+| Draft 2 art: assets/models/{mission1,debtor,clocker,chrono_blade} (v3), bailiff/, pinger/, collector/ | original, made for this project (Claude Duet 3D pipeline) | project-owned | 2026-12-16 |
+| assets/models/ual2_library.res (23 clips taken from Universal Animation Library 2) | Quaternius, see row above | CC0 | 2026-12-16 |
+| Sound effects | synthesised in code (combat/sfx.gd), placeholders | project-owned | 2026-12-16 |

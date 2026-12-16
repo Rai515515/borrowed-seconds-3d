@@ -438,3 +438,42 @@ SIM PASS
   OCC FINAL occluded=0.2% arm_pulled_in=5.5% frames=8971
 ALL TESTS PASSED
 ```
+
+## Draft 2 — phase 10 - evidence and docs
+
+Licences, DECISIONS D-06..D-12, BACKLOG. Clips (bot-driven) in build/clips: arena1_courier_arena2.mp4 (88 s), collector.mp4 (55 s; its retry respawns at the mission start because the clip jumps straight to the boss, not a game path). Browser twin checked in headless Brave on the laptop GPU: boots, walks, enemies fight, 60 FPS (requestAnimationFrame 59.4), no script errors. Tried aiming the camera lift at the knees: meter got worse (2.6 %), reverted. KNOWN: standing right behind the tall crate stack in Arena 3 can still hide most of the hero. NOT checked: feel, sound, phone, a visible browser window, playing by hand.
+
+```
+== load levels/missions/mission_01.tscn
+== load levels/test/arena_m1.tscn
+== load tests/perf/perf_arena.tscn
+== unit tests/unit/test_hit_registry.gd
+== unit tests/unit/test_input_buffer.gd
+== unit tests/unit/test_move_data.gd
+== unit tests/unit/test_shop.gd
+== unit tests/unit/test_style_meter.gd
+== unit tests/unit/test_time_debt.gd
+== sim tests/sim/sim_bailiff.tscn
+SIM PASS
+== sim tests/sim/sim_clocker.tscn
+SIM PASS
+== sim tests/sim/sim_collector.tscn
+SIM PASS
+== sim tests/sim/sim_combat.tscn
+SIM PASS
+== sim tests/sim/sim_economy.tscn
+SIM PASS
+== sim tests/sim/sim_input_timing.tscn
+SIM PASS
+== sim tests/sim/sim_mission_smoke.tscn
+SIM PASS
+== sim tests/sim/sim_mission.tscn
+SIM PASS
+== sim tests/sim/sim_pinger.tscn
+SIM PASS
+== sim tests/sim/sim_walk_in.tscn
+SIM PASS
+== camera meter
+  OCC FINAL occluded=0.2% arm_pulled_in=5.5% frames=8971
+ALL TESTS PASSED
+```
