@@ -1,18 +1,35 @@
 class_name CameraRig
 extends Node3D
-## Third-person camera: SpringArm3D with collision, lock-on framing, shake API.
+## Third-person camera v2 (Draft 2, Claude Duet reference implementation, measured with the playtest bot).
+## - Close, over-the-shoulder framing; look-ahead; auto-recentre behind the player after 1.5 s without camera input.
+## - Lock-on frames player + target (bias toward the player), distance grows with separation.
+## - Occlusion: the SpringArm only collides with WALLS (layer CAMERA_BLOCK); props never pull the camera in.
+##   Level geometry close to the lens dithers away (near fade, set up by setup_level_fade()).
 ## Orbit: right stick / arrow keys / mouse (click the window to capture, Esc to release).
+const CAMERA_BLOCK := 32          # physics layer bit 6: walls, gates, floors (see setup_level_layers)
 @export var target: Node3D
-@export var base_distance: float = 5.5
-@export var pivot_height: float = 1.5
+@export var base_distance: float = 4.2
+@export var pivot_height: float = 1.55
+@export var shoulder_offset: float = 0.3
+@export var default_pitch: float = 0.22
 @export var orbit_speed: float = 2.6
 @export var mouse_sens: float = 0.003
+@export var invert_y: bool = false
+@export var follow_rate: float = 9.0
+@export var look_ahead_s: float = 0.25
+@export var recentre_after_s: float = 1.5
+@export var recentre_rate: float = 2.2
+@export var lock_yaw_rate: float = 4.0
+@export var crowd_distance: float = 4.7
 var yaw: float = 0.0
-var pitch: float = 0.4
+var pitch: float = 0.22
 var lock_target: Node3D
 var _shake_amp: float = 0.0
 var _shake_left: float = 0.0
 var _shake_dur: float = 0.001
+var _idle_input_t: float = 0.0
+var _fov_kick: float = 0.0
+var _base_fov: float = 65.0
 @onready var arm: SpringArm3D = $Arm
 @onready var cam: Camera3D = $Arm/Camera
 
@@ -20,45 +37,103 @@ func _ready() -> void:
 	add_to_group("camera_rig")
 	Events.camera_shake_requested.connect(shake)
 	top_level = true
+	pitch = default_pitch
+	arm.collision_mask = CAMERA_BLOCK
+	arm.margin = 0.15
+	cam.fov = _base_fov
 	if target != null:
 		global_position = target.global_position + Vector3(0, pivot_height, 0)
 
-## Small, short shake. strength ~0.05 (light) .. 0.25 (slam).
+## Walls/floors/gates get the CAMERA_BLOCK bit; bodies named props_* (stalls, barriers, crates...) do not.
+## Call once after the level is in the tree (MissionController does).
+static func setup_level_layers(level: Node) -> void:
+	for b in level.find_children("*", "StaticBody3D", true, false):
+		var sb := b as StaticBody3D
+		if String(sb.name).begins_with("props_"):
+			sb.collision_layer = CombatConsts.L_WORLD
+		else:
+			sb.collision_layer = CombatConsts.L_WORLD | CAMERA_BLOCK
+
+## Near fade: level surfaces within near..far metres of the lens dither out, so a wall or awning the
+## camera brushes never fills the screen. Floors are left alone (they would show holes at the bottom edge).
+static func setup_level_fade(level: Node, near: float = 0.8, far: float = 2.2) -> void:
+	var skip := ["env_asphalt", "env_paving", "env_sidewalk", "env_wet", "dr_grime"]
+	for mi in level.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		for i in m.mesh.get_surface_count():
+			var mat := m.mesh.surface_get_material(i) as StandardMaterial3D
+			if mat == null or skip.has(mat.resource_name) or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				continue
+			mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+			mat.distance_fade_min_distance = near
+			mat.distance_fade_max_distance = far
+
 func shake(strength: float, duration: float) -> void:
 	_shake_amp = maxf(_shake_amp * (_shake_left / _shake_dur), strength)
 	_shake_dur = maxf(duration, 0.02)
 	_shake_left = _shake_dur
 
+func fov_kick(deg: float = 4.0) -> void:
+	_fov_kick = deg
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= event.relative.x * mouse_sens
-		pitch = clampf(pitch + event.relative.y * mouse_sens, -0.1, 1.2)
+		pitch = clampf(pitch + event.relative.y * mouse_sens * (-1.0 if invert_y else 1.0), -0.1, 1.0)
+		_idle_input_t = 0.0
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("pause"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE # TODO(M1c): pause menu
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _process(delta: float) -> void:
 	if target == null:
 		return
 	var o := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
+	if o.length() > 0.1:
+		_idle_input_t = 0.0
+	else:
+		_idle_input_t += delta
 	yaw -= o.x * orbit_speed * delta
-	pitch = clampf(pitch + o.y * orbit_speed * 0.6 * delta, -0.1, 1.2)
-	var focus := target.global_position
+	pitch = clampf(pitch + o.y * orbit_speed * 0.6 * delta * (-1.0 if invert_y else 1.0), -0.1, 1.0)
+	var vel := Vector3.ZERO
+	if target is CharacterBody3D:
+		vel = (target as CharacterBody3D).velocity
+	var flat_vel := Vector3(vel.x, 0, vel.z)
+	var focus := target.global_position + flat_vel * look_ahead_s
 	var dist := base_distance
-	if lock_target != null and is_instance_valid(lock_target):
+	var height := pivot_height
+	var locked: bool = lock_target != null and is_instance_valid(lock_target) and (not lock_target.has_method("is_alive") or lock_target.is_alive())
+	if locked:
 		var to := lock_target.global_position - target.global_position
 		var flat := Vector3(to.x, 0, to.z)
 		if flat.length() > 0.5:
-			yaw = lerp_angle(yaw, atan2(-flat.x, -flat.z), 1.0 - exp(-5.0 * delta))
-		pitch = lerpf(pitch, 0.32, 1.0 - exp(-4.0 * delta))
-		focus = target.global_position + to * 0.5
-		dist = base_distance + clampf(flat.length() * 0.5, 0.0, 4.0)
-	var want := focus + Vector3(0, pivot_height, 0)
-	global_position = global_position.lerp(want, 1.0 - exp(-12.0 * delta))
+			yaw = lerp_angle(yaw, atan2(-flat.x, -flat.z), 1.0 - exp(-lock_yaw_rate * delta))
+		pitch = lerpf(pitch, default_pitch + 0.06, 1.0 - exp(-4.0 * delta))
+		focus = target.global_position + to * 0.35
+		dist = minf(base_distance + flat.length() * 0.2, 5.6)
+		if to.y > 0.8:   # juggle: lift the pivot toward an airborne target
+			height = pivot_height + to.y * 0.5
+	elif flat_vel.length() > 1.0 and _idle_input_t > recentre_after_s:
+		yaw = lerp_angle(yaw, atan2(-flat_vel.x, -flat_vel.z), 1.0 - exp(-recentre_rate * delta))
+		pitch = lerpf(pitch, default_pitch, 1.0 - exp(-2.0 * delta))
+	var near := 0
+	for n in get_tree().get_nodes_in_group("targetable"):
+		var t := n as Node3D
+		if t != null and t.global_position.distance_to(target.global_position) < 8.0:
+			near += 1
+	if near >= 3:
+		dist = maxf(dist, crowd_distance)
+	var want := focus + Vector3(0, height, 0)
+	global_position = global_position.lerp(want, 1.0 - exp(-follow_rate * delta))
 	rotation.y = yaw
 	arm.rotation.x = -pitch
+	arm.position = Vector3(shoulder_offset, 0, 0)
 	arm.spring_length = lerpf(arm.spring_length, dist, 1.0 - exp(-6.0 * delta))
+	_fov_kick = move_toward(_fov_kick, 0.0, 40.0 * delta)
+	cam.fov = _base_fov + _fov_kick
 	if _shake_left > 0.0:
 		_shake_left = maxf(_shake_left - delta, 0.0)
 		var k := _shake_amp * (_shake_left / _shake_dur)

@@ -8,7 +8,7 @@ var _queue: Dictionary = {}
 var _now: Dictionary = {}
 
 func _init() -> void:
-	process_priority = -100 # before the Player
+	process_physics_priority = -100 # before the Player, so simulated input lands the same frame
 
 func _physics_process(_delta: float) -> void:
 	_now = _queue

@@ -1,0 +1,450 @@
+extends Node
+## Playtest bot (dev tool, not shipped). Written by the Claude Duet channel for Playtest 1. Plays mission_01 through PlayerInput.simulated
+## like a decent human: lock-on, strings, launcher juggles with Tick, stinger, heavy, reaction dodges.
+## Writes telemetry to user://bot_report.json and prints EVENT lines (with frame numbers) for screenshots.
+const DT := 1.0 / 60.0
+@export var skill_dodge_chance: float = 0.75   # how often it reacts to a telegraph at all
+@export var reaction_jitter: float = 0.06      # s, gaussian on dodge timing
+@export var max_time_s: float = 600.0
+@export var seed_value: int = 7
+
+var m: Node
+var mc: MissionController
+var sp: WaveSpawner
+var player: Player
+var inp: PlayerInput
+var hud: Hud
+var frame: int = 0
+var tsec: float = 0.0
+var script_q: Array = []      # [frame_at, callable]
+var busy_until: int = 0
+var dodged_windups: Dictionary = {}
+var ignored_windups: Dictionary = {}
+var planned_dodge: Dictionary = {}   # windup instance id -> real seconds-to-hit to dodge at
+var rep := {
+	"deaths": 0, "damage_taken": 0.0, "hits_by_move": {}, "dmg_by_move": {}, "perfect_dodges": 0,
+	"dodges": 0, "arena_times": [], "arena_damage": [], "arena_deaths": [], "best_rank": "D",
+	"rank_time": {}, "intent_mismatch": [], "stuck_player_s": 0.0, "events": [], "clocker_attacks": 0,
+	"clocker_fell": 0, "enemy_stuck_reports": [], "mission_clear": false, "clear_stats": {},
+	"hits_taken_by": {"clocker_swipe": 0, "clocker_lunge": 0}, "dodge_then_hit": 0, "launch_juggles": 0,
+	"max_air_hits": 0, "lock_switches": 0, "kills": 0, "wave_log": [], "time_no_enemy_near": 0.0,
+}
+var arena_t0: float = 0.0
+var arena_dmg0: float = 0.0
+var arena_deaths0: int = 0
+var last_hp: float = 100.0
+var _stuck_t: float = 0.0
+var _last_pos: Vector3
+var combo_n: int = 0
+var demo_done := {"string": false, "juggle": false, "dodge": false}
+var air_hits_this_launch: int = 0
+var enemy_track: Dictionary = {}   # id -> [last_pos, still_time, born_t]
+var last_dodge_frame: int = -999
+var expected_move: StringName = &""
+var expected_at: int = -1
+var escape_until: int = 0
+var escape_dir: Vector3 = Vector3.ZERO
+
+func ev(name: String, extra: String = "") -> void:
+	var line := "EVENT f=%d t=%.2f %s %s" % [frame, tsec, name, extra]
+	print(line)
+	rep["events"].append(line)
+
+func _ready() -> void:
+	# env overrides: BOT_DODGE (0..1 reaction chance), BOT_JITTER (s), BOT_SEED, BOT_MAXT (game seconds)
+	if OS.get_environment("BOT_DODGE") != "": skill_dodge_chance = float(OS.get_environment("BOT_DODGE"))
+	if OS.get_environment("BOT_JITTER") != "": reaction_jitter = float(OS.get_environment("BOT_JITTER"))
+	if OS.get_environment("BOT_SEED") != "": seed_value = int(OS.get_environment("BOT_SEED"))
+	if OS.get_environment("BOT_MAXT") != "": max_time_s = float(OS.get_environment("BOT_MAXT"))
+	seed(seed_value)
+	process_physics_priority = -200
+	process_priority = -200
+	m = (load("res://levels/missions/mission_01.tscn") as PackedScene).instantiate()
+	add_child(m)
+	mc = m.get_node("MissionController")
+	sp = m.get_node("WaveSpawner")
+	player = m.get_node("Player")
+	hud = m.get_node("Hud")
+	inp = player.input
+	inp.simulated = true
+	_last_pos = player.global_position
+	Events.perfect_dodge.connect(func() -> void:
+		rep["perfect_dodges"] += 1
+		ev("PERFECT_DODGE"))
+	Events.hit_landed.connect(_on_hit)
+	Events.player_died.connect(func() -> void:
+		rep["deaths"] += 1
+		ev("PLAYER_DIED", "arena=%d" % mc.current_arena))
+	Events.enemy_died.connect(func(_e: Node) -> void: rep["kills"] += 1)
+	mc.arena_started.connect(func(a: int) -> void:
+		arena_t0 = tsec
+		arena_dmg0 = rep["damage_taken"]
+		arena_deaths0 = rep["deaths"]
+		ev("ARENA_START", str(a + 1)))
+	mc.arena_cleared.connect(func(a: int) -> void:
+		rep["arena_times"].append(snappedf(tsec - arena_t0, 0.1))
+		rep["arena_damage"].append(rep["damage_taken"] - arena_dmg0)
+		rep["arena_deaths"].append(rep["deaths"] - arena_deaths0)
+		ev("ARENA_CLEAR", str(a + 1)))
+	mc.mission_cleared.connect(func(s: Dictionary) -> void:
+		rep["mission_clear"] = true
+		rep["clear_stats"] = s
+		ev("MISSION_CLEAR", str(s)))
+	sp.wave_started.connect(func(a: int, w: int, c: int) -> void:
+		rep["wave_log"].append([a + 1, w + 1, c, snappedf(tsec, 0.1)])
+		ev("WAVE", "a%d w%d n%d" % [a + 1, w + 1, c]))
+	StyleMeter.rank_changed.connect(func(r: String) -> void:
+		if StyleMeter.RANKS.find(r) > StyleMeter.RANKS.find(String(rep["best_rank"])):
+			rep["best_rank"] = r
+			ev("RANK_UP", r))
+
+func _on_hit(src: Node, target: Node, dmg: float) -> void:
+	if target == player:
+		rep["damage_taken"] += dmg
+		var mid := "?"
+		if src is Clocker:
+			var st = (src as Clocker).state
+			if st != null and st.get("move") != null:
+				mid = String(st.get("move").id)
+		rep["hits_taken_by"][mid] = int(rep["hits_taken_by"].get(mid, 0)) + 1
+		if frame - last_dodge_frame < 40:
+			rep["dodge_then_hit"] += 1
+		ev("PLAYER_HIT", "%s dmg=%d hp=%d" % [mid, dmg, player.health.current])
+	elif src == player:
+		var id := String(player.current_move_id) if player.state_name == &"attack" else "tick"
+		if player.state_name != &"attack" and dmg != Player.TICK_DAMAGE:
+			id = String(player.current_move_id)
+		if dmg == Player.TICK_DAMAGE:
+			id = "tick"
+		rep["hits_by_move"][id] = int(rep["hits_by_move"].get(id, 0)) + 1
+		rep["dmg_by_move"][id] = float(rep["dmg_by_move"].get(id, 0.0)) + dmg
+		if target is Clocker and not (target as Clocker).is_on_floor() and id != "tick":
+			air_hits_this_launch += 1
+			rep["max_air_hits"] = maxi(rep["max_air_hits"], air_hits_this_launch)
+
+# ---------------- input helpers ----------------
+func world_to_stick(d: Vector3) -> Vector2:
+	d.y = 0
+	if d.length() < 0.01:
+		return Vector2.ZERO
+	var local := d.normalized().rotated(Vector3.UP, -player.camera_yaw())
+	return Vector2(local.x, local.z)
+
+func at(delay_frames: int, f: Callable) -> void:
+	script_q.append([frame + delay_frames, f])
+
+func run_queue() -> void:
+	var keep: Array = []
+	for e in script_q:
+		if e[0] <= frame:
+			(e[1] as Callable).call()
+		else:
+			keep.append(e)
+	script_q = keep
+
+# ---------------- world queries ----------------
+func clockers() -> Array[Clocker]:
+	var out: Array[Clocker] = []
+	for n in get_tree().get_nodes_in_group("clockers"):
+		var c := n as Clocker
+		if c != null and c.is_alive():
+			out.append(c)
+	return out
+
+func nearest(cs: Array[Clocker]) -> Clocker:
+	var best: Clocker
+	var bd := INF
+	for c in cs:
+		var d := c.global_position.distance_to(player.global_position)
+		if d < bd:
+			bd = d
+			best = c
+	return best
+
+func flat_dist(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+# ---------------- main loop ----------------
+func _physics_process(_d: float) -> void:
+	frame += 1
+	tsec = frame * DT
+	if tsec > max_time_s or mc.state == &"done":
+		if mc.state == &"done" and not rep.has("_end_frame"):
+			rep["_end_frame"] = frame
+		if tsec > max_time_s or frame - int(rep.get("_end_frame", frame)) > 150:
+			finish()
+		inp.sim_move = Vector2.ZERO
+		return
+	_track()
+	run_queue()
+	if player.state_name == &"dead":
+		inp.sim_move = Vector2.ZERO
+		script_q.clear()
+		for a in [&"attack", &"gun", &"lock_on"]:
+			inp.release(a)
+		return
+	if _maybe_dodge():
+		return
+	if frame < busy_until:
+		return
+	var cs := clockers()
+	var fight := mc.state == &"arena" and not cs.is_empty()
+	if fight:
+		_fight(cs)
+	else:
+		_travel()
+
+func _track() -> void:
+	var r := StyleMeter.rank()
+	rep["rank_time"][r] = float(rep["rank_time"].get(r, 0.0)) + DT
+	# player stuck detection (wants to move, barely moves)
+	if inp.sim_move.length() > 0.5 and player.state_name in [&"run", &"idle"]:
+		if player.global_position.distance_to(_last_pos) < 0.02:
+			_stuck_t += DT
+			rep["stuck_player_s"] += DT
+			if is_equal_approx(_stuck_t, 1.5):
+				ev("PLAYER_STUCK", str(player.global_position))
+		else:
+			_stuck_t = 0.0
+	_last_pos = player.global_position
+	if player.is_on_floor():
+		air_hits_this_launch = 0
+	if player.global_position.y < -4.0:
+		ev("PLAYER_FELL_OUT", str(player.global_position))
+	for c in clockers():
+		var id := c.get_instance_id()
+		if not enemy_track.has(id):
+			enemy_track[id] = [c.global_position, 0.0, tsec, false]
+		var e: Array = enemy_track[id]
+		if c.global_position.y < -3.0 and not e[3]:
+			e[3] = true
+			rep["clocker_fell"] += 1
+			ev("CLOCKER_FELL", str(c.global_position))
+		if c.global_position.distance_to(e[0]) < 0.05 and c.state_name in [&"circle", &"approach"]:
+			e[1] += DT
+			if is_equal_approx(fmod(e[1], 5.0), 0.0) or (e[1] > 5.0 and e[1] - DT < 5.0):
+				rep["enemy_stuck_reports"].append([snappedf(tsec, 0.1), str(c.global_position), String(c.state_name)])
+				ev("CLOCKER_STUCK", "%s %s" % [c.global_position, c.state_name])
+		else:
+			e[1] = 0.0
+		e[0] = c.global_position
+		if c.state_name == &"windup" and c.state.get("t") < DT * 1.5:
+			rep["clocker_attacks"] += 1
+
+func _maybe_dodge() -> bool:
+	var ws := TimeDebt.world_scale
+	for c in clockers():
+		if c.state_name != &"windup":
+			continue
+		var st = c.state
+		var mv: MoveData = st.get("move")
+		var key := "%d_%d" % [c.get_instance_id(), c.attacks_started]
+		if dodged_windups.has(key) or ignored_windups.has(key):
+			continue
+		var reach := 3.2 if mv.lunge_speed <= 0.0 else 8.5
+		if flat_dist(c.global_position, player.global_position) > reach:
+			continue
+		if not planned_dodge.has(key):
+			if randf() > skill_dodge_chance:
+				ignored_windups[key] = true
+				continue
+			# human-ish: aim to press ~0.08 s before the hit, +- jitter
+			planned_dodge[key] = 0.08 + randfn(0.0, reaction_jitter)
+		var to_hit_real: float = (mv.startup_s - float(st.get("t"))) / maxf(ws, 0.01)
+		if to_hit_real <= float(planned_dodge[key]):
+			dodged_windups[key] = true
+			var away := player.global_position - c.global_position
+			var side := away.cross(Vector3.UP).normalized() * (1.0 if randf() < 0.5 else -1.0)
+			inp.sim_move = world_to_stick(side + away.normalized() * 0.3)
+			inp.tap(&"dodge")
+			inp.release(&"attack")
+			last_dodge_frame = frame
+			rep["dodges"] += 1
+			script_q.clear()
+			busy_until = frame + 20
+			if not demo_done["dodge"]:
+				demo_done["dodge"] = true
+				ev("DEMO_DODGE_TRY", "move=%s" % mv.id)
+			return true
+	return false
+
+# ---------------- travel between arenas ----------------
+func _travel() -> void:
+	for a in [&"attack", &"gun"]:
+		inp.release(a)
+	if player.lock_target != null:
+		player.set_lock(null)   # a person holds Q to let go
+	var goal: Vector3
+	match mc.state:
+		&"between":
+			goal = (mc.level.get_node("arena_%02d_zone" % (mc.next_arena + 1)) as Node3D).global_position
+		&"final_clear":
+			goal = (mc.level.get_node("mission_end") as Node3D).global_position
+		_:
+			# arena running but between waves: drift to centre
+			goal = (mc.level.get_node("arena_%02d_zone" % (mc.current_arena + 1)) as Node3D).global_position
+			if flat_dist(goal, player.global_position) < 3.0:
+				inp.sim_move = Vector2.ZERO
+				return
+	# hug x = 0 through the alleys (the level is a straight line along -Z)
+	var p := player.global_position
+	var dir := Vector3(goal.x - p.x, 0, goal.z - p.z)
+	if absf(p.x) > 1.0 and absf(goal.z - p.z) > 3.0:
+		dir = Vector3(-p.x, 0, signf(goal.z - p.z) * 2.0)
+	if _stuck_t > 0.35:
+		escape_until = frame + 35
+		escape_dir = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
+		_stuck_t = 0.0
+	if frame < escape_until:
+		inp.sim_move = world_to_stick(escape_dir)
+		return
+	inp.sim_move = world_to_stick(avoid(dir))
+
+## Steer round props like a person would (raycast fan at knee height).
+func avoid(dir: Vector3) -> Vector3:
+	dir.y = 0
+	if dir.length() < 0.01:
+		return dir
+	dir = dir.normalized()
+	var space := player.get_world_3d().direct_space_state
+	var o := player.global_position + Vector3(0, 0.35, 0)
+	for ang in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
+		var dd := dir.rotated(Vector3.UP, ang)
+		var q := PhysicsRayQueryParameters3D.create(o, o + dd * 1.8, CombatConsts.L_WORLD)
+		if space.intersect_ray(q).is_empty():
+			return dd
+	return dir
+
+# ---------------- fighting ----------------
+func _fight(cs: Array[Clocker]) -> void:
+	var tgt: Clocker = player.lock_target as Clocker
+	var near := nearest(cs)
+	if tgt == null or not tgt.is_alive():
+		if near != null and flat_dist(near.global_position, player.global_position) < 16.0:
+			if player.lock_target != null:
+				player.set_lock(null) # drop dead lock (re-lock next frame)
+			else:
+				inp.tap(&"lock_on")
+				rep["lock_switches"] += 1
+			busy_until = frame + 2
+			inp.sim_move = world_to_stick(near.global_position - player.global_position)
+			return
+		tgt = near
+	if tgt == null:
+		return
+	# re-target if something else is much closer (humans do this)
+	if near != tgt and flat_dist(near.global_position, player.global_position) + 4.0 < flat_dist(tgt.global_position, player.global_position):
+		player.set_lock(null)
+		busy_until = frame + 2
+		return
+	var to := tgt.global_position - player.global_position
+	var d := flat_dist(tgt.global_position, player.global_position)
+	if tgt.warp_left > 0.0 or tgt.state_name == &"knockdown":
+		# can't hit it: shoot it or wait at mid range
+		inp.sim_move = world_to_stick(to) if d > 4.0 else Vector2.ZERO
+		if tgt.state_name == &"knockdown" and d < 15.0:
+			inp.press(&"gun")
+		else:
+			inp.release(&"gun")
+		return
+	inp.release(&"gun")
+	if d > 2.0:
+		if d < 6.0 and d > 3.5 and randf() < 0.02:
+			_do_stinger()
+			return
+		if _stuck_t > 0.35:
+			escape_until = frame + 25
+			escape_dir = to.normalized().rotated(Vector3.UP, PI / 2 * (1.0 if randf() < 0.5 else -1.0))
+			_stuck_t = 0.0
+		if frame < escape_until:
+			inp.sim_move = world_to_stick(escape_dir)
+			return
+		inp.sim_move = world_to_stick(avoid(to))
+		return
+	inp.sim_move = Vector2.ZERO
+	combo_n += 1
+	var pick := combo_n % 5
+	if not demo_done["string"]:
+		pick = 0
+	elif not demo_done["juggle"]:
+		pick = 2
+	match pick:
+		0, 3: _do_string(tgt)
+		1: _do_rush()
+		2: _do_juggle(tgt)
+		4: _do_heavy()
+
+func _do_string(tgt: Clocker) -> void:
+	if not demo_done["string"]:
+		demo_done["string"] = true
+		ev("DEMO_STRING", "lock=%s" % (player.lock_target != null))
+	for i in 4:
+		at(i * 12, func() -> void: inp.tap(&"attack"))
+	busy_until = frame + 4 * 12 + 20
+
+func _do_rush() -> void:
+	at(0, func() -> void: inp.tap(&"attack"))
+	at(12, func() -> void: inp.tap(&"attack"))
+	at(12 + 30, func() -> void: inp.tap(&"attack"))
+	busy_until = frame + 75
+
+func _do_heavy() -> void:
+	at(0, func() -> void: inp.press(&"attack"))
+	at(28, func() -> void: inp.release(&"attack"))
+	busy_until = frame + 75
+
+func _do_stinger() -> void:
+	if player.lock_target == null:
+		return
+	var to := player.lock_target.global_position - player.global_position
+	inp.sim_move = world_to_stick(to)
+	at(0, func() -> void:
+		inp.sim_move = world_to_stick(player.lock_target.global_position - player.global_position) if player.lock_target != null else Vector2.ZERO
+		inp.tap(&"attack")
+		expected_move = &"stinger"
+		expected_at = frame + 2)
+	at(3, func() -> void: _check_intent())
+	busy_until = frame + 45
+
+## Launcher (lock + back + attack held), follow up, J J J in the air with Tick held between swings.
+func _do_juggle(tgt: Clocker) -> void:
+	if not demo_done["juggle"]:
+		demo_done["juggle"] = true
+		ev("DEMO_JUGGLE")
+	rep["launch_juggles"] += 1
+	var away := player.global_position - tgt.global_position
+	# a human presses S and J nearly together; the bot presses them on the same frame (best case)
+	inp.sim_move = world_to_stick(away)
+	inp.press(&"attack")
+	expected_move = &"launcher"
+	expected_at = frame + 2
+	at(2, func() -> void: _check_intent())
+	at(3, func() -> void: inp.sim_move = Vector2.ZERO)
+	at(26, func() -> void: inp.release(&"attack"))
+	for i in 3:
+		at(32 + i * 14, func() -> void: inp.tap(&"attack"))
+	at(32 + 3 * 14 + 2, func() -> void: inp.press(&"gun"))
+	at(32 + 3 * 14 + 60, func() -> void: inp.release(&"gun"))
+	busy_until = frame + 32 + 3 * 14 + 62
+
+func _check_intent() -> void:
+	if expected_move == &"":
+		return
+	var got := player.current_move_id if player.state_name == &"attack" else StringName(player.state_name)
+	if got != expected_move:
+		rep["intent_mismatch"].append([snappedf(tsec, 0.1), String(expected_move), String(got)])
+		ev("INTENT_MISMATCH", "%s -> %s" % [expected_move, got])
+	expected_move = &""
+
+func finish() -> void:
+	rep["time_s"] = snappedf(tsec, 0.1)
+	rep["frames"] = frame
+	rep["shots"] = player.shots_fired
+	rep["hits_landed"] = player.hits_landed
+	rep["final_state"] = String(mc.state)
+	rep["arena"] = mc.current_arena
+	var f := FileAccess.open(OS.get_environment("BOT_REPORT") if OS.get_environment("BOT_REPORT") != "" else "user://bot_report.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(rep, "  "))
+	f.close()
+	print("BOT DONE t=", rep["time_s"], " clear=", rep["mission_clear"], " deaths=", rep["deaths"])
+	get_tree().quit()

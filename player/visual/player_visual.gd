@@ -25,6 +25,7 @@ var _flash_color: Color = Color.WHITE
 var _glow: Color = Color(0, 0, 0, 0)
 var _time: float = 0.0
 var _frozen: bool = false
+var _speed: float = 1.0
 var _warned: Dictionary = {}
 var skeleton: Skeleton3D
 var _glow_mats: Array[StandardMaterial3D] = []  # per-instance copies of `telegraph_glow`
@@ -109,11 +110,12 @@ func play(clip: StringName, speed: float = 1.0, blend: float = 0.08) -> void:
 			push_warning("PlayerVisual: clip '%s' missing, using Idle" % clip)
 		n = &"Idle"
 	var looping := anim.get_animation(n).loop_mode != Animation.LOOP_NONE
-	if looping and anim.current_animation == n and anim.is_playing():
+	if looping and anim.current_animation == n and anim.is_playing() and is_equal_approx(speed, _speed):
 		anim.speed_scale = 0.0 if _frozen else 1.0
 		return
+	_speed = speed
 	anim.stop()
-	anim.play(n, blend, speed)
+	anim.play(n, blend, speed, speed < 0.0)
 	anim.speed_scale = 0.0 if _frozen else 1.0
 
 ## Play a clip squeezed/stretched to take `duration` seconds.

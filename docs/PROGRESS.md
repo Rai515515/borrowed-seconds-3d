@@ -113,3 +113,34 @@ The M1a tests (unit + `sim_combat`) are unchanged and still pass. New: `sim_miss
 1. Clear Arena 1: Q to lock a Clocker, tap J x4, then try the juggle: hold S + tap J (launcher), keep J held to jump with it, let go, J J J, and hold K to keep it floating with Tick. Watch the style letter climb on the right.
 2. Dodge a red-glowing Clocker: wait until it glows bright red (0.6 s warning), tap Shift as the claw swings. A perfect dodge flashes cyan and slows the whole world for 1 s.
 3. Finish the mission: clear the 3 arenas (the shutters lock behind you and open when the last wave is down), walk to the pawn shop door and read the MISSION CLEAR screen (R restarts, T goes to the training arena).
+
+## Draft 2 — phase 1-2 - new art installed, blocking bugs fixed, camera v2
+
+Phase 1: pack = bs3d_draft2_pack(1).zip (revision 2). Old glbs in assets/models/_old_v1/. On draft-1 code sim_walk_in and sim_input_timing FAILED as PLAYTEST_1 says. Camera meter: draft-1 camera on the new level (walk-in fix only, otherwise the bot never gets a fight) = occluded 4.4 %, arm pulled in 5.8 %.
+Phase 2: verified_fixes_v2 applied (walk-in, launcher/stinger vs lock target, camera v2). Added lock-on strafing, Q = next target (hold Q = let go; pad right-stick flick), thin lock bar, pts label moved. After my changes the meter read 12.2 % arm pulled in, so lock max distance is 5.6 (spec 6.2), crowd 4.7, shoulder 0.3: occluded 1.5 %, pulled in 11.7 %. Screens: docs/screens/draft2/cam_*.png. Rough: with his back against a market stall the awning can still cover part of the view.
+
+```
+== load levels/missions/mission_01.tscn
+== load levels/test/arena_m1.tscn
+== load tests/perf/perf_arena.tscn
+== unit tests/unit/test_hit_registry.gd
+== unit tests/unit/test_input_buffer.gd
+== unit tests/unit/test_move_data.gd
+== unit tests/unit/test_style_meter.gd
+== unit tests/unit/test_time_debt.gd
+== sim tests/sim/sim_clocker.tscn
+SIM PASS
+== sim tests/sim/sim_combat.tscn
+SIM PASS
+== sim tests/sim/sim_input_timing.tscn
+SIM PASS
+== sim tests/sim/sim_mission_smoke.tscn
+SIM PASS
+== sim tests/sim/sim_mission.tscn
+SIM PASS
+== sim tests/sim/sim_walk_in.tscn
+SIM PASS
+== camera meter
+  OCC FINAL occluded=1.5% arm_pulled_in=11.7% frames=8971
+ALL TESTS PASSED
+```

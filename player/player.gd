@@ -7,6 +7,8 @@ signal respawned
 const RUN_SPEED := 7.0
 const SPRINT_SPEED := 9.5
 const SPRINT_AFTER_S := 1.2
+const STRAFE_SPEED := 5.5      # locked on: side-step while facing the target
+const LOCK_HOLD_RELEASE_S := 0.4
 const ACCEL := 50.0
 const AIR_ACCEL := 22.0
 const JUMP_VELOCITY := 9.5
@@ -46,6 +48,8 @@ var current_move_id: StringName = &""
 var fire_cd: float = 0.0
 var shots_fired: int = 0
 var _charge_k: float = 0.0
+var _lock_held: float = -1.0
+var _stick_flicked: bool = false
 
 func _ready() -> void:
 	for id in MOVE_IDS:
@@ -90,8 +94,22 @@ func _poll_input(delta: float) -> void:
 		attack_held_t += delta
 	else:
 		attack_held_t = -1.0
+	# Q: lock on; again = next target to the right (none left = let go); hold Q = let go
 	if input.just_pressed(&"lock_on"):
-		toggle_lock()
+		var had := lock_target != null
+		if had:
+			switch_lock(1)
+		else:
+			toggle_lock()
+		_lock_held = 0.0 if had else -1.0
+	elif _lock_held >= 0.0 and input.held(&"lock_on"):
+		_lock_held += delta
+		if _lock_held >= LOCK_HOLD_RELEASE_S:
+			set_lock(null)
+			_lock_held = -1.0
+	else:
+		_lock_held = -1.0
+	_poll_flick()
 	# the chest clock glows while Attack is held toward the Heavy
 	var k := clampf((attack_held_t - 0.1) / 0.25, 0.0, 1.0) if attack_held_t >= 0.0 else 0.0
 	if k != _charge_k:
@@ -179,6 +197,46 @@ func set_lock(t: Node3D) -> void:
 	if rig != null:
 		rig.lock_target = t
 
+## Pad: flick the right stick while locked to change target.
+func _poll_flick() -> void:
+	var x := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
+	if absf(x) < 0.3:
+		_stick_flicked = false
+	elif absf(x) > 0.75 and not _stick_flicked and lock_target != null:
+		_stick_flicked = true
+		switch_lock(1 if x > 0.0 else -1, false)
+
+## Next target clockwise (dir 1 = to the right) from the current one, as seen from the player.
+func switch_lock(dir: int, release_if_alone: bool = true) -> void:
+	if lock_target == null:
+		return
+	var cur := lock_target.global_position - global_position
+	var cur_a := atan2(cur.x, cur.z)
+	var best: Node3D
+	var best_a := TAU + 1.0
+	for n in get_tree().get_nodes_in_group("targetable"):
+		var t := n as Node3D
+		if t == null or t == lock_target or not _target_ok(t):
+			continue
+		var to := t.global_position - global_position
+		if Vector2(to.x, to.z).length() > 18.0:
+			continue
+		var a := fposmod((cur_a - atan2(to.x, to.z)) * float(dir), TAU)
+		if a < best_a:
+			best_a = a
+			best = t
+	if best != null:
+		set_lock(best)
+	elif release_if_alone:
+		set_lock(null)
+
+func to_lock() -> Vector3:
+	if lock_target == null or not _target_ok(lock_target):
+		return Vector3.ZERO
+	var d := lock_target.global_position - global_position
+	d.y = 0
+	return d
+
 ## Soft auto-target: nearest living target within 5 m, roughly in front of where we're heading.
 func soft_target() -> Node3D:
 	var heading := world_move()
@@ -203,7 +261,16 @@ func attack_target() -> Node3D:
 # ---------- attacks ----------
 func move_dot_facing() -> float:
 	var wm := world_move()
-	return 0.0 if wm == Vector3.ZERO else wm.normalized().dot(facing)
+	if wm == Vector3.ZERO:
+		return 0.0
+	# judge back/forward against the lock target (DMC rule), not the body's current facing
+	var ref := facing
+	if lock_target != null and _target_ok(lock_target):
+		var to := lock_target.global_position - global_position
+		to.y = 0
+		if to.length() > 0.1:
+			ref = to.normalized()
+	return wm.normalized().dot(ref)
 
 func modifier_active() -> bool:
 	return lock_target != null or input.held(&"lock_on")

@@ -1,0 +1,86 @@
+extends Node
+## Dev tool: windowed screenshots. `godot --path . res://tools/shot/shot_d2.tscn -- <scenario>...`
+## Writes docs/screens/draft2/<name>.png
+var m: Node
+var mc: MissionController
+var player: Player
+
+func frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+func snap(name_: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("res://docs/screens/draft2/%s.png" % name_)
+	print("shot ", name_)
+
+func load_mission() -> void:
+	if m != null:
+		m.queue_free()
+		await frames(3)
+	m = (load("res://levels/missions/mission_01.tscn") as PackedScene).instantiate()
+	add_child(m)
+	mc = m.get_node("MissionController")
+	player = m.get_node("Player")
+	player.input.simulated = true
+	player.health.max_health = 100000.0
+	player.health.heal_full()
+	await frames(20)
+
+func zone_pos(i: int) -> Vector3:
+	var p := (mc.level.get_node("arena_%02d_zone" % (i + 1)) as Node3D).global_position
+	return Vector3(p.x, 0.1, p.z)
+
+## Put the player in arena i and start it.
+func enter_arena(i: int, wait: int = 150) -> void:
+	mc.next_arena = i
+	player.global_position = zone_pos(i) + Vector3(0, 0, 3)
+	await frames(wait)
+
+func nearest() -> Node3D:
+	var best: Node3D
+	for n in get_tree().get_nodes_in_group("targetable"):
+		var t := n as Node3D
+		if best == null or t.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position):
+			best = t
+	return best
+
+func _ready() -> void:
+	for s in OS.get_cmdline_user_args():
+		await call("sc_" + s)
+	get_tree().quit()
+
+func sc_free_run() -> void:
+	await load_mission()
+	player.input.sim_move = Vector2(0, -1)
+	await frames(75)
+	await snap("cam_free_run")
+
+func sc_lock_wall() -> void:
+	await load_mission()
+	await enter_arena(0)
+	var t := nearest()
+	player.global_position = Vector3(-6.5, 0.1, zone_pos(0).z)
+	t.global_position = player.global_position + Vector3(2.5, 0, 0)
+	player.set_lock(t)
+	await frames(60)
+	await snap("cam_lock_wall")
+
+func sc_juggle() -> void:
+	await load_mission()
+	await enter_arena(0)
+	var t := nearest()
+	player.global_position = t.global_position + Vector3(0, 0.05, 1.8)
+	player.set_lock(t)
+	await frames(30)
+	player.input.sim_move = Vector2(0, 1)
+	player.input.press(&"attack")
+	await frames(3)
+	player.input.sim_move = Vector2.ZERO
+	await frames(24)
+	player.input.release(&"attack")
+	await frames(8)
+	player.input.tap(&"attack")
+	await frames(8)
+	await snap("cam_juggle")

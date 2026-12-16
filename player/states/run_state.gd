@@ -16,6 +16,17 @@ func physics_update(delta: float) -> void:
 	if wm == Vector3.ZERO:
 		player.change_state(&"idle")
 		return
+	var lock := player.to_lock()
+	if lock.length() > 0.1:
+		run_t = 0.0
+		player.turn_toward(lock, delta)
+		player.ground_accel(delta, wm * Player.STRAFE_SPEED)
+		var along := wm.normalized().dot(lock.normalized())
+		if absf(along) > 0.6:
+			player.visual.play(&"Jog_Fwd", 1.0 if along > 0.0 else -0.8)
+		else:
+			player.visual.play(&"Walk", 1.8)
+		return
 	run_t += delta
 	var sprint := run_t >= Player.SPRINT_AFTER_S
 	var speed := Player.SPRINT_SPEED if sprint else Player.RUN_SPEED

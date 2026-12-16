@@ -31,7 +31,7 @@ func zone_center(i: int) -> Vector3:
 	return (mc.level.get_node("arena_%02d_zone" % (i + 1)) as Node3D).global_position
 
 func gate_solid(i: int) -> bool:
-	return ((mc.gates[i] as Node3D).get_child(0) as StaticBody3D).collision_layer == CombatConsts.L_WORLD
+	return ((mc.gates[i] as Node3D).get_child(0) as StaticBody3D).collision_layer & CombatConsts.L_WORLD != 0
 
 func _ready() -> void:
 	await run()

@@ -53,6 +53,8 @@ func _ready() -> void:
 	for i in range(1, 6):
 		gates[i] = level.get_node("gate_%02d" % i)
 		gate_open[i] = false
+	CameraRig.setup_level_layers(level)
+	CameraRig.setup_level_fade(level)
 	_make_zones()
 	_make_lights()
 	var sp := level.get_node("spawn_player") as Node3D
@@ -79,6 +81,15 @@ var _frames: int = 0
 
 func _physics_process(_delta: float) -> void:
 	_frames += 1
+	# re-check every frame: body_entered fires at the box edge, before the player's origin is inside
+	if state == &"between" and next_arena < zones.size() and _frames >= 3:
+		var a := zones[next_arena]
+		var half := (a.get_child(0) as CollisionShape3D).shape.size * 0.5 as Vector3
+		var d := (player.global_position - a.global_position).abs()
+		if d.x <= half.x and d.z <= half.z:
+			start_arena(next_arena)
+	if state == &"final_clear" and _frames >= 3 and end_area.overlaps_body(player):
+		_on_end_entered(player)
 
 func _process(delta: float) -> void:
 	if state != &"done":
@@ -140,7 +151,7 @@ func set_gate(i: int, open: bool, instant: bool = false) -> void:
 	var y := GATE_RISE if open else 0.0
 	if instant:
 		g.position.y = y
-		body.collision_layer = 0 if open else CombatConsts.L_WORLD
+		body.collision_layer = 0 if open else CombatConsts.L_WORLD | CameraRig.CAMERA_BLOCK
 		return
 	if _gate_tw.has(i) and (_gate_tw[i] as Tween).is_valid():
 		(_gate_tw[i] as Tween).kill()
@@ -150,7 +161,7 @@ func set_gate(i: int, open: bool, instant: bool = false) -> void:
 	if open:
 		tw.tween_callback(func() -> void: body.collision_layer = 0)
 	else:
-		body.collision_layer = CombatConsts.L_WORLD # solid from the moment it starts to come down
+		body.collision_layer = CombatConsts.L_WORLD | CameraRig.CAMERA_BLOCK # solid from the moment it starts to come down
 
 func is_gate_open(i: int) -> bool:
 	return gate_open[i]

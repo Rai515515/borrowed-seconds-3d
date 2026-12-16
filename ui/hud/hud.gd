@@ -46,10 +46,14 @@ func _ready() -> void:
 	rank_bar.position = Vector2(0, 128)
 	st.add_child(rank_bar)
 	pts_label = _label("", 14)
-	pts_label.position = Vector2(0, 144)
+	pts_label.position = Vector2(0, 150)
 	st.add_child(pts_label)
 	# --- lock-on bar ---
-	lock_bar = _bar(Vector2(96, 7), Color(1.0, 0.35, 0.3))
+	lock_bar = _bar(Vector2(96, 6), Color(1.0, 0.35, 0.3))
+	for n in ["background", "fill"]:
+		var lsb := lock_bar.get_theme_stylebox(n) as StyleBoxFlat
+		lsb.set_border_width_all(1 if n == "background" else 0)
+		lsb.set_content_margin_all(0)
 	lock_bar.visible = false
 	add_child(lock_bar)
 	# --- banner ---
@@ -62,7 +66,7 @@ func _ready() -> void:
 	banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	add_child(banner)
 	# --- help (bottom) ---
-	help_label = _label("WASD move  Space jump  J attack  K Tick (hold)  Shift dodge  Q lock-on  arrows/mouse camera   |   F2 training   Pad: X atk, Y Tick, A jump, B dodge, RB lock", 14)
+	help_label = _label("WASD move  Space jump  J attack  K Tick (hold)  Shift dodge  Q lock-on / switch (hold: let go)  arrows/mouse camera   |   F2 training   Pad: X atk, Y Tick, A jump, B dodge, RB lock", 14)
 	help_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	help_label.position = Vector2(16, -28)
 	help_label.modulate = Color(1, 1, 1, 0.55)

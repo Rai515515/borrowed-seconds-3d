@@ -1,0 +1,47 @@
+extends "res://tools/playtest_bot/bot.gd"
+## Camera occlusion metric: each physics frame, ray from the camera to the player's chest against the VISUAL level
+## geometry (trimesh copies on layer 10). Counts frames where something visible blocks the player, ignoring hits
+## closer to the camera than FADE_IGNORE (geometry that the near-fade makes see-through).
+var FADE_IGNORE := 0.0
+var occl_frames := 0
+var total_frames := 0
+var arm_short := 0
+var cam: Camera3D
+var arm: SpringArm3D
+func _ready() -> void:
+	skill_dodge_chance = 0.95
+	reaction_jitter = 0.03
+	seed_value = 11
+	max_time_s = float(OS.get_environment("OCC_T")) if OS.get_environment("OCC_T") != "" else 150.0
+	FADE_IGNORE = float(OS.get_environment("FADE_IGNORE")) if OS.get_environment("FADE_IGNORE") != "" else 0.0
+	super()
+	cam = m.get_node("CameraRig/Arm/Camera")
+	arm = m.get_node("CameraRig/Arm")
+	for mi in mc.level.find_children("zone_*", "MeshInstance3D", true, false):
+		if String(mi.name).contains("sky"):
+			continue
+		var sb := StaticBody3D.new()
+		sb.collision_layer = 1 << 9
+		sb.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		cs.shape = (mi as MeshInstance3D).mesh.create_trimesh_shape()
+		sb.add_child(cs)
+		mi.add_child(sb)
+func _physics_process(d: float) -> void:
+	super(d)
+	if frame < 30 or player.state_name == &"dead":
+		return
+	total_frames += 1
+	var from := cam.global_position
+	var to := player.global_position + Vector3(0, 1.2, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1 << 9)
+	var r := player.get_world_3d().direct_space_state.intersect_ray(q)
+	if not r.is_empty() and from.distance_to(r["position"]) > FADE_IGNORE:
+		occl_frames += 1
+	if arm.get_hit_length() < arm.spring_length * 0.7:
+		arm_short += 1
+	if frame % 600 == 0:
+		print("OCC t=%d occluded=%.1f%% arm_pulled_in=%.1f%%" % [tsec, 100.0 * occl_frames / total_frames, 100.0 * arm_short / total_frames])
+func finish() -> void:
+	print("OCC FINAL occluded=%.1f%% arm_pulled_in=%.1f%% frames=%d" % [100.0 * occl_frames / maxi(total_frames, 1), 100.0 * arm_short / maxi(total_frames, 1), total_frames])
+	super()

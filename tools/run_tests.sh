@@ -21,5 +21,10 @@ for s in $(find tests/sim -name '*.tscn' 2>/dev/null | sort); do
   grep -q "^SIM PASS" "$LOG" || FAIL=1
   grep -qE "SCRIPT ERROR|Parse Error" "$LOG" && { echo "  script error in $s"; FAIL=1; }
 done
+# camera gate: a bot plays 150 s; the Debtor must be hidden <= 2 % of the time, arm pulled in <= 12 %
+echo "== camera meter"
+FADE_IGNORE=2.2 timeout 400 godot --headless --fixed-fps 60 res://tools/camera_check/occl.tscn >"$LOG" 2>&1
+line=$(grep "^OCC FINAL" "$LOG"); echo "  $line"
+echo "$line" | awk '{split($3,a,"[=%]"); split($4,b,"[=%]"); exit !($1=="OCC" && a[2]+0<=2.0 && b[2]+0<=12.0)}' || { echo "  camera gate FAILED"; FAIL=1; }
 [ $FAIL = 0 ] && echo "ALL TESTS PASSED" || echo "TESTS FAILED"
 exit $FAIL

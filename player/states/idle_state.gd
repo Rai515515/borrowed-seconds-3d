@@ -10,6 +10,7 @@ func physics_update(delta: float) -> void:
 	if not player.is_on_floor():
 		player.change_state(&"fall")
 		return
+	player.turn_toward(player.to_lock(), delta)
 	if player.handle_common_actions():
 		return
 	if player.world_move() != Vector3.ZERO:
