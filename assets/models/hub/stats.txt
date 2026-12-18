@@ -1,0 +1,6 @@
+total_tris=34264
+debt_display tris=8 mats=1
+gate_overtime-col tris=36 mats=4
+zone_exitst tris=4414 mats=23
+zone_hub tris=25832 mats=50
+zone_sky tris=3974 mats=4

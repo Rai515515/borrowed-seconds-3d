@@ -12,3 +12,10 @@
 | Draft 2 art: assets/models/{mission1,debtor,clocker,chrono_blade} (v3), bailiff/, pinger/, collector/ | original, made for this project (Claude Duet 3D pipeline) | project-owned | 2026-12-16 |
 | assets/models/ual2_library.res (23 clips taken from Universal Animation Library 2) | Quaternius, see row above | CC0 | 2026-12-16 |
 | Sound effects | synthesised in code (combat/sfx.gd), placeholders | project-owned | 2026-12-16 |
+| assets/models/hub/bs3d_level_hub.glb (+ hub_display_placeholder.png, stats.txt) | original, made for this project (Claude Duet 3D pipeline, Draft 3 pack) | project-owned | 2026-12-18 |
+| assets/models/npc_mara/bs3d_npc_mara.glb (+ stats.txt) | original, made for this project (Claude Duet 3D pipeline, Draft 3 pack) | project-owned | 2026-12-18 |
+| assets/models/npc_ito/bs3d_npc_ito.glb (+ stats.txt) | original, made for this project (Claude Duet 3D pipeline, Draft 3 pack) | project-owned | 2026-12-18 |
+| assets/models/npc_citizen_a/bs3d_npc_citizen_a.glb (+ stats.txt) | original, made for this project (Claude Duet 3D pipeline, Draft 3 pack) | project-owned | 2026-12-18 |
+| assets/models/npc_citizen_b/bs3d_npc_citizen_b.glb (+ stats.txt) | original, made for this project (Claude Duet 3D pipeline, Draft 3 pack) | project-owned | 2026-12-18 |
+| shaders/hologram.gdshader | original, made for this project (Claude Duet 3D pipeline, Draft 3 pack) | project-owned | 2026-12-18 |
+| docs/screens/draft3_ref/*.png (11 hub reference views from the Draft 3 pack) | original, made for this project (Claude Duet 3D pipeline, Draft 3 pack) | project-owned | 2026-12-18 |
