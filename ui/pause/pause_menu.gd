@@ -21,6 +21,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().call_group("hud", "push_modal", self)
 	panel = PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -55,6 +56,7 @@ func _ready() -> void:
 	resume.grab_focus()
 
 func close() -> void:
+	get_tree().call_group("hud", "pop_modal", self)
 	get_tree().paused = false
 	queue_free()
 

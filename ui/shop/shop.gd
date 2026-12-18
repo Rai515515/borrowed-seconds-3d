@@ -18,6 +18,7 @@ func _ready() -> void:
 	layer = 30
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().call_group("hud", "push_modal", self)
 	panel = PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -109,6 +110,7 @@ func purchase(id: String) -> void:
 	(list.get_child(idx) as Button).grab_focus()
 
 func close() -> void:
+	get_tree().call_group("hud", "pop_modal", self)
 	closed.emit()
 	queue_free()
 

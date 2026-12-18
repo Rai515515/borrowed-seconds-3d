@@ -18,6 +18,8 @@ var help_label: Label
 var clear_panel: PanelContainer
 var clear_text: Label
 var _banner_left: float = 0.0
+var _banner_queue: Array = []   # waiting banners [text, seconds], max 2
+var _modals: Array = []         # open pause / shop screens
 var _last_rank: int = 0
 # --- story ---
 var objective: Label
@@ -43,6 +45,7 @@ var _t: float = 0.0
 
 func _ready() -> void:
 	layer = 10
+	add_to_group("hud")
 	# --- health (top-left) ---
 	var hp_box := VBoxContainer.new()
 	hp_box.position = Vector2(20, 16)
@@ -65,27 +68,28 @@ func _ready() -> void:
 	debt_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
 	debt_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	debt_tint.color = Color(0.6, 0.1, 0.9, 0.0)
+	debt_tint.set_meta("hud_underlay", true)
 	add_child(debt_tint)
 	perf_label = _label("", 14)
 	perf_label.set_anchors_preset(Control.PRESET_CENTER_LEFT)
 	perf_label.position.x = 16
 	perf_label.visible = false
 	add_child(perf_label)
-	# --- style (right) ---
-	var st := Control.new()
+	# --- style (right): rank letter, bar, points, stacked so they never touch ---
+	var st := VBoxContainer.new()
 	st.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	st.position = Vector2(-220, 12)
+	st.position = Vector2(-200, 12)
+	st.custom_minimum_size = Vector2(180, 0)
 	add_child(st)
 	rank_label = _label("D", 110)
-	rank_label.position = Vector2(30, 0)
+	rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rank_label.add_theme_constant_override("outline_size", 8)
 	rank_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	st.add_child(rank_label)
 	rank_bar = _bar(Vector2(180, 10), Color.WHITE)
-	rank_bar.position = Vector2(0, 128)
 	st.add_child(rank_bar)
 	pts_label = _label("", 14)
-	pts_label.position = Vector2(0, 150)
+	pts_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	st.add_child(pts_label)
 	# --- lock-on bar ---
 	lock_bar = _bar(Vector2(96, 6), Color(1.0, 0.35, 0.3))
@@ -98,11 +102,12 @@ func _ready() -> void:
 	# --- banner ---
 	banner = _label("", 44)
 	banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	banner.position = Vector2(-300, 110)
+	banner.position = Vector2(-300, 150)
 	banner.custom_minimum_size = Vector2(600, 0)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.add_theme_constant_override("outline_size", 8)
 	banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	banner.visible = false
 	add_child(banner)
 	# --- help (bottom) ---
 	help_label = _label("WASD move  Space jump  J attack  K Tick (hold)  Shift dodge  Q lock / switch  E overclock  F heal  Esc pause  arrows/mouse camera   |   F2 training", 14)
@@ -133,7 +138,9 @@ func _build_story() -> void:
 	objective.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
 	objective.add_theme_constant_override("outline_size", 6)
 	objective.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	wave_label.get_parent().add_child(objective)
+	var stack := wave_label.get_parent()   # top-left VBox: HP -> Seconds/Debt -> power-ups -> objective -> wave
+	stack.add_child(objective)
+	stack.move_child(objective, wave_label.get_index())
 	sub_panel = PanelContainer.new()
 	sub_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	sub_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -265,16 +272,18 @@ func _update_time(delta: float) -> void:
 	buffs.queue_redraw()
 
 func _update_story(delta: float) -> void:
+	var blocked := overlays_open()
 	if not _lines.is_empty():
-		var line: Array = _lines[0]
-		sub_panel.visible = true
-		sub_name.text = line[0]
-		sub_text.text = line[1]
-		_line_t += delta
-		sub_text.visible_characters = int(_line_t * CHARS_PER_S)
-		if _line_t > String(line[1]).length() / CHARS_PER_S + 1.8:
-			_lines.pop_front()
-			_line_t = 0.0
+		if not blocked:
+			var line: Array = _lines[0]
+			sub_name.text = line[0]
+			sub_text.text = line[1]
+			_line_t += delta
+			sub_text.visible_characters = int(_line_t * CHARS_PER_S)
+			if _line_t > String(line[1]).length() / CHARS_PER_S + 1.8:
+				_lines.pop_front()
+				_line_t = 0.0
+		sub_panel.visible = not blocked
 	else:
 		sub_panel.visible = false
 	if boss != null and is_instance_valid(boss):
@@ -313,14 +322,45 @@ func _bar(size: Vector2, col: Color) -> ProgressBar:
 func bind_player(p: Player) -> void:
 	player = p
 
+## One banner at a time; while one runs, up to 2 more wait in line.
 func show_banner(text: String, seconds: float = 2.0) -> void:
+	if _banner_left > 0.0:
+		if _banner_queue.size() < 2:
+			_banner_queue.append([text, seconds])
+		return
+	_start_banner(text, seconds)
+
+func _start_banner(text: String, seconds: float) -> void:
 	banner.text = text
 	banner.modulate.a = 1.0
+	banner.visible = not overlays_open()
 	_banner_left = seconds
 
 func hide_banner_now() -> void:
 	_banner_left = 0.0
+	_banner_queue.clear()
 	banner.text = ""
+	banner.modulate.a = 0.0
+	banner.visible = false
+
+## Pause / shop screens call these (group "hud") so subtitles and banners hide behind them.
+func push_modal(m: Node) -> void:
+	if not _modals.has(m):
+		_modals.append(m)
+	_apply_modal()
+
+func pop_modal(m: Node) -> void:
+	_modals.erase(m)
+	_apply_modal()
+
+func overlays_open() -> bool:
+	return not _modals.is_empty() or clear_panel.visible
+
+func _apply_modal() -> void:
+	var blocked := overlays_open()
+	if blocked or _lines.is_empty():
+		sub_panel.visible = false
+	banner.visible = not blocked and _banner_left > 0.0
 
 func set_wave_text(text: String) -> void:
 	wave_label.text = text
@@ -328,9 +368,11 @@ func set_wave_text(text: String) -> void:
 func show_clear(text: String) -> void:
 	clear_text.text = text
 	clear_panel.visible = true
+	_apply_modal()
 
 func hide_clear() -> void:
 	clear_panel.visible = false
+	_apply_modal()
 
 func _on_rank_changed(_r: String) -> void:
 	var up := StyleMeter.rank_index > _last_rank
@@ -341,10 +383,18 @@ func _on_rank_changed(_r: String) -> void:
 		create_tween().tween_property(rank_label, "scale", Vector2.ONE, 0.25)
 
 func _process(delta: float) -> void:
-	if _banner_left > 0.0:
+	var blocked := overlays_open()
+	if not blocked and _banner_left > 0.0:
 		_banner_left -= delta
 		if _banner_left < 0.5:
 			banner.modulate.a = maxf(_banner_left / 0.5, 0.0)
+		if _banner_left <= 0.0:
+			_banner_left = 0.0
+			banner.modulate.a = 0.0
+			if not _banner_queue.is_empty():
+				var nx: Array = _banner_queue.pop_front()
+				_start_banner(nx[0], nx[1])
+	banner.visible = not blocked and _banner_left > 0.0
 	if player != null and is_instance_valid(player):
 		var h := player.health
 		hp_bar.value = h.current / h.max_health
@@ -376,3 +426,24 @@ func _update_lock_bar() -> void:
 	lock_bar.visible = true
 	lock_bar.value = hc.current / hc.max_health
 	lock_bar.position = cam.unproject_position(head) - Vector2(lock_bar.size.x * 0.5, 0)
+
+## Gate helper (tests/sim/sim_hud.gd + tools/shot/shot_hud.gd): fills every HUD slot at once.
+func debug_stress() -> void:
+	hide_banner_now()
+	show_banner("STRESS BANNER ONE", 2.0)
+	show_banner("STRESS BANNER TWO", 2.0)
+	show_banner("STRESS BANNER THREE", 2.0)
+	show_banner("STRESS BANNER FOUR", 2.0)
+	say([["MARA", "This is a stress subtitle line. It is long enough to wrap onto a second line inside the panel."],
+		["ITO", "Second line waits its turn."]])
+	set_objective("Go through the south arch")
+	set_wave_text("Arena 1   Wave 2/4   Enemies 5")
+	set_timer(12.0, 20.0)
+	if Loot.current != null and is_instance_valid(Loot.current):
+		Loot.current.active["rush"] = 15.0
+		Loot.current.active["grace"] = 20.0
+	if player != null and is_instance_valid(player):
+		var at := player.global_position
+		PopText.spawn(get_tree().current_scene, at + Vector3(0, 2.2, 0), "OVERTIME", Color(1.0, 0.85, 0.2))
+		PopText.spawn(get_tree().current_scene, at + Vector3(0.3, 2.5, 0), "+25", Color(0.3, 1.0, 0.45))
+		PopText.spawn(get_tree().current_scene, at + Vector3(-0.3, 2.8, 0), "RETURNED", Color(0.3, 1.0, 1.0))
