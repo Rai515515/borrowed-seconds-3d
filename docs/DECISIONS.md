@@ -50,3 +50,9 @@ Built by tools/web/make_web_twin.sh from draft2 into the twin's branch web-twin-
 
 ## 2026-12-16 — D-12 — Changes found while testing
 Heavy (hold J) did not trigger in Draft 1 or 2; fixed. The camera now tilts up to see over crates and stalls.
+
+## 2026-12-18 — Story = The Last Hour (replaces D-07 provisional)
+The full story bible is in `docs/STORY.md`. Story text still lives in `data/story/*.tres`.
+
+## 2026-12-18 — Coding agents rotate (Freebuff first, then others); work is resumable via docs/STEP_LEDGER.md, one commit per step
+Every step is small, tested, committed and pushed to `draft3`. The ledger and git history are the only truth.
