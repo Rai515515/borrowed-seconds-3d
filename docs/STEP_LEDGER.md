@@ -30,9 +30,28 @@ The ledger and git history are the only truth. Any agent can resume from here.
       - good seed 11: clear True, time 217.2 s, deaths 0, best S, rank S, chips 920
       - casual seed 5: clear True, time 348.4 s, deaths 4, best A, rank B, chips 762
       - Clear rate 5/5.
-- [ ] **S1** — Story file
+- [x] **S1** — Story file
+  - Evidence: `docs/STORY.md` (story bible verbatim), `docs/DECISIONS.md` +2 dated entries (2026-12-18). No game code.
 - [ ] **S2** — Plan the hub pack (no game code)
-- [ ] **H1 … Hn** — Build the hub (steps written by S2)
+  - Source: `~/bs3d_packs/draft3/draft3_hub_claudecode.md`. Rules applied: branch = `draft3` (not `draft2`/`draft3-hub`); no push/merge/main instructions followed; **Mara hologram v1 is skipped** — step A4 places Mara v2 in the hub instead (with the hologram shader, idle/bob/facing, and state from debt). H11 keeps only her story lines + typewriter. Pack paths remapped to `~/bs3d_packs/draft3/`.
+  - H1 — Effects pool: pool `combat/hit_spark.gd` (shared materials, ~12 reused emitters), `pop_text.gd`, `orb.gd`, `slash_trail.gd`, `floor_mark.gd`, `sfx.gd` if they create resources per use. Gate: twin `tools/fps_arena3.tscn` FPS_N=6 max draws ≤ 80 in all 3 arenas.
+  - H2 — HUD never overlaps: top-left VBox stack (HP → Seconds/Debt → power-ups → objective → wave); one banner at a time (queue, max 2 waiting); pop text ≤ 40 px, max 3 alive; subtitles/banners hidden while pause/shop/rank open. Gate: stress screenshot + sim prints `HUD OVERLAP none`.
+  - H3 — Import hub art: `bs3d_level_hub.glb`, `hub_display_placeholder.png`, `bs3d_npc_mara/ito/citizen_a/citizen_b.glb`, `hologram.gdshader`, screens to `docs/screens/draft3_ref/`, licenses. Gate: headless load OK.
+  - H4 — `levels/hub/hub.tscn`: level glb, shared WorldEnvironment (.tres used by mission_01 + hub), OmniLight3D at each `light_*` marker (colour from name, energy ~2.5, range ~11, no shadows), rain sheets, Player at `spawn_player`, CameraRig + level layers/fade. No enemies/drain/lock-on/Overclock/Tick in hub.
+  - H5 — Hub flow: game start → hub; `mission_01_entry` → "FIRST LOAN" title card → mission_01; clear → rank screen "Return to the Night Market" (+ keep R replay), remove rank-screen shop button; pause menu gets "Return to the Night Market" → hub at `spawn_player_from_mission`; F2/training door → training arena.
+  - H6 — Interact action: `interact` (E in hub only, pad Y, touch context button only while prompt shows); prompt "E  Pawn & Seconds" floats over target within 1.8 m and facing.
+  - H7 — Save keys: `missions_cleared`, `best_rank[m]`, `best_time[m]`, `overtime_unlocked`, `talked_*` flags (Chips exists); never wipe on update.
+  - H8 — Pawn & Seconds shop at `shop_counter`: existing shop UI (Attributes/Moves/Consumables); clerk NPC (`npc_citizen_b`, darker `_body` tint) at `shop_clerk`, idle, faces player when shop opens.
+  - H9 — Mission board at `board_interact`: 5 cards (1 FIRST LOAN playable; 2–4 locked; 5 padlock + "next update"); Mission 1 → "Head out" sets objective "Go through the south arch" + floor arrow (no teleport); Label3D on `board_slot_1..5` shows number + best rank.
+  - H10 — Overtime gate: closed (red strip) until `missions_cleared ≥ 1`, then rises once with a short camera beat + Mara line; interact panel "OVERTIME — endless floors, coming next update"; best-floor counter Label3D at `overtime_counter`.
+  - H11 — Debt clock tower: SubViewport (256×384) Control with SECONDS / DEBT / CHIPS / best rank → albedo+emission of `hub_display` on `debt_display`; live; Debt > 0 → magenta flicker; style like placeholder png.
+  - H12 — Mara story lines: `data/story/hub_story.tres` (PROVISIONAL, same format as mission_01_story.tres): first visit / before Mission 1 / after first clear / after a clear with Debt left / random tips (telegraphs, Overclock, shop). Typewriter subtitle, never blocks movement. **No v1 hologram model** (A4 adds Mara v2).
+  - H13 — Ito at `npc_ito`: idle; interact → 2–3 lines; after first Mission 1 clear thanks + one free Patch Kit once.
+  - H14 — Crowd: `npc_citizen_a/b` at `npc_crowd_01..06`, idle variety (clip offsets/speeds, `_body` tint variety); two walk a short loop (Walk, 1.2 m/s, stop for player); nobody blocks shop/board/exit; NPCs not hittable; attack buttons do nothing.
+  - H15 — `tests/sim/sim_hub.gd`: hub → board → pick Mission 1 → mission loads; force clear → hub at `spawn_player_from_mission`; shop opens; Overtime gate closed before / open after first clear; Mara line changes after clear. Added to `run_tests.sh`.
+  - H16 — Camera scans: copy `tools/camera_check/camscan.*`; `SCAN=hub` every zone ≤ 2.0 %; Mission 1 unchanged; add both to `run_tests.sh`.
+  - H17 — Speed measure: hub laptop Mobile avg FPS, 1 %-low, draw calls with all 10 NPCs; browser renderer gate ≤ 80 draw calls everywhere in hub.
+  - H18 — Rebuild web twin (`tools/web/make_web_twin.sh`, hub starts first there too); re-measure twin fights after the effects pool; screenshots to `docs/screens/draft3/` (arrival, shop, board, Overtime locked+open, Mara talking, Ito, tower screen); clips 60 s + 20 s.
 - [ ] **A1** — Import Art Pack 4a (import only)
 - [ ] **A2** — Rusher uses the new model
 - [ ] **A3** — Winder uses the new model
