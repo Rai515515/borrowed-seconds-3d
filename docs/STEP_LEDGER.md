@@ -11,16 +11,16 @@ The ledger and git history are the only truth. Any agent can resume from here.
 5. Fail → fix (max 2 tries). Still failing → mark `[BLOCKED]` with the exact error, what you tried and next idea; commit, push, STOP. Never force-push, never delete branches, never touch `main` or `draft2`, never edit `.blend` files, never use `Engine.time_scale`.
 
 ## Pack locations
-- `/home/rahul/bs3d_packs/draft3/` — **MISSING** (zip `bs3d_draft3_pack.zip` not found on the laptop).
+- `/home/rahul/bs3d_packs/draft3/` — unpacked from `~/Downloads/bs3d_draft3_pack.zip` (added 18 Dec 09:20: `draft3_hub_claudecode.md`, art/hub, art/npc_*, reference/, screens/, docs/PLAYTEST_2.md, tools/camera_check/).
 - `/home/rahul/bs3d_packs/art4a/` — unpacked from `~/Downloads/bs3d_artpack4a.zip`.
 - `/home/rahul/bs3d_packs/art4b/` — unpacked from `~/Downloads/bs3d_artpack4b.zip`.
 
 ## Steps
-- [BLOCKED] **S0** — Set up the ledger and the packs (no game code)
+- [x] **S0** — Set up the ledger and the packs (no game code)
   - Found and unpacked: `bs3d_artpack4a.zip` → `~/bs3d_packs/art4a/`, `bs3d_artpack4b.zip` → `~/bs3d_packs/art4b/`.
   - Missing: `bs3d_draft3_pack.zip` (searched `~` and `/`, max depth 4; not in `~/Downloads/`, not anywhere on the laptop). `~/bs3d_packs/draft3/` is empty.
   - Tried: `find ~ -name 'bs3d_draft3_pack.zip' -o -name 'bs3d_artpack4*.zip'`, `find / -iname '*draft3*'`, `find ~ -iname '*bs3d*'`. Only old `bs3d_draft2_pack*.zip` and the two art packs exist.
-  - Next idea: ask Rahul where `bs3d_draft3_pack.zip` is (or to drop it in `~/Downloads/`), then unpack to `~/bs3d_packs/draft3/` and continue with S1.
+  - Resolved 18 Dec: Rahul put `bs3d_draft3_pack.zip` in `~/Downloads/`; unpacked to `~/bs3d_packs/draft3/`.
   - Baseline (branch draft3 = origin/draft2):
     - `tools/run_tests.sh` → `ALL TESTS PASSED` (camera meter: `OCC FINAL occluded=0.2% arm_pulled_in=5.5% frames=8971`).
     - Bot playtest Mission 1 (`tools/playtest_bot/run_bots.sh`):
