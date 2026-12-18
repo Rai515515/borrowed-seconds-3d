@@ -16,6 +16,31 @@ var source: Node3D
 var returned: bool = false
 var t: float = 0.0
 var mat: StandardMaterial3D
+var _mi: MeshInstance3D
+static var _sm: SphereMesh
+static var _mats: Dictionary = {}
+
+static func _mesh() -> SphereMesh:
+	if _sm == null:
+		_sm = SphereMesh.new()
+		_sm.radius = 0.2
+		_sm.height = 0.4
+		_sm.radial_segments = 10
+		_sm.rings = 5
+	return _sm
+
+static func _material(c: Color, key: String = "") -> StandardMaterial3D:
+	if key == "":
+		key = c.to_html(false)
+	if not _mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = c
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = 3.0
+		_mats[key] = m
+	return _mats[key]
 
 static func spawn(parent: Node, pos: Vector3, direction: Vector3, m: MoveData, from: Node3D) -> Orb:
 	var o := Orb.new()
@@ -28,21 +53,11 @@ static func spawn(parent: Node, pos: Vector3, direction: Vector3, m: MoveData, f
 
 func _ready() -> void:
 	add_to_group("orbs")
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.2
-	sm.height = 0.4
-	sm.radial_segments = 10
-	sm.rings = 5
-	mat = StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = color
-	mat.emission_enabled = true
-	mat.emission = color
-	mat.emission_energy_multiplier = 3.0
-	sm.material = mat
-	mi.mesh = sm
-	add_child(mi)
+	_mi = MeshInstance3D.new()
+	_mi.mesh = _mesh()
+	mat = _material(color)
+	_mi.material_override = mat
+	add_child(_mi)
 
 func _physics_process(delta: float) -> void:
 	var dt := delta * TimeDebt.world_scale
@@ -100,8 +115,9 @@ func _physics_process(delta: float) -> void:
 func _return(player: Player) -> void:
 	returned = true
 	t = 0.0
-	mat.albedo_color = Color(0.2, 1.0, 1.0)
-	mat.emission = Color(0.1, 0.9, 1.0)
+	mat = _material(Color(0.2, 1.0, 1.0), "_returned")
+	if _mi != null:
+		_mi.material_override = mat
 	PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 0.4, 0), "RETURNED", Color(0.3, 1.0, 1.0))
 	Events.orb_returned.emit()
 	StyleMeter.add_bonus(40.0)

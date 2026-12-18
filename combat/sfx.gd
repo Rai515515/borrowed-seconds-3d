@@ -8,16 +8,28 @@ const KINDS := {
 	"break": [500.0, 90.0, 0.35, -9.0, 0.7], "roar": [160.0, 60.0, 1.1, -8.0, 0.4],
 	"pickup": [700.0, 1400.0, 0.14, -15.0, 0.0], "blink": [1200.0, 200.0, 0.25, -14.0, 0.3],
 }
+const POOL_MAX := 8
 static var _cache: Dictionary = {}
 
 static func play(parent: Node, kind: String) -> void:
 	if parent == null or not parent.is_inside_tree() or not KINDS.has(kind):
 		return
-	var p := AudioStreamPlayer.new()
+	var pool: Array = parent.get_meta("sfx_pool", [])
+	if pool.is_empty():
+		parent.set_meta("sfx_pool", pool)
+	var p: AudioStreamPlayer = null
+	for e in pool:
+		if not e.playing:
+			p = e
+			break
+	if p == null and pool.size() < POOL_MAX:
+		p = AudioStreamPlayer.new()
+		parent.add_child(p)
+		pool.append(p)
+	if p == null:
+		p = pool[0] as AudioStreamPlayer
 	p.stream = _stream(kind)
 	p.volume_db = KINDS[kind][3]
-	p.finished.connect(p.queue_free)
-	parent.add_child(p)
 	p.play()
 
 static func _stream(kind: String) -> AudioStreamWAV:

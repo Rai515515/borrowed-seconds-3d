@@ -9,19 +9,25 @@ var anchor: Node3D
 var _on: bool = false
 var _pts: Array = []   # [age, base, tip]
 var _im := ImmediateMesh.new()
+static var _mat: StandardMaterial3D
+
+static func _trail_mat() -> StandardMaterial3D:
+	if _mat == null:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.vertex_color_use_as_albedo = true
+		_mat = m
+	return _mat
 
 func _ready() -> void:
 	top_level = true
 	global_transform = Transform3D.IDENTITY
 	mesh = _im
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.vertex_color_use_as_albedo = true
-	material_override = m
+	material_override = _trail_mat()
 
 func emit_now(on: bool) -> void:
 	_on = on
