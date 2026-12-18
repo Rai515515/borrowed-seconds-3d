@@ -74,6 +74,7 @@ var _second_used: bool = false
 var _heavy_used: bool = false
 var _gun_held_t: float = 0.0
 var _tethered: bool = false
+var hub_mode: bool = false     # Night Market hub: no lock-on, Overclock, Tick or heal
 
 func _ready() -> void:
 	for id in MOVE_IDS:
@@ -109,14 +110,14 @@ func heal(amount: float) -> void:
 
 # ---------- time debt ----------
 func _poll_time(delta: float) -> void:
-	var want := input.held(&"borrow") and state_name != &"dead"
+	var want := input.held(&"borrow") and state_name != &"dead" and not hub_mode
 	var was := TimeDebt.overclock
 	TimeDebt.set_overclock(want)
 	if TimeDebt.overclock and not was:
 		overtime_used = false
 		Sfx.play(get_tree().current_scene, "blink")
 	# heal: hold F for 1 s, a hit interrupts it
-	if input.just_pressed(&"heal") and health.current < health.max_health and TimeDebt.can_spend(HEAL_COST):
+	if not hub_mode and input.just_pressed(&"heal") and health.current < health.max_health and TimeDebt.can_spend(HEAL_COST):
 		heal_t = 0.0
 	if heal_t >= 0.0:
 		if not input.held(&"heal") or state_name == &"hitstun" or state_name == &"dead":
@@ -135,6 +136,8 @@ func _poll_time(delta: float) -> void:
 
 # ---------- bought moves ----------
 func _poll_moves(delta: float) -> void:
+	if hub_mode:
+		return
 	# Heavy: keep holding J and the first swing turns into the guard breaker
 	if not input.held(&"attack"):
 		_heavy_used = false
@@ -243,8 +246,10 @@ func _poll_input(delta: float) -> void:
 		attack_held_t += delta
 	else:
 		attack_held_t = -1.0
-	# Q: lock on; again = next target to the right (none left = let go); hold Q = let go
-	if input.just_pressed(&"lock_on"):
+	# Q: lock on; again = next target to the right (none left = let go); hold Q = let go (not in the hub)
+	if hub_mode:
+		_lock_held = -1.0
+	elif input.just_pressed(&"lock_on"):
 		var had := lock_target != null
 		if had:
 			switch_lock(1)
@@ -538,7 +543,7 @@ func can_dodge() -> bool:
 
 ## Hold Gun to fire (0.12 s apart, short reload after each magazine). Called by states that allow shooting.
 func try_fire() -> bool:
-	if fire_cd > 0.0 or not input.held(&"gun"):
+	if hub_mode or fire_cd > 0.0 or not input.held(&"gun"):
 		return false
 	fire_cd = TICK_INTERVAL
 	shots_left -= 1

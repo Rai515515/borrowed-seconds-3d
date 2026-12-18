@@ -1,0 +1,50 @@
+[gd_scene load_steps=6 format=3]
+
+[sub_resource type="Shader" id="Shader_5xvhu"]
+code = "
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;
+uniform float speed = 1.6;
+uniform float density = 90.0;
+uniform vec4 tint : source_color = vec4(0.55, 0.75, 1.0, 1.0);
+uniform float strength = 0.22;
+float h(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+void fragment() {
+	vec2 uv = UV;
+	float col = floor(uv.x * density);
+	float off = h(col) * 10.0;
+	float sp = speed * (0.7 + 0.6 * h(col + 3.1));
+	float y = fract(uv.y * 3.0 + TIME * sp + off);
+	float streak = smoothstep(0.0, 0.04, y) * (1.0 - smoothstep(0.04, 0.22, y));
+	float x = abs(fract(uv.x * density) - 0.5);
+	streak *= 1.0 - smoothstep(0.02, 0.08, x);
+	streak *= step(0.45, h(col + 7.7));
+	ALBEDO = tint.rgb;
+	ALPHA = 1.0;
+	EMISSION = vec3(0.0);
+	ALBEDO = tint.rgb * streak * strength;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rain"]
+shader = SubResource("Shader_5xvhu")
+
+[sub_resource type="QuadMesh" id="QuadMesh_near"]
+size = Vector2(6.6, 4.2)
+
+[sub_resource type="QuadMesh" id="QuadMesh_far"]
+size = Vector2(15.4, 9.8)
+
+[node name="RainSheets" type="Node3D"]
+
+[node name="Rain0" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.99026805, -0.1391731, 0, 0.1391731, 0.99026805, 0, 0, 0, 1, 0, 0, -3)
+material_override = SubResource("ShaderMaterial_rain")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_near")
+
+[node name="Rain1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.99026805, -0.1391731, 0, 0.1391731, 0.99026805, 0, 0, 0, 1, 0, 0, -7)
+material_override = SubResource("ShaderMaterial_rain")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_far")
