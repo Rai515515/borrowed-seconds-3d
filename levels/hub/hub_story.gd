@@ -58,6 +58,20 @@ func on_mara_talk() -> void:
 		return
 	_say_tip()
 
+## Ito at the noodle stall: 2-3 lines; after the first Mission 1 clear he thanks you
+## and gives one free Patch Kit, once (flag ito_thanks).
+func on_ito_talk() -> void:
+	if Save.model.missions_cleared >= 1:
+		if not Save.model.talked("ito_thanks"):
+			_speak("ito_thanks")
+			Save.model.items["patch"] = 1
+			Save.model.mark_talked("ito_thanks")
+			Save.write()
+			return
+		_speak("ito_after")
+		return
+	_speak("ito_hello")
+
 func _say_tip() -> void:
 	if TIP_ORDER.is_empty():
 		return

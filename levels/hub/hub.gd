@@ -4,6 +4,7 @@ extends Node3D
 ## H9: mission board, objective, floor arrow, board slot labels. H10: Overtime gate + counter.
 ## H11: Debt clock tower screen (SubViewport 256x384 -> hub_display albedo + emission).
 ## H12: Mara story lines (HubStory + hub_story.tres) via the typewriter subtitle; no model yet (A4).
+## H13: Ito at the noodle stall (idle, talk lines, one free Patch Kit after the first clear).
 ## No enemies, no Seconds drain, no lock-on / Overclock / Tick here (player.hub_mode).
 const MISSION_SCENE := "res://levels/missions/mission_01.tscn"
 const TRAINING_SCENE := "res://levels/test/arena_m1.tscn"
@@ -38,6 +39,7 @@ var debt_view: SubViewport
 var debt_screen: DebtScreen
 var display_mat: StandardMaterial3D
 var story: HubStory
+var ito: HubNpc
 var _beating: bool = false      # Overtime rise camera beat playing
 var _ui_open: bool = false
 
@@ -63,6 +65,7 @@ func _ready() -> void:
 	_make_prompt()
 	_register_interacts()
 	_spawn_clerk()
+	_spawn_ito()
 	_make_board_labels()
 	_make_arrow()
 	hub_ui = HubUi.new()
@@ -245,6 +248,8 @@ func _on_interacted(id: StringName) -> void:
 			_open_overtime()
 		&"mara":
 			story.on_mara_talk()
+		&"ito":
+			story.on_ito_talk()
 
 # ---------- Pawn & Seconds shop (H8) ----------
 ## Clerk: citizen_b at shop_clerk, darker `_body` tint, idle, faces the player when the shop opens.
@@ -276,6 +281,16 @@ func _open_shop() -> void:
 		clerk.face_point(player.global_position)
 	var shop := Shop.open(self)
 	shop.closed.connect(_end_ui)
+
+# ---------- Ito at the noodle stall (H13) ----------
+func _spawn_ito() -> void:
+	var m := level.get_node_or_null("npc_ito") as Node3D
+	if m == null:
+		return
+	ito = HubNpc.spawn("ito")
+	add_child(ito)
+	ito.global_position = m.global_position
+	ito.face_point(Vector3(0, 0, 0))
 
 # ---------- mission board (H9) ----------
 func _open_board() -> void:
