@@ -26,5 +26,14 @@ echo "== camera meter"
 FADE_IGNORE=2.2 timeout 400 godot --headless --fixed-fps 60 res://tools/camera_check/occl.tscn >"$LOG" 2>&1
 line=$(grep "^OCC FINAL" "$LOG"); echo "  $line"
 echo "$line" | awk '{split($3,a,"[=%]"); split($4,b,"[=%]"); exit !($1=="OCC" && a[2]+0<=2.0 && b[2]+0<=12.0)}' || { echo "  camera gate FAILED"; FAIL=1; }
+# camera scans (H16): hub every zone <= 2.0 %; Mission 1 at or below its recorded baseline
+echo "== camscan hub"
+SCAN=hub timeout 300 godot --headless --fixed-fps 60 res://tools/camera_check/camscan.tscn >"$LOG" 2>&1
+grep "^SCAN " "$LOG" | sed 's/^/  /'
+awk '/^SCAN /{for(i=1;i<=NF;i++) if ($i ~ /^blocked=/){split($i,a,"="); split(a[2],b,"%"); if (b[1]+0 > 2.0) bad=1; n++}} END{exit (bad || n < 2)}' "$LOG" || { echo "  camscan hub FAILED"; FAIL=1; }
+echo "== camscan mission 1"
+timeout 300 godot --headless --fixed-fps 60 res://tools/camera_check/camscan.tscn >"$LOG" 2>&1
+grep "^SCAN " "$LOG" | sed 's/^/  /'
+awk '/^SCAN /{z=$2; lim=(z=="start"?2.0:(z=="a1"?2.2:(z=="alley1"?2.6:(z=="a2"?2.0:(z=="alley2"?1.4:0.8))))); for(i=1;i<=NF;i++) if ($i ~ /^blocked=/){split($i,a,"="); split(a[2],b,"%"); if (b[1]+0 > lim) bad=1; n++}} END{exit (bad || n < 6)}' "$LOG" || { echo "  camscan mission FAILED"; FAIL=1; }
 [ $FAIL = 0 ] && echo "ALL TESTS PASSED" || echo "TESTS FAILED"
 exit $FAIL
