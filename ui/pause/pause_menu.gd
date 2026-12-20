@@ -53,7 +53,16 @@ func _ready() -> void:
 	resume.text = "Resume (Esc)"
 	resume.pressed.connect(close)
 	v.add_child(resume)
+	var back := Button.new()
+	back.text = "Return to the Night Market"
+	back.pressed.connect(_return_to_hub)
+	v.add_child(back)
 	resume.grab_focus()
+
+func _return_to_hub() -> void:
+	close()
+	get_tree().root.set_meta("hub_spawn", "from_mission")
+	get_tree().change_scene_to_file("res://levels/hub/hub.tscn")
 
 func close() -> void:
 	get_tree().call_group("hud", "pop_modal", self)

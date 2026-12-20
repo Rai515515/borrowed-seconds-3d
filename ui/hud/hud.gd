@@ -16,7 +16,9 @@ var banner: Label
 var wave_label: Label
 var help_label: Label
 var clear_panel: PanelContainer
+var clear_box: VBoxContainer
 var clear_text: Label
+var clear_button: Button
 var _banner_left: float = 0.0
 var _banner_queue: Array = []   # waiting banners [text, seconds], max 2
 var _modals: Array = []         # open pause / shop screens
@@ -39,7 +41,6 @@ var sec_bar: ProgressBar
 var sec_label: Label
 var debt_tint: ColorRect
 var buffs: Control
-var shop_button: Button
 var perf_label: Label   # F3
 var _t: float = 0.0
 
@@ -127,8 +128,10 @@ func _ready() -> void:
 	sb.set_border_width_all(3)
 	sb.set_content_margin_all(24)
 	clear_panel.add_theme_stylebox_override("panel", sb)
+	clear_box = VBoxContainer.new()
+	clear_panel.add_child(clear_box)
 	clear_text = _label("", 28)
-	clear_panel.add_child(clear_text)
+	clear_box.add_child(clear_text)
 	add_child(clear_panel)
 	StyleMeter.rank_changed.connect(_on_rank_changed)
 	_build_story()
@@ -227,18 +230,17 @@ func _update_perf() -> void:
 	perf_label.text = "FPS %d\nframe %.1f ms\ndraw calls %d\nenemies %d" % [fps, 1000.0 / maxf(fps, 1.0),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), alive]
 
-func add_shop_button() -> void:
-	shop_button = Button.new()
-	shop_button.text = "Visit the pawn shop"
-	shop_button.custom_minimum_size = Vector2(260, 40)
-	shop_button.position = Vector2(get_viewport().get_visible_rect().size.x * 0.5 - 130.0, get_viewport().get_visible_rect().size.y - 90.0)
-	shop_button.pressed.connect(func() -> void:
-		shop_button.hide()
-		Shop.open(self).closed.connect(func() -> void:
-			shop_button.show()
-			shop_button.grab_focus()))
-	add_child(shop_button)
-	shop_button.grab_focus()
+## Main button under the rank screen text, e.g. "Return to the Night Market".
+func add_clear_button(text: String, cb: Callable) -> void:
+	if clear_button != null and is_instance_valid(clear_button):
+		clear_button.queue_free()
+	clear_button = Button.new()
+	clear_button.text = text
+	clear_button.custom_minimum_size = Vector2(340, 46)
+	clear_button.add_theme_font_size_override("font_size", 22)
+	clear_button.pressed.connect(cb)
+	clear_box.add_child(clear_button)
+	clear_button.grab_focus()
 
 ## Active power-ups: a ring that runs down, with the name under the HP bar.
 func _draw_buffs() -> void:
@@ -372,6 +374,9 @@ func show_clear(text: String) -> void:
 
 func hide_clear() -> void:
 	clear_panel.visible = false
+	if clear_button != null and is_instance_valid(clear_button):
+		clear_button.queue_free()
+	clear_button = null
 	_apply_modal()
 
 func _on_rank_changed(_r: String) -> void:

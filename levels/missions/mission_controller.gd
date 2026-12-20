@@ -17,6 +17,7 @@ const LIGHT_COLORS := {
 ## Zone streaming: only the zone you are in and its neighbours are drawn (collision stays on everywhere).
 const ZONE_ORDER: Array[String] = ["zone_start", "zone_a1", "zone_alley1", "zone_a2", "zone_alley2", "zone_a3"]
 const TRAINING_SCENE := "res://levels/test/arena_m1.tscn"
+const HUB_SCENE := "res://levels/hub/hub.tscn"
 
 ## Found by name among our siblings in mission_01.tscn (node-typed exports did not resolve from the .tscn in 4.7).
 var player: Player
@@ -298,10 +299,15 @@ func _on_end_entered(body: Node3D) -> void:
 		"grade": grade, "debt": TimeDebt.debt, "chips": pay["total"], "interest": pay["interest"]}
 	var secs := int(elapsed)
 	hud.hide_banner_now()
-	hud.show_clear("MISSION CLEAR        RANK %s\n\nClear time      %d:%02d\nHighest style   %s\nDamage taken    %d\nDebt left       %.1f s\n\nChips            %d  (interest -%d)\nSaved total      %d\n\nR  restart        T  training arena" % [
+	hud.show_clear("MISSION CLEAR        RANK %s\n\nClear time      %d:%02d\nHighest style   %s\nDamage taken    %d\nDebt left       %.1f s\n\nChips            %d  (interest -%d)\nSaved total      %d\n\nR  replay" % [
 		grade, secs / 60, secs % 60, stats["rank"], int(damage_taken), TimeDebt.debt, pay["total"], pay["interest"], Save.model.chips])
-	hud.add_shop_button()
+	hud.add_clear_button("Return to the Night Market", _return_to_hub)
 	mission_cleared.emit(stats)
+
+func _return_to_hub() -> void:
+	get_tree().paused = false
+	get_tree().root.set_meta("hub_spawn", "from_mission")
+	get_tree().change_scene_to_file(HUB_SCENE)
 
 func _on_hit_landed(_attacker: Node, target: Node, damage: float) -> void:
 	if target == player:
@@ -322,7 +328,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
 	if k == null or not k.pressed or k.echo:
 		return
-	if k.keycode == KEY_F2 or (state == &"done" and k.keycode == KEY_T):
+	if k.keycode == KEY_F2:
 		get_tree().change_scene_to_file(TRAINING_SCENE)
 	elif state == &"done" and k.keycode == KEY_R:
 		get_tree().reload_current_scene()

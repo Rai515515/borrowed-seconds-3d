@@ -4,7 +4,7 @@ config_version=5
 [application]
 config/name="Borrowed Seconds 3D"
 config/features=PackedStringArray("4.7", "Mobile")
-run/main_scene="res://levels/missions/mission_01.tscn"
+run/main_scene="res://levels/hub/hub.tscn"
 
 [autoload]
 Events="*res://core/events.gd"
