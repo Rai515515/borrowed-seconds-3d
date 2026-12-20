@@ -3,6 +3,7 @@ extends Node3D
 ## Mission 1, F2 / training door into the training arena. H6: interact prompt. H8: shop + clerk.
 ## H9: mission board, objective, floor arrow, board slot labels. H10: Overtime gate + counter.
 ## H11: Debt clock tower screen (SubViewport 256x384 -> hub_display albedo + emission).
+## H12: Mara story lines (HubStory + hub_story.tres) via the typewriter subtitle; no model yet (A4).
 ## No enemies, no Seconds drain, no lock-on / Overclock / Tick here (player.hub_mode).
 const MISSION_SCENE := "res://levels/missions/mission_01.tscn"
 const TRAINING_SCENE := "res://levels/test/arena_m1.tscn"
@@ -36,6 +37,7 @@ var gate_body: StaticBody3D
 var debt_view: SubViewport
 var debt_screen: DebtScreen
 var display_mat: StandardMaterial3D
+var story: HubStory
 var _beating: bool = false      # Overtime rise camera beat playing
 var _ui_open: bool = false
 
@@ -67,6 +69,10 @@ func _ready() -> void:
 	add_child(hub_ui)
 	_setup_overtime()
 	_setup_debt_display()
+	story = HubStory.new()
+	story.name = "Story"
+	add_child(story)
+	story.setup(self)
 	interacted.connect(_on_interacted)
 	GameState.set_state(&"hub")
 
@@ -91,7 +97,11 @@ func _physics_process(_delta: float) -> void:
 		return
 	_update_interact()
 	_update_arrow()
+	story.tick(_delta)
 	var p := player.global_position
+	# walking into the exit street (before Mission 1): Mara's line, once
+	if p.z >= 15.0 and not Save.model.talked("hub_before_m1"):
+		story.say_before_m1()
 	# mission_01_entry is a cube marker: its scale is the half size (3.5 x 1.5 x 1.5)
 	if _entry != null:
 		var d := p - _entry.global_position
@@ -233,6 +243,8 @@ func _on_interacted(id: StringName) -> void:
 			_open_board()
 		&"overtime":
 			_open_overtime()
+		&"mara":
+			story.on_mara_talk()
 
 # ---------- Pawn & Seconds shop (H8) ----------
 ## Clerk: citizen_b at shop_clerk, darker `_body` tint, idle, faces the player when the shop opens.
@@ -281,6 +293,7 @@ func _on_head_out(mission: int) -> void:
 	objective = "Go through the south arch"
 	hub_ui.set_objective(objective)
 	_set_prompt({})
+	story.say_before_m1()
 	if arrow != null:
 		arrow.visible = true
 	_update_arrow()
@@ -402,7 +415,7 @@ func _play_overtime_rise() -> void:
 	add_child(cam)
 	cam.look_at_from_position(Vector3(-7.5, 1.9, 0.0), Vector3(-14.0, 1.7, 0.0), Vector3.UP)
 	cam.current = true
-	hub_ui.say("MARA", OVERTIME_LINE, 3.5)
+	hub_ui.say([["MARA", OVERTIME_LINE]])
 	var tw := create_tween()
 	tw.tween_interval(0.3)
 	tw.tween_property(gate, "position:y", GATE_RISE, GATE_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

@@ -5,7 +5,9 @@ var objective: Label
 var sub_panel: PanelContainer
 var sub_name: Label
 var sub_text: Label
-var _sub_left: float = 0.0
+var _lines: Array = []          # queued [speaker, text] lines for the typewriter
+var _line_t: float = 0.0
+const CHARS_PER_S := 40.0
 
 func _ready() -> void:
 	layer = 10
@@ -49,15 +51,23 @@ func set_objective(text: String) -> void:
 	objective.text = text
 	objective.visible = text != ""
 
-## Show one subtitle line for `seconds` (never blocks movement).
-func say(speaker: String, text: String, seconds: float = 3.5) -> void:
-	sub_name.text = speaker
-	sub_text.text = text
-	_sub_left = seconds
-	sub_panel.visible = true
+## Queue subtitle lines ([speaker, text]): they type out one at a time and never block movement.
+func say(lines: Array) -> void:
+	for l in lines:
+		_lines.append(l)
+	while _lines.size() > 4:   # never let old talk pile up
+		_lines.remove_at(0)
 
 func _process(delta: float) -> void:
-	if _sub_left > 0.0:
-		_sub_left -= delta
-		if _sub_left <= 0.0:
-			sub_panel.visible = false
+	if _lines.is_empty():
+		sub_panel.visible = false
+		return
+	var line: Array = _lines[0]
+	sub_name.text = String(line[0])
+	sub_text.text = String(line[1])
+	_line_t += delta
+	sub_text.visible_characters = int(_line_t * CHARS_PER_S)
+	if _line_t > String(line[1]).length() / CHARS_PER_S + 1.8:
+		_lines.pop_front()
+		_line_t = 0.0
+	sub_panel.visible = true
