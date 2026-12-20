@@ -1,6 +1,7 @@
 extends Node3D
 ## Night Market hub (Draft 3). H4: level, lights, rain, camera, player. H5: spawn, title card into
-## Mission 1, F2 / training door into the training arena. Exit street marker -> FIRST LOAN card -> mission.
+## Mission 1, F2 / training door into the training arena. H6: interact prompt. H8: shop + clerk.
+## H9: mission board, objective, floor arrow, board slot labels.
 ## No enemies, no Seconds drain, no lock-on / Overclock / Tick here (player.hub_mode).
 const MISSION_SCENE := "res://levels/missions/mission_01.tscn"
 const TRAINING_SCENE := "res://levels/test/arena_m1.tscn"
@@ -22,7 +23,11 @@ var prompt: Label3D
 var touch_btn: TouchContextButton
 var _prompt_target: Dictionary = {}
 var clerk: HubNpc
-var _shop_open: bool = false
+var hub_ui: HubUi
+var arrow: MeshInstance3D
+var objective: String = ""
+var board_labels: Array[Label3D] = []
+var _ui_open: bool = false
 
 func _ready() -> void:
 	level = $Level
@@ -46,6 +51,10 @@ func _ready() -> void:
 	_make_prompt()
 	_register_interacts()
 	_spawn_clerk()
+	_make_board_labels()
+	_make_arrow()
+	hub_ui = HubUi.new()
+	add_child(hub_ui)
 	interacted.connect(_on_interacted)
 	GameState.set_state(&"hub")
 
@@ -69,6 +78,7 @@ func _physics_process(_delta: float) -> void:
 	if _busy or player == null:
 		return
 	_update_interact()
+	_update_arrow()
 	var p := player.global_position
 	# mission_01_entry is a cube marker: its scale is the half size (3.5 x 1.5 x 1.5)
 	if _entry != null:
@@ -204,8 +214,11 @@ func _try_interact() -> void:
 	interacted.emit(_prompt_target["id"])
 
 func _on_interacted(id: StringName) -> void:
-	if id == &"shop":
-		_open_shop()
+	match id:
+		&"shop":
+			_open_shop()
+		&"board":
+			_open_board()
 
 # ---------- Pawn & Seconds shop (H8) ----------
 ## Clerk: citizen_b at shop_clerk, darker `_body` tint, idle, faces the player when the shop opens.
@@ -219,16 +232,107 @@ func _spawn_clerk() -> void:
 	clerk.tint_body(Color(0.58, 0.56, 0.64))
 	clerk.face_point(m.global_position + Vector3(0, 0, 1))
 
-## Shop UI pauses the world; the shop screen itself still takes input (process_mode = ALWAYS).
-func _open_shop() -> void:
-	if _shop_open:
-		return
-	_shop_open = true
+## Modal hub screens (shop, board) pause the world; the screen itself takes input (process_mode = ALWAYS).
+func _begin_ui() -> void:
+	_ui_open = true
 	_set_prompt({})
+	get_tree().paused = true
+
+func _end_ui() -> void:
+	_ui_open = false
+	get_tree().paused = false
+
+func _open_shop() -> void:
+	if _ui_open:
+		return
+	_begin_ui()
 	if clerk != null:
 		clerk.face_point(player.global_position)
-	get_tree().paused = true
 	var shop := Shop.open(self)
-	shop.closed.connect(func() -> void:
-		_shop_open = false
-		get_tree().paused = false)
+	shop.closed.connect(_end_ui)
+
+# ---------- mission board (H9) ----------
+func _open_board() -> void:
+	if _ui_open:
+		return
+	_begin_ui()
+	var board := MissionBoard.open(self)
+	board.closed.connect(_end_ui)
+	board.head_out.connect(_on_head_out)
+
+## Mission 1 "Head out": objective + floor arrow toward the exit street; no teleport.
+func _on_head_out(mission: int) -> void:
+	if mission != 1:
+		return
+	objective = "Go through the south arch"
+	hub_ui.set_objective(objective)
+	_set_prompt({})
+	if arrow != null:
+		arrow.visible = true
+	_update_arrow()
+
+func _make_board_labels() -> void:
+	var m: SaveModel = Save.model
+	for i in range(1, 6):
+		var slot := level.get_node_or_null("board_slot_%d" % i) as Node3D
+		if slot == null:
+			continue
+		var l := Label3D.new()
+		l.name = "BoardSlotLabel%d" % i
+		level.add_child(l)
+		l.global_position = slot.global_position + slot.global_transform.basis.z * 0.04
+		l.global_rotation = slot.global_rotation
+		var rank := m.best_rank_of("1") if i == 1 else ""
+		l.text = "%d\n%s" % [i, rank if rank != "" else "--"]
+		l.font_size = 48
+		l.pixel_size = 0.004
+		l.outline_size = 12
+		l.outline_modulate = Color(0, 0, 0, 0.95)
+		l.modulate = Color(1.0, 0.85, 0.35) if i == 1 else Color(0.62, 0.62, 0.72)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		board_labels.append(l)
+
+## Flat amber arrow on the floor, 2.2 m ahead of the player, pointing at mission_01_entry.
+func _make_arrow() -> void:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in 64:
+		var fy := (y + 0.5) / 64.0   # image top = arrow head = quad +Y (points along -Z before yaw)
+		for x in 64:
+			var fx := (x + 0.5) / 64.0 - 0.5
+			var w := -1.0
+			if fy >= 0.05 and fy < 0.50:
+				w = 0.42 * (fy - 0.05) / 0.45
+			elif fy >= 0.50 and fy <= 0.95:
+				w = 0.15
+			if w >= 0.0 and absf(fx) <= w:
+				img.set_pixel(x, y, Color(1, 1, 1, 1))
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.albedo_color = Color(1.0, 0.82, 0.3)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.7, 0.2)
+	mat.emission_energy_multiplier = 2.0
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.5
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.9, 1.2)
+	qm.material = mat
+	arrow = MeshInstance3D.new()
+	arrow.name = "FloorArrow"
+	arrow.mesh = qm
+	arrow.visible = false
+	add_child(arrow)
+
+func _update_arrow() -> void:
+	if arrow == null or not arrow.visible or player == null or _entry == null:
+		return
+	var d := _entry.global_position - player.global_position
+	d.y = 0
+	if d.length() < 0.4:
+		return
+	var dir := d.normalized()
+	arrow.global_position = player.global_position + dir * 2.2 + Vector3(0, 0.07, 0)
+	arrow.rotation = Vector3(-PI / 2, atan2(-dir.x, -dir.z), 0)
