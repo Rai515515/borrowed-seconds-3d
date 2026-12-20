@@ -5,6 +5,13 @@ var chips: int = 0
 var levels: Dictionary = {}       # attribute id -> 0..3
 var moves: Dictionary = {}        # move id -> true
 var items: Dictionary = {}        # consumable id -> 0/1 carried
+# Draft 3 hub keys (H7). Older saves load with defaults and are never wiped.
+var missions_cleared: int = 0     # how many mission clears are on this save
+var best_rank: Dictionary = {}    # mission id ("1") -> best rank letter (D..SSS)
+var best_time: Dictionary = {}    # mission id ("1") -> best clear time in seconds
+var overtime_unlocked: bool = false
+var talked_flags: Dictionary = {} # talked_* flags: flag name -> true
+var _extra: Dictionary = {}       # keys from a newer save that this build does not know
 
 func level(attr: String) -> int:
 	return int(levels.get(attr, 0))
@@ -47,11 +54,54 @@ func use_item(item: String) -> bool:
 	items[item] = 0
 	return true
 
+## Record a mission clear: count it, keep the best rank and the best (lowest) time, unlock Overtime.
+func record_clear(mission: String, rank: String, time_s: float) -> void:
+	missions_cleared += 1
+	var prev_rank := String(best_rank.get(mission, ""))
+	if prev_rank == "" or StyleMeter.RANKS.find(rank) > StyleMeter.RANKS.find(prev_rank):
+		best_rank[mission] = rank
+	var prev_time := float(best_time.get(mission, 0.0))
+	if prev_time <= 0.0 or time_s < prev_time:
+		best_time[mission] = time_s
+	overtime_unlocked = true
+
+func best_rank_of(mission: String) -> String:
+	return String(best_rank.get(mission, ""))
+
+func best_time_of(mission: String) -> float:
+	return float(best_time.get(mission, 0.0))
+
+func talked(flag: String) -> bool:
+	return bool(talked_flags.get(flag, false))
+
+func mark_talked(flag: String) -> void:
+	talked_flags[flag] = true
+
 func to_dict() -> Dictionary:
-	return {"chips": chips, "levels": levels, "moves": moves, "items": items}
+	var d := _extra.duplicate()
+	d["chips"] = chips
+	d["levels"] = levels
+	d["moves"] = moves
+	d["items"] = items
+	d["missions_cleared"] = missions_cleared
+	d["best_rank"] = best_rank
+	d["best_time"] = best_time
+	d["overtime_unlocked"] = overtime_unlocked
+	d["talked"] = talked_flags
+	return d
 
 func from_dict(d: Dictionary) -> void:
 	chips = int(d.get("chips", 0))
-	levels = d.get("levels", {})
-	moves = d.get("moves", {})
-	items = d.get("items", {})
+	levels = d.get("levels", {}) if d.get("levels") is Dictionary else {}
+	moves = d.get("moves", {}) if d.get("moves") is Dictionary else {}
+	items = d.get("items", {}) if d.get("items") is Dictionary else {}
+	missions_cleared = int(d.get("missions_cleared", 0))
+	best_rank = d.get("best_rank", {}) if d.get("best_rank") is Dictionary else {}
+	best_time = d.get("best_time", {}) if d.get("best_time") is Dictionary else {}
+	overtime_unlocked = bool(d.get("overtime_unlocked", false))
+	talked_flags = d.get("talked", {}) if d.get("talked") is Dictionary else {}
+	_extra = {}
+	for k in d:
+		if not ["chips", "levels", "moves", "items", "missions_cleared", "best_rank", "best_time",
+				"overtime_unlocked", "talked"].has(k):
+			_extra[k] = d[k]

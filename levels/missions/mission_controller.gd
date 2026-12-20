@@ -18,6 +18,7 @@ const LIGHT_COLORS := {
 const ZONE_ORDER: Array[String] = ["zone_start", "zone_a1", "zone_alley1", "zone_a2", "zone_alley2", "zone_a3"]
 const TRAINING_SCENE := "res://levels/test/arena_m1.tscn"
 const HUB_SCENE := "res://levels/hub/hub.tscn"
+const MISSION_ID := "1"   # save key for best_rank / best_time (H7)
 
 ## Found by name among our siblings in mission_01.tscn (node-typed exports did not resolve from the .tscn in 4.7).
 var player: Player
@@ -294,6 +295,7 @@ func _on_end_entered(body: Node3D) -> void:
 	var grade := ShopData.grade(elapsed, StyleMeter.best_rank_index, damage_taken, TimeDebt.debt)
 	var pay := ShopData.payout(loot.earned, grade, TimeDebt.debt)
 	Save.model.chips += pay["total"]
+	Save.model.record_clear(MISSION_ID, grade, elapsed)
 	Save.write()
 	stats = {"time": elapsed, "rank": StyleMeter.RANKS[StyleMeter.best_rank_index], "damage": damage_taken,
 		"grade": grade, "debt": TimeDebt.debt, "chips": pay["total"], "interest": pay["interest"]}
