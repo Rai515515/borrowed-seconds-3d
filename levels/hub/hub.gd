@@ -21,6 +21,8 @@ var interact_targets: Array = []      # [{id, label, node, height}] from add_int
 var prompt: Label3D
 var touch_btn: TouchContextButton
 var _prompt_target: Dictionary = {}
+var clerk: HubNpc
+var _shop_open: bool = false
 
 func _ready() -> void:
 	level = $Level
@@ -43,6 +45,8 @@ func _ready() -> void:
 	rig.global_position = player.global_position + Vector3(0, rig.pivot_height, 0)
 	_make_prompt()
 	_register_interacts()
+	_spawn_clerk()
+	interacted.connect(_on_interacted)
 	GameState.set_state(&"hub")
 
 ## One OmniLight3D per light_<colour>_NN marker: colour from the name, energy 2.5, range 11, no shadows.
@@ -198,3 +202,33 @@ func _try_interact() -> void:
 	if _busy or _prompt_target.is_empty():
 		return
 	interacted.emit(_prompt_target["id"])
+
+func _on_interacted(id: StringName) -> void:
+	if id == &"shop":
+		_open_shop()
+
+# ---------- Pawn & Seconds shop (H8) ----------
+## Clerk: citizen_b at shop_clerk, darker `_body` tint, idle, faces the player when the shop opens.
+func _spawn_clerk() -> void:
+	var m := level.get_node_or_null("shop_clerk") as Node3D
+	if m == null:
+		return
+	clerk = HubNpc.spawn("citizen_b")
+	add_child(clerk)
+	clerk.global_position = m.global_position
+	clerk.tint_body(Color(0.58, 0.56, 0.64))
+	clerk.face_point(m.global_position + Vector3(0, 0, 1))
+
+## Shop UI pauses the world; the shop screen itself still takes input (process_mode = ALWAYS).
+func _open_shop() -> void:
+	if _shop_open:
+		return
+	_shop_open = true
+	_set_prompt({})
+	if clerk != null:
+		clerk.face_point(player.global_position)
+	get_tree().paused = true
+	var shop := Shop.open(self)
+	shop.closed.connect(func() -> void:
+		_shop_open = false
+		get_tree().paused = false)
