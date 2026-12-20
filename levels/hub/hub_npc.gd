@@ -7,6 +7,13 @@ var shape: MeshInstance3D
 var bob_amp: float = 0.012
 var bob_speed: float = 1.5
 var phase: float = 0.0
+var walking: bool = false       # walkers go back and forth between walk_a and walk_b at walk_speed
+var walk_a: Vector3
+var walk_b: Vector3
+var walk_speed: float = 1.2
+var walk_phase: float = 0.0
+var stop_radius: float = 1.4    # stop while the player is this close
+var _walk_dir: int = 1
 var _t: float = 0.0
 
 static func spawn(kind: String) -> HubNpc:
@@ -37,7 +44,40 @@ func face_point(p: Vector3) -> void:
 		return
 	rotation.y = atan2(d.x, d.z)
 
+## Walk a short loop between two points (1.2 m/s), pausing while the player stands close.
+func set_walk_loop(a: Vector3, b: Vector3, start_phase: float = 0.0, speed: float = 1.2) -> void:
+	walking = true
+	walk_a = a
+	walk_b = b
+	walk_phase = clampf(start_phase, 0.0, 1.0)
+	walk_speed = speed
+	_walk_dir = 1
+	global_position = walk_a.lerp(walk_b, walk_phase)
+	_face_dir(walk_b - walk_a)
+
+func _face_dir(d: Vector3) -> void:
+	if Vector2(d.x, d.z).length() > 0.001:
+		rotation.y = atan2(d.x, d.z)
+
 func _process(delta: float) -> void:
 	_t += delta * bob_speed
+	if walking:
+		var pl := get_tree().get_first_node_in_group("player") as Node3D
+		var stop := false
+		if pl != null:
+			var d := pl.global_position - global_position
+			stop = Vector2(d.x, d.z).length() < stop_radius
+		if not stop:
+			var seg := walk_a.distance_to(walk_b)
+			if seg > 0.01:
+				walk_phase += float(_walk_dir) * walk_speed * delta / seg
+				if walk_phase >= 1.0:
+					walk_phase = 1.0
+					_walk_dir = -1
+				elif walk_phase <= 0.0:
+					walk_phase = 0.0
+					_walk_dir = 1
+			global_position = walk_a.lerp(walk_b, walk_phase)
+			_face_dir((walk_b - walk_a) * float(_walk_dir))
 	if model != null:
 		model.position.y = sin(_t + phase) * bob_amp

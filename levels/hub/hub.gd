@@ -5,6 +5,7 @@ extends Node3D
 ## H11: Debt clock tower screen (SubViewport 256x384 -> hub_display albedo + emission).
 ## H12: Mara story lines (HubStory + hub_story.tres) via the typewriter subtitle; no model yet (A4).
 ## H13: Ito at the noodle stall (idle, talk lines, one free Patch Kit after the first clear).
+## H14: crowd (citizen_a/b at npc_crowd_01..06, idle variety + tints; two walkers; not hittable).
 ## No enemies, no Seconds drain, no lock-on / Overclock / Tick here (player.hub_mode).
 const MISSION_SCENE := "res://levels/missions/mission_01.tscn"
 const TRAINING_SCENE := "res://levels/test/arena_m1.tscn"
@@ -15,6 +16,17 @@ const INTERACT_ARC_DEG := 70.0  # player must face the target within this half-a
 const GATE_RISE := 3.8          # metres the Overtime shutter rises when it unlocks
 const GATE_TIME := 0.9          # seconds of the rise
 const OVERTIME_LINE := "Overtime is open. The endless floors come next update."
+const CROWD_KINDS: Array[String] = ["citizen_a", "citizen_b", "citizen_a", "citizen_b", "citizen_b", "citizen_a"]
+const CROWD_TINTS: Array[Color] = [Color(1.0, 0.92, 0.84), Color(0.74, 0.8, 0.95), Color(0.86, 1.0, 0.88),
+	Color(1.0, 0.82, 0.9), Color(0.92, 0.92, 0.92), Color(0.76, 0.74, 0.82)]
+const CROWD_BOB_SPEED: Array[float] = [1.5, 1.1, 1.8, 1.3, 1.6, 0.9]
+const CROWD_BOB_AMP: Array[float] = [0.012, 0.02, 0.01, 0.016, 0.011, 0.022]
+const CROWD_PHASE: Array[float] = [0.0, 1.3, 2.4, 0.7, 3.1, 4.2]
+## Walkers: npc_crowd_01 and npc_crowd_05, short loops on open floor away from shop, board and exit.
+const WALKERS := {
+	1: [Vector3(-9.5, 0, -8.0), Vector3(-9.5, 0, -11.0)],
+	5: [Vector3(4.6, 0, 10.0), Vector3(7.4, 0, 10.0)],
+}
 signal interacted(id: StringName)
 const LIGHT_COLORS := {"cyan": Color(0.0, 0.85, 1.0), "magenta": Color(1.0, 0.15, 0.7),
 	"amber": Color(1.0, 0.6, 0.2), "green": Color(0.3, 1.0, 0.4), "purple": Color(0.62, 0.3, 1.0)}
@@ -40,6 +52,7 @@ var debt_screen: DebtScreen
 var display_mat: StandardMaterial3D
 var story: HubStory
 var ito: HubNpc
+var crowd: Array[HubNpc] = []
 var _beating: bool = false      # Overtime rise camera beat playing
 var _ui_open: bool = false
 
@@ -66,6 +79,7 @@ func _ready() -> void:
 	_register_interacts()
 	_spawn_clerk()
 	_spawn_ito()
+	_spawn_crowd()
 	_make_board_labels()
 	_make_arrow()
 	hub_ui = HubUi.new()
@@ -281,6 +295,30 @@ func _open_shop() -> void:
 		clerk.face_point(player.global_position)
 	var shop := Shop.open(self)
 	shop.closed.connect(_end_ui)
+
+# ---------- crowd (H14) ----------
+## 6 citizens: idle variety (bob speed/amp/phase, body tints); #01 and #05 walk a short loop.
+func _spawn_crowd() -> void:
+	crowd.clear()
+	for i in range(1, 7):
+		var m := level.get_node_or_null("npc_crowd_%02d" % i) as Node3D
+		if m == null:
+			continue
+		var n := HubNpc.spawn(CROWD_KINDS[i - 1])
+		add_child(n)
+		n.global_position = m.global_position
+		n.tint_body(CROWD_TINTS[i - 1])
+		n.bob_speed = CROWD_BOB_SPEED[i - 1]
+		n.bob_amp = CROWD_BOB_AMP[i - 1]
+		n.phase = CROWD_PHASE[i - 1]
+		if WALKERS.has(i):
+			var pts: Array = WALKERS[i]
+			n.set_walk_loop(pts[0], pts[1], 0.27 * i, 1.2)
+			n.bob_amp = 0.02
+			n.bob_speed = 5.0
+		else:
+			n.rotation.y = m.rotation.y + PI   # marker forward is -Z; our models face +Z
+		crowd.append(n)
 
 # ---------- Ito at the noodle stall (H13) ----------
 func _spawn_ito() -> void:

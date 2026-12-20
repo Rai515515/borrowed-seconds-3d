@@ -238,6 +238,8 @@ func _physics_process(delta: float) -> void:
 
 func _poll_input(delta: float) -> void:
 	for a in [&"attack", &"jump", &"dodge"]:
+		if a == &"attack" and hub_mode:   # attack buttons do nothing in the hub (H14)
+			continue
 		if input.just_pressed(a):
 			buffer.push(a, clock)
 	if input.just_pressed(&"attack"):
@@ -518,7 +520,7 @@ func handle_common_actions() -> bool:
 		buffer.consume(&"dodge", clock)
 		change_state(&"dodge")
 		return true
-	if buffer.has(&"attack", clock):
+	if not hub_mode and buffer.has(&"attack", clock):
 		var m := plan_attack(chain_prev(), chain_t())
 		if m != null:
 			start_attack(m)
