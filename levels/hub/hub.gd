@@ -2,6 +2,7 @@ extends Node3D
 ## Night Market hub (Draft 3). H4: level, lights, rain, camera, player. H5: spawn, title card into
 ## Mission 1, F2 / training door into the training arena. H6: interact prompt. H8: shop + clerk.
 ## H9: mission board, objective, floor arrow, board slot labels. H10: Overtime gate + counter.
+## H11: Debt clock tower screen (SubViewport 256x384 -> hub_display albedo + emission).
 ## No enemies, no Seconds drain, no lock-on / Overclock / Tick here (player.hub_mode).
 const MISSION_SCENE := "res://levels/missions/mission_01.tscn"
 const TRAINING_SCENE := "res://levels/test/arena_m1.tscn"
@@ -32,6 +33,9 @@ var objective: String = ""
 var board_labels: Array[Label3D] = []
 var gate: MeshInstance3D
 var gate_body: StaticBody3D
+var debt_view: SubViewport
+var debt_screen: DebtScreen
+var display_mat: StandardMaterial3D
 var _beating: bool = false      # Overtime rise camera beat playing
 var _ui_open: bool = false
 
@@ -62,6 +66,7 @@ func _ready() -> void:
 	hub_ui = HubUi.new()
 	add_child(hub_ui)
 	_setup_overtime()
+	_setup_debt_display()
 	interacted.connect(_on_interacted)
 	GameState.set_state(&"hub")
 
@@ -425,3 +430,29 @@ func _open_overtime() -> void:
 	_begin_ui()
 	var info := InfoPanel.open(self, "OVERTIME — endless floors, coming next update")
 	info.closed.connect(_end_ui)
+
+# ---------- Debt clock tower display (H11) ----------
+## SubViewport 256x384 Control -> texture on the `hub_display` material (albedo + emission) of debt_display.
+func _setup_debt_display() -> void:
+	var d := level.get_node_or_null("debt_display") as MeshInstance3D
+	if d == null or d.mesh == null or d.mesh.get_surface_count() == 0:
+		return
+	debt_view = SubViewport.new()
+	debt_view.name = "DebtViewport"
+	debt_view.size = Vector2i(256, 384)
+	debt_view.disable_3d = true
+	debt_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(debt_view)
+	debt_screen = DebtScreen.new()
+	debt_screen.name = "DebtScreen"
+	debt_view.add_child(debt_screen)
+	var tex := debt_view.get_texture()
+	var base := d.mesh.surface_get_material(0) as StandardMaterial3D
+	display_mat = base.duplicate() as StandardMaterial3D
+	display_mat.albedo_texture = tex
+	display_mat.albedo_color = Color.WHITE
+	display_mat.emission_enabled = true
+	display_mat.emission = Color.WHITE
+	display_mat.emission_texture = tex
+	display_mat.emission_energy_multiplier = 1.6
+	d.set_surface_override_material(0, display_mat)
