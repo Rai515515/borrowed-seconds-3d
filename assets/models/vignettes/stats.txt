@@ -1,0 +1,26 @@
+# Memory vignettes (Art Pack 4a) - import facts checked headless 2026-12-21 (A5, import only; not placed in any scene yet)
+# Each prop is its own node, origin on the floor at its centre; <prop>-colonly boxes become StaticBody3D colliders.
+# 2 materials per set: vig_grey + one neon accent (hospital cyan, rooftop magenta, contract amber).
+[vignette_hospital]
+tris=1290
+props=bed(628), iv_stand(338), monitor(324)
+materials=vig_grey, vig_hospital_accent
+colliders=3
+bbox_godot_min=(-1.11, 0.00, -1.07)
+bbox_godot_max=(1.27, 1.96, 0.99)
+
+[vignette_rooftop]
+tris=1268
+props=ledge(308), water_tank(960)
+materials=vig_grey, vig_rooftop_accent
+colliders=3
+bbox_godot_min=(-3.50, -0.03, -4.72)
+bbox_godot_max=(3.50, 4.08, 3.40)
+
+[vignette_contract]
+tris=1130
+props=chair(316), contract(74), desk(620), desk_lamp(120)
+materials=vig_grey, vig_contract_accent
+colliders=2
+bbox_godot_min=(-1.10, 0.00, -0.50)
+bbox_godot_max=(1.10, 1.44, 1.34)

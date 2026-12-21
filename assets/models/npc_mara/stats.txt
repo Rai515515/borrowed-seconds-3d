@@ -1,3 +1,8 @@
-tris=4141
-bbox_min=(-0.9750000238418579, -0.18921612203121185, 0.0)
-bbox_max=(0.9750000238418579, 0.26008671522140503, 1.8049999475479126)
+# Mara hologram v2 (Art Pack 4a; replaced the pack 3 file in A1)
+tris=3052
+materials=mara_body,mara_neon
+skeleton_bones=53
+blend_shapes=flicker,silent
+bbox_godot_min=(-0.95, -0.01, -0.23)
+bbox_godot_max=(0.85, 1.78, 0.19)
+notes=No AnimationPlayer; UAL1 clips (ual_library.res) play on the skeleton (Idle). Hologram look = shaders/hologram.gdshader as material_override.
