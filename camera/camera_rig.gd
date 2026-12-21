@@ -93,7 +93,15 @@ func shake(strength: float, duration: float) -> void:
 func fov_kick(deg: float = 4.0) -> void:
 	_fov_kick = deg
 
+## Touch drag (T1): same effect as the mouse, in radians. Resets the auto-recentre timer.
+func touch_orbit(rel: Vector2) -> void:
+	yaw -= rel.x
+	pitch = clampf(pitch + rel.y * (-1.0 if invert_y else 1.0), -0.1, 1.0)
+	_idle_input_t = 0.0
+
 func _unhandled_input(event: InputEvent) -> void:
+	if (event is InputEventMouseMotion or event is InputEventMouseButton) and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return   # a finger also makes a fake mouse event; the touch layer already handles it
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= event.relative.x * mouse_sens
 		pitch = clampf(pitch + event.relative.y * mouse_sens * (-1.0 if invert_y else 1.0), -0.1, 1.0)

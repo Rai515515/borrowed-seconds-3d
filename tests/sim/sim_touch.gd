@@ -1,0 +1,253 @@
+extends Node
+## T1 touch layer test. Each button fires its action and release clears it; two or three fingers work together
+## (move + camera + attack); a cancelled touch / focus loss / paused tree never leaves an input stuck; keyboard hides
+## the layer and a touch brings it back; no control overlaps the HUD at 16:9 and 20:9; menus work by tap.
+## Run: godot --headless --fixed-fps 60 res://tests/sim/sim_touch.tscn
+const TC := preload("res://ui/touch/touch_controls.gd")
+var fails := 0
+var tc: Node
+var m: Node
+var player: Player
+var rig: CameraRig
+
+func check(ok: bool, msg: String) -> void:
+	if ok:
+		print("  ok   ", msg)
+	else:
+		fails += 1
+		print("  FAIL ", msg)
+
+func frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+func touch(i: int, pos: Vector2, down: bool, canceled: bool = false) -> void:
+	var ev := InputEventScreenTouch.new()
+	ev.index = i
+	ev.position = pos
+	ev.pressed = down
+	ev.canceled = canceled
+	tc._input(ev)
+
+func drag(i: int, pos: Vector2, rel: Vector2) -> void:
+	var ev := InputEventScreenDrag.new()
+	ev.index = i
+	ev.position = pos
+	ev.relative = rel
+	tc._input(ev)
+
+func btn(id: String) -> Vector2:
+	return tc.rects[id]["c"]
+
+func click(c: Control) -> void:
+	var p := c.get_global_rect().get_center()
+	for down in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.position = p
+		ev.global_position = p
+		ev.pressed = down
+		ev.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		get_viewport().push_input(ev, false)
+		await frames(2)
+
+func collect(node: Node, out: Array) -> void:
+	for c in node.get_children():
+		if c is Control:
+			var ctl := c as Control
+			var n: Node = ctl
+			var under := false
+			while n != null:
+				if n.has_meta("hud_underlay"):
+					under = true
+				n = n.get_parent()
+			var cls := ctl.get_class()
+			if ctl.is_visible_in_tree() and not under and cls != "VBoxContainer" and cls != "HBoxContainer":
+				out.append(ctl)
+		collect(c, out)
+
+func _ready() -> void:
+	TC.force = true
+	TC.dpi_override = 270.0   # a 400 dpi phone whose 1080 px height is scaled down to the 720 logical px canvas
+	get_window().size = Vector2i(1280, 720)
+	await frames(2)
+	m = (load("res://levels/missions/mission_01.tscn") as PackedScene).instantiate()
+	add_child(m)
+	await frames(8)
+	player = m.get_node("Player")
+	rig = get_tree().get_first_node_in_group("camera_rig")
+	tc = player.get_node_or_null("TouchControls")
+	check(tc != null, "touch layer is attached to the player")
+	if tc == null:
+		_finish()
+		return
+	await frames(3)
+	check(tc.shown, "layer is shown on a touch device")
+	# --- each button fires its action, release clears it
+	for id in ["attack", "dodge", "jump"]:
+		touch(1, btn(id), true)
+		await frames(1)
+		check(Input.is_action_pressed(id), "%s button presses the %s action" % [id, id])
+		touch(1, btn(id), false)
+		await frames(1)
+		check(not Input.is_action_pressed(id), "releasing %s clears it" % id)
+	# --- joystick: left half, floating
+	touch(2, Vector2(260, 480), true)
+	drag(2, Vector2(260 + 200, 480), Vector2(200, 0))
+	await frames(1)
+	check(Input.get_action_strength("move_right") > 0.9 and Input.get_action_strength("move_left") == 0.0, "stick right gives move_right")
+	drag(2, Vector2(260 + 200, 480 - 200), Vector2(0, -200))
+	await frames(1)
+	check(Input.get_action_strength("move_forward") > 0.3, "stick up adds move_forward")
+	# --- three fingers at once: stick (2) held, attack (3), camera drag (4)
+	var yaw0 := rig.yaw
+	touch(3, btn("attack"), true)
+	touch(4, Vector2(900, 250), true)
+	drag(4, Vector2(960, 250), Vector2(60, 0))
+	var yaw1 := rig.yaw
+	await frames(1)
+	await frames(4)
+	print("  debug yaw0=%.3f yaw_after_drag=%.3f yaw_4_frames_later=%.3f" % [yaw0, yaw1, rig.yaw])
+	check(Input.get_action_strength("move_forward") > 0.3 and Input.is_action_pressed("attack") and absf(yaw1 - yaw0) > 0.05,
+		"move + attack + camera drag work together (yaw moved %.3f)" % (yaw1 - yaw0))
+	touch(3, btn("attack"), false)
+	await frames(1)
+	check(not Input.is_action_pressed("attack") and Input.get_action_strength("move_forward") > 0.3, "lifting the attack finger leaves the stick alone")
+	touch(2, Vector2(460, 280), false)
+	touch(4, Vector2(960, 250), false)
+	await frames(1)
+	check(Input.get_action_strength("move_forward") == 0.0 and Input.get_action_strength("move_right") == 0.0, "lifting the stick clears all movement")
+	# --- never stuck
+	touch(1, btn("attack"), true)
+	touch(2, Vector2(260, 480), true)
+	drag(2, Vector2(400, 480), Vector2(140, 0))
+	await frames(1)
+	touch(1, btn("attack"), false, true)
+	await frames(1)
+	check(not Input.is_action_pressed("attack"), "a cancelled touch releases the button")
+	touch(1, btn("dodge"), true)
+	tc.notification(MainLoop.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await frames(1)
+	check(not Input.is_action_pressed("dodge") and Input.get_action_strength("move_right") == 0.0, "app focus loss releases everything")
+	touch(1, btn("jump"), true)
+	get_tree().paused = true
+	await frames(3)
+	check(not Input.is_action_pressed("jump") and not tc.shown, "pausing the tree releases inputs and hides the layer")
+	get_tree().paused = false
+	await frames(3)
+	check(tc.shown, "layer comes back after the pause")
+	# --- keyboard / gamepad hides it, a touch brings it back
+	TC.force = false
+	var kev := InputEventKey.new()
+	kev.keycode = KEY_W
+	kev.pressed = true
+	tc._input(kev)
+	await frames(2)
+	check(not tc.shown, "a key press hides the touch controls")
+	var jev := InputEventJoypadButton.new()
+	jev.button_index = JOY_BUTTON_A
+	jev.pressed = true
+	tc._input(jev)
+	check(not tc.touch_mode, "a gamepad press keeps them hidden")
+	touch(1, Vector2(900, 300), true)
+	touch(1, Vector2(900, 300), false)
+	await frames(2)
+	check(tc.shown, "a touch shows them again")
+	TC.force = true
+	# --- sizes and overlap at 16:9 and 20:9
+	var hud: Hud = m.get_node("Hud")
+	hud.debug_stress()
+	await frames(8)
+	for size in [Vector2i(1280, 720), Vector2i(1600, 720)]:
+		get_window().size = size
+		await frames(4)
+		tc.relayout()
+		var tag := "%dx%d" % [size.x, size.y]
+		var vp := get_viewport().get_visible_rect()
+		var boxes: Dictionary = {}
+		for id in ["attack", "dodge", "jump", "pause"]:
+			var r: Dictionary = tc.rects[id]
+			var c: Vector2 = r["c"]
+			var rad: float = r["r"]
+			boxes[id] = Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2.0)
+			check(rad * 2.0 >= 12.0 * tc.u - 0.5, "%s: %s is at least 12 mm across (%.0f px, 12 mm = %.0f px)" % [tag, id, rad * 2.0, 12.0 * tc.u])
+			check(vp.grow(-8.0).encloses(boxes[id]), "%s: %s is inside the screen" % [tag, id])
+		boxes["interact"] = tc.rects["interact"]["rect"]
+		check((boxes["interact"] as Rect2).size.x >= 12.0 * tc.u, "%s: interact is at least 12 mm wide" % tag)
+		var ids: Array = boxes.keys()
+		var bad: Array = []
+		for a in ids.size():
+			for b in range(a + 1, ids.size()):
+				if (boxes[ids[a]] as Rect2).intersects(boxes[ids[b]]):
+					bad.append("%s x %s" % [ids[a], ids[b]])
+		check(bad.is_empty(), "%s: no two touch controls overlap %s" % [tag, bad])
+		var hudc: Array = []
+		collect(hud, hudc)
+		var hbad: Array = []
+		for c in hudc:
+			if c == hud.help_label:
+				continue   # hidden on a real touch device
+			for id in ids:
+				if (c as Control).get_global_rect().intersection(boxes[id]).get_area() > 0.5:
+					hbad.append("%s x %s %s" % [id, c.name, (c as Control).get_global_rect()])
+		check(hbad.is_empty(), "%s: no touch control overlaps the HUD %s" % [tag, hbad])
+	get_window().size = Vector2i(1280, 720)
+	await frames(4)
+	# --- menus by tap: pause button -> pause menu -> Resume by tap
+	var mc: MissionController = m.get_node("MissionController")
+	touch(1, btn("pause"), true)
+	await frames(3)
+	touch(1, btn("pause"), false)
+	await frames(3)
+	var pm: PauseMenu = null
+	for c in mc.get_children():
+		if c is PauseMenu:
+			pm = c
+	check(pm != null and get_tree().paused, "the Pause button opens the pause menu")
+	if pm != null:
+		var btns := pm.find_children("*", "Button", true, false)
+		var all_tall := true
+		for b in btns:
+			if (b as Button).size.y < 55.0:
+				all_tall = false
+		check(btns.size() >= 2 and all_tall, "pause menu buttons are thumb-sized")
+		var vpr := get_viewport().get_visible_rect()
+		check(vpr.encloses((btns[btns.size() - 1] as Button).get_global_rect()), "pause menu: last button is on screen")
+		await click(btns[0])
+		check(not get_tree().paused, "tapping Resume closes the pause menu")
+	await _menus_by_tap()
+	_finish()
+
+func _menus_by_tap() -> void:
+	var vpr := get_viewport().get_visible_rect()
+	# shop, board, info panel (hub screens) in a bare scene
+	var holder := Node.new()
+	add_child(holder)
+	var shop := Shop.open(holder)
+	await frames(3)
+	var tabs: Array[Button] = shop.tab_buttons
+	await click(tabs[1])
+	check(shop.tab == 1, "shop: tapping the Moves tab switches tab")
+	var leave := shop.find_child("Leave", true, false) as Button
+	check(vpr.encloses(leave.get_global_rect()) and leave.size.y >= 55.0, "shop: Leave button is on screen and thumb-sized")
+	await click(leave)
+	await frames(2)
+	check(not is_instance_valid(shop) or shop.is_queued_for_deletion(), "shop: tapping Leave closes it")
+	var board := MissionBoard.open(holder)
+	await frames(3)
+	await click(board.cards[0])
+	check(board.selected == 1 and not board.head_btn.disabled, "board: tapping the card selects Mission 1")
+	check(vpr.encloses(board.leave_btn.get_global_rect()), "board: Leave button is on screen")
+	await click(board.leave_btn)
+	await frames(2)
+	check(not is_instance_valid(board) or board.is_queued_for_deletion(), "board: tapping Leave closes it")
+	var info := InfoPanel.open(holder, "test")
+	await frames(3)
+	await click(info.close_btn)
+	await frames(2)
+	check(not is_instance_valid(info) or info.is_queued_for_deletion(), "info panel: tapping Close closes it")
+	get_tree().paused = false
+
+func _finish() -> void:
+	print("SIM ", "PASS" if fails == 0 else "FAIL (%d)" % fails)
+	get_tree().quit(1 if fails > 0 else 0)

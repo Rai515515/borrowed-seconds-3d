@@ -58,6 +58,7 @@ func _ready() -> void:
 	back.pressed.connect(_return_to_hub)
 	v.add_child(back)
 	resume.grab_focus()
+	(load("res://ui/touch/touch_controls.gd") as GDScript).fit(self)
 
 func _return_to_hub() -> void:
 	close()

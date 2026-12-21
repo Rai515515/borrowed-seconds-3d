@@ -78,6 +78,7 @@ var hub_mode: bool = false     # Night Market hub: no lock-on, Overclock, Tick o
 
 func _ready() -> void:
 	visual.boost_readability()
+	(load("res://ui/touch/touch_controls.gd") as GDScript).attach(self, self)
 	for id in MOVE_IDS:
 		moves[id] = load("res://data/moves/%s.tres" % id)
 	for s in $States.get_children():

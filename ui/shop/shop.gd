@@ -60,6 +60,7 @@ func _ready() -> void:
 	v.add_child(leave)
 	show_tab(0)
 	tab_buttons[0].grab_focus()
+	(load("res://ui/touch/touch_controls.gd") as GDScript).fit(self)
 
 func ids_in(t: int) -> Array:
 	return [ShopData.ATTRIBUTES, ShopData.MOVES, ShopData.CONSUMABLES][t].keys()
@@ -99,6 +100,7 @@ func show_tab(t: int) -> void:
 		b.pressed.connect(purchase.bind(id))
 		list.add_child(b)
 	chips_label.text = "Chips: %d" % Save.model.chips
+	(load("res://ui/touch/touch_controls.gd") as GDScript).fit(self)
 
 func purchase(id: String) -> void:
 	var idx := ids_in(tab).find(id)

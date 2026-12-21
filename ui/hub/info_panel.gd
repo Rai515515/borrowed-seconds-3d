@@ -45,6 +45,7 @@ func _ready() -> void:
 	close_btn.pressed.connect(close)
 	v.add_child(close_btn)
 	close_btn.grab_focus()
+	(load("res://ui/touch/touch_controls.gd") as GDScript).fit(self)
 
 func close() -> void:
 	get_tree().call_group("hud", "pop_modal", self)

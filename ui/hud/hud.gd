@@ -251,6 +251,7 @@ func add_clear_button(text: String, cb: Callable) -> void:
 	clear_button.pressed.connect(cb)
 	clear_box.add_child(clear_button)
 	clear_button.grab_focus()
+	(load("res://ui/touch/touch_controls.gd") as GDScript).fit(self)
 
 ## Active power-ups: a ring that runs down, with the name under the HP bar.
 func _draw_buffs() -> void:

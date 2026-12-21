@@ -79,6 +79,7 @@ func _ready() -> void:
 	leave_btn.pressed.connect(close)
 	v.add_child(leave_btn)
 	cards[0].grab_focus()
+	(load("res://ui/touch/touch_controls.gd") as GDScript).fit(self)
 
 func select(n: int) -> void:
 	selected = n

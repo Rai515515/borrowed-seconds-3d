@@ -43,7 +43,7 @@ Phase 2: A-03, A-04, A-02, A-05, A-06/A-07 (HUD), A-08. Phase 3: A-12, A-13, A-1
 ## Status after the repair pass (21 Dec)
 | ID | Result |
 |---|---|
-| A-01 touch controls | NOT DONE (a whole feature; needs Rahul's yes). Only an FPS counter was added to the Android debug build. |
+| A-01 touch controls | NOT DONE (a whole feature; needs Rahul's yes). Touch controls (T1, minimum layer: stick, camera drag, Attack/Dodge/Jump/Pause, Interact) added in a later step; phone feel not yet tested. Gun/Lock/Borrow/Heal/gestures wait for T2. Also an FPS counter was added to the Android debug build. |
 | A-02 rank screen | FIXED, `tests/sim/sim_rank_fit` (was off-screen, now centred, button fully visible; fails on old layout). |
 | A-03 Mara | FIXED, `tests/unit/test_mara_state` (steady 0-4, flicker 5-9, silent at max debt 10; looks: cyan / magenta blinking / dark grey frozen). |
 | A-04 T-pose | FIXED (Idle / Walk clips from the shared library). |
