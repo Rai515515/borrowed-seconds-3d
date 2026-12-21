@@ -187,8 +187,8 @@ func _make_prompt() -> void:
 	prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	prompt.no_depth_test = true
 	prompt.fixed_size = true
-	prompt.font_size = 42
-	prompt.outline_size = 14
+	prompt.font_size = 30
+	prompt.outline_size = 10
 	prompt.pixel_size = 0.0022
 	prompt.modulate = Color(1.0, 0.95, 0.7)
 	prompt.outline_modulate = Color(0, 0, 0, 0.95)
@@ -202,7 +202,7 @@ func _register_interacts() -> void:
 	add_interact(&"shop", "Pawn & Seconds", level.get_node_or_null("shop_counter"), 1.7)
 	add_interact(&"board", "Mission Board", level.get_node_or_null("board_interact"), 2.4)
 	add_interact(&"overtime", "Overtime", level.get_node_or_null("overtime_interact"), 2.0)
-	add_interact(&"mara", "Mara", level.get_node_or_null("npc_mara"), 2.0)
+	add_interact(&"mara", "Mara", level.get_node_or_null("npc_mara"), 2.7)
 	add_interact(&"ito", "Ito", level.get_node_or_null("npc_ito"), 2.0)
 
 ## Add a hub interact target: prompt floats at node + height when the player is within 1.8 m and facing it.

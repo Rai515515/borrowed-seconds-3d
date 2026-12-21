@@ -54,10 +54,12 @@ func _ready() -> void:
 	hp_label = _label("HP", 18)
 	hp_box.add_child(hp_label)
 	hp_bar = _bar(Vector2(320, 22), Color(0.25, 0.95, 0.5))
+	hp_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN   # keep 320 px; do not stretch to the longest objective text
 	hp_box.add_child(hp_bar)
 	sec_label = _label("", 15)
 	hp_box.add_child(sec_label)
 	sec_bar = _bar(Vector2(320, 12), Color(0.25, 0.85, 1.0))
+	sec_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	hp_box.add_child(sec_bar)
 	buffs = Control.new()
 	buffs.custom_minimum_size = Vector2(320, 34)
@@ -103,7 +105,7 @@ func _ready() -> void:
 	# --- banner ---
 	banner = _label("", 44)
 	banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	banner.position = Vector2(-300, 150)
+	banner.position = Vector2(-300, 230)
 	banner.custom_minimum_size = Vector2(600, 0)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.add_theme_constant_override("outline_size", 8)
@@ -115,22 +117,29 @@ func _ready() -> void:
 	help_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	help_label.position = Vector2(16, -28)
 	help_label.modulate = Color(1, 1, 1, 0.55)
+	help_label.visible = not DisplayServer.is_touchscreen_available()   # keyboard hints mean nothing on a phone
 	add_child(help_label)
 	# --- clear panel ---
 	clear_panel = PanelContainer.new()
+	# centred and grows both ways from the middle, so the text + button always fit on a short phone screen
 	clear_panel.set_anchors_preset(Control.PRESET_CENTER)
-	clear_panel.position = Vector2(-230, -150)
-	clear_panel.custom_minimum_size = Vector2(460, 300)
+	clear_panel.offset_left = 0.0
+	clear_panel.offset_right = 0.0
+	clear_panel.offset_top = 0.0
+	clear_panel.offset_bottom = 0.0
+	clear_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	clear_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	clear_panel.custom_minimum_size = Vector2(460, 0)
 	clear_panel.visible = false
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.03, 0.04, 0.1, 0.92)
 	sb.border_color = Color(0.1, 0.9, 1.0)
 	sb.set_border_width_all(3)
-	sb.set_content_margin_all(24)
+	sb.set_content_margin_all(14)
 	clear_panel.add_theme_stylebox_override("panel", sb)
 	clear_box = VBoxContainer.new()
 	clear_panel.add_child(clear_box)
-	clear_text = _label("", 28)
+	clear_text = _label("", 22)
 	clear_box.add_child(clear_text)
 	add_child(clear_panel)
 	StyleMeter.rank_changed.connect(_on_rank_changed)
@@ -236,7 +245,7 @@ func add_clear_button(text: String, cb: Callable) -> void:
 		clear_button.queue_free()
 	clear_button = Button.new()
 	clear_button.text = text
-	clear_button.custom_minimum_size = Vector2(340, 46)
+	clear_button.custom_minimum_size = Vector2(340, 44)
 	clear_button.add_theme_font_size_override("font_size", 22)
 	clear_button.pressed.connect(cb)
 	clear_box.add_child(clear_button)
@@ -271,6 +280,7 @@ func _update_time(delta: float) -> void:
 		sec_label.add_theme_color_override("font_color", Color(0.9, 0.97, 1.0))
 	sec_label.text = txt + ("   OVERCLOCK" if TimeDebt.overclock else "")
 	debt_tint.color.a = 0.07 + 0.05 * sin(_t * 9.0) if debt >= 5.0 else 0.0
+	debt_tint.visible = debt >= 5.0   # a full-screen rect at alpha 0 still costs a draw call and fill rate
 	buffs.queue_redraw()
 
 func _update_story(delta: float) -> void:
@@ -429,6 +439,7 @@ func _update_lock_bar() -> void:
 		lock_bar.visible = false
 		return
 	lock_bar.visible = true
+	lock_bar.size = Vector2(96, 8)   # stays thin whatever the theme asks for
 	lock_bar.value = hc.current / hc.max_health
 	lock_bar.position = cam.unproject_position(head) - Vector2(lock_bar.size.x * 0.5, 0)
 

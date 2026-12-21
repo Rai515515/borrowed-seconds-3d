@@ -301,7 +301,7 @@ func _on_end_entered(body: Node3D) -> void:
 		"grade": grade, "debt": TimeDebt.debt, "chips": pay["total"], "interest": pay["interest"]}
 	var secs := int(elapsed)
 	hud.hide_banner_now()
-	hud.show_clear("MISSION CLEAR        RANK %s\n\nClear time      %d:%02d\nHighest style   %s\nDamage taken    %d\nDebt left       %.1f s\n\nChips            %d  (interest -%d)\nSaved total      %d\n\nR  replay" % [
+	hud.show_clear("MISSION CLEAR        RANK %s\n\nClear time      %d:%02d\nHighest style   %s\nDamage taken    %d\nDebt left       %.1f s\nChips            %d  (interest -%d)\nSaved total      %d" % [
 		grade, secs / 60, secs % 60, stats["rank"], int(damage_taken), TimeDebt.debt, pay["total"], pay["interest"], Save.model.chips])
 	hud.add_clear_button("Return to the Night Market", _return_to_hub)
 	mission_cleared.emit(stats)
