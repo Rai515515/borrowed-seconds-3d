@@ -267,8 +267,9 @@ func _on_interacted(id: StringName) -> void:
 			story.on_ito_talk()
 
 # ---------- Pawn & Seconds shop (H8) ----------
-## Invisible wall at the counter front: the glb has no floor/collision under the stall, so walking
-## north past shop_counter dropped the player out of the world (found while filming H18).
+## Invisible wall at the counter front + floor slab under the stall: the glb has no floor/collision
+## under the stall (floor ends at z ~ -13.99), so walking north past shop_counter dropped the player
+## out of the world (found while filming H18; 21 floor gaps re-found by sim_floor in step FLOOR CHECK).
 func _make_shop_blocker() -> void:
 	var m := level.get_node_or_null("shop_counter") as Node3D
 	if m == null:
@@ -277,12 +278,23 @@ func _make_shop_blocker() -> void:
 	body.name = "ShopBlocker"
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(7.0, 2.4, 0.3)
+	box.size = Vector3(8.4, 2.4, 0.3)   # spans the full opening between the stall walls
 	shape.shape = box
 	body.add_child(shape)
 	add_child(body)
 	body.global_position = Vector3(m.global_position.x, 1.2, m.global_position.z + 1.05)
 	body.set_meta("hub_fixed", true)
+	# floor slab in front of the stall: top at y = 0, z -18.0..-13.9, x -5..5 (overlaps the level floor)
+	var slab := StaticBody3D.new()
+	slab.name = "ShopFloor"
+	var sshape := CollisionShape3D.new()
+	var sbox := BoxShape3D.new()
+	sbox.size = Vector3(10.0, 0.4, 4.2)
+	sshape.shape = sbox
+	slab.add_child(sshape)
+	add_child(slab)
+	slab.global_position = Vector3(m.global_position.x, -0.2, m.global_position.z - 0.3)
+	slab.set_meta("hub_fixed", true)
 
 ## Clerk: citizen_b at shop_clerk, darker `_body` tint, idle, faces the player when the shop opens.
 func _spawn_clerk() -> void:
