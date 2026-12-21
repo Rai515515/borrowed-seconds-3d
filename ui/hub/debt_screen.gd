@@ -12,6 +12,8 @@ var debt_value: Label
 var chips_label: Label
 var rank_label: Label
 var _flicker_t: float = 0.0
+var _last_sig: String = ""
+var _last_mod: Color = Color(-1, -1, -1)
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(256, 384)
@@ -55,12 +57,21 @@ func _refresh() -> void:
 	chips_label.text = "CHIPS  %d" % Save.model.chips
 	var r := _best_rank()
 	rank_label.text = "BEST RANK  %s" % (r if r != "" else "-")
+	# Render the viewport only when something changed (or flickers): idle tower = 0 extra draw calls.
+	var sig := sec_value.text + "|" + debt_value.text + "|" + chips_label.text + "|" + rank_label.text
+	if sig == _last_sig and _last_mod.is_equal_approx(modulate):
+		return
+	_last_sig = sig
+	_last_mod = modulate
+	var vp := get_parent() as SubViewport
+	if vp != null and vp.render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _process(delta: float) -> void:
-	_refresh()
 	if TimeDebt.debt > 0.001:
 		_flicker_t += delta
 		modulate = WHITE.lerp(Color(1.0, 0.25, 0.75), 0.55 + 0.45 * absf(sin(_flicker_t * 14.0)))
 	else:
 		_flicker_t = 0.0
 		modulate = WHITE
+	_refresh()

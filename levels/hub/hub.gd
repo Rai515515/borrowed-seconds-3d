@@ -507,7 +507,7 @@ func _setup_debt_display() -> void:
 	debt_view.name = "DebtViewport"
 	debt_view.size = Vector2i(256, 384)
 	debt_view.disable_3d = true
-	debt_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	debt_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(debt_view)
 	debt_screen = DebtScreen.new()
 	debt_screen.name = "DebtScreen"

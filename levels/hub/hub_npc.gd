@@ -16,6 +16,8 @@ var stop_radius: float = 1.4    # stop while the player is this close
 var _walk_dir: int = 1
 var _t: float = 0.0
 
+static var _mesh_cache: Dictionary = {}
+
 static func spawn(kind: String) -> HubNpc:
 	var n := HubNpc.new()
 	var path := "res://assets/models/npc_%s/bs3d_npc_%s.glb" % [kind, kind]
@@ -23,8 +25,30 @@ static func spawn(kind: String) -> HubNpc:
 	n.add_child(n.model)
 	var meshes := n.model.find_children("*", "MeshInstance3D", true, false)
 	n.shape = (meshes[0] as MeshInstance3D) if not meshes.is_empty() else null
+	if n.shape != null and n.shape.mesh != null:
+		n.shape.mesh = _without_telegraph(n.shape.mesh)
 	n.name = "Npc_" + kind
 	return n
+
+## Hub NPCs never attack, so drop the glb's enemy telegraph-glow surface (one draw call per NPC).
+static func _without_telegraph(mesh: Mesh) -> Mesh:
+	if _mesh_cache.has(mesh):
+		return _mesh_cache[mesh]
+	var keep: Array[int] = []
+	for i in mesh.get_surface_count():
+		var m := mesh.surface_get_material(i)
+		if m != null and String(m.resource_name).to_lower().contains("telegraph"):
+			continue
+		keep.append(i)
+	if keep.size() == mesh.get_surface_count():
+		_mesh_cache[mesh] = mesh
+		return mesh
+	var out := ArrayMesh.new()
+	for i in keep:
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(i))
+		out.surface_set_material(out.get_surface_count() - 1, mesh.surface_get_material(i))
+	_mesh_cache[mesh] = out
+	return out
 
 ## Multiply the `_body` surface colour (e.g. darker clerk, crowd variety).
 func tint_body(mult: Color) -> void:
