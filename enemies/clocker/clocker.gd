@@ -10,6 +10,14 @@ signal died(who: Clocker)
 @export var data: EnemyData = preload("res://data/enemies/clocker.tres")
 ## seconds into the Sword_Attack clip where the blow visibly lands (the wind-up is played so it lines up)
 @export var hit_frame_s: float = 0.42
+## Model swap for the data-driven variants (Rusher, Winder): same skeleton + UAL clips, new glb (A2/A3).
+@export var model_override: PackedScene
+
+func _enter_tree() -> void:
+	if model_override != null:
+		var v := get_node_or_null("Pivot/Visual") as PlayerVisual
+		if v != null:
+			v.model = model_override
 
 @onready var pivot: Node3D = $Pivot
 @onready var visual: PlayerVisual = $Pivot/Visual
