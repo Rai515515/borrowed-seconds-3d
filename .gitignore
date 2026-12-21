@@ -4,3 +4,4 @@ build/
 *.aab
 *.keystore
 .env
+tools/tmpcheck/

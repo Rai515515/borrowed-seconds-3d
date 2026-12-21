@@ -2,6 +2,8 @@
 
 [ext_resource type="PackedScene" path="res://enemies/clocker/clocker.tscn" id="1"]
 [ext_resource type="Resource" path="res://data/enemies/winder.tres" id="2"]
+[ext_resource type="PackedScene" path="res://assets/models/winder/bs3d_enemy_winder.glb" id="3"]
 
 [node name="Winder" instance=ExtResource("1")]
 data = ExtResource("2")
+model_override = ExtResource("3")
