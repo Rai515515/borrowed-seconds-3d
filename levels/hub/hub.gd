@@ -3,7 +3,7 @@ extends Node3D
 ## Mission 1, F2 / training door into the training arena. H6: interact prompt. H8: shop + clerk.
 ## H9: mission board, objective, floor arrow, board slot labels. H10: Overtime gate + counter.
 ## H11: Debt clock tower screen (SubViewport 256x384 -> hub_display albedo + emission).
-## H12: Mara story lines (HubStory + hub_story.tres) via the typewriter subtitle; no model yet (A4).
+## H12: Mara story lines (HubStory + hub_story.tres) via the typewriter subtitle. A4: Mara v2 hologram at npc_mara.
 ## H13: Ito at the noodle stall (idle, talk lines, one free Patch Kit after the first clear).
 ## H14: crowd (citizen_a/b at npc_crowd_01..06, idle variety + tints; two walkers; not hittable).
 ## No enemies, no Seconds drain, no lock-on / Overclock / Tick here (player.hub_mode).
@@ -52,6 +52,7 @@ var debt_screen: DebtScreen
 var display_mat: StandardMaterial3D
 var story: HubStory
 var ito: HubNpc
+var mara: HubMara
 var crowd: Array[HubNpc] = []
 var _beating: bool = false      # Overtime rise camera beat playing
 var _ui_open: bool = false
@@ -79,6 +80,7 @@ func _ready() -> void:
 	_register_interacts()
 	_make_shop_blocker()
 	_spawn_clerk()
+	_spawn_mara()
 	_spawn_ito()
 	_spawn_crowd()
 	_make_board_labels()
@@ -349,6 +351,20 @@ func _spawn_crowd() -> void:
 		else:
 			n.rotation.y = m.rotation.y + PI   # marker forward is -Z; our models face +Z
 		crowd.append(n)
+
+# ---------- Mara hologram (A4) ----------
+## Mara v2 at npc_mara: hologram shader, Idle 0.6x, slow bob, faces the player within 6 m;
+## steady / flicker / silent state comes from TimeDebt.debt (HubMara).
+func _spawn_mara() -> void:
+	var m := level.get_node_or_null("npc_mara") as Node3D
+	if m == null:
+		return
+	mara = HubMara.new()
+	mara.name = "MaraHolo"
+	add_child(mara)
+	mara.global_position = m.global_position
+	mara.facing_target = Vector3(0, m.global_position.y, 0)
+	mara.setup()
 
 # ---------- Ito at the noodle stall (H13) ----------
 func _spawn_ito() -> void:
