@@ -77,6 +77,7 @@ func _ready() -> void:
 	rig.global_position = player.global_position + Vector3(0, rig.pivot_height, 0)
 	_make_prompt()
 	_register_interacts()
+	_make_shop_blocker()
 	_spawn_clerk()
 	_spawn_ito()
 	_spawn_crowd()
@@ -266,6 +267,23 @@ func _on_interacted(id: StringName) -> void:
 			story.on_ito_talk()
 
 # ---------- Pawn & Seconds shop (H8) ----------
+## Invisible wall at the counter front: the glb has no floor/collision under the stall, so walking
+## north past shop_counter dropped the player out of the world (found while filming H18).
+func _make_shop_blocker() -> void:
+	var m := level.get_node_or_null("shop_counter") as Node3D
+	if m == null:
+		return
+	var body := StaticBody3D.new()
+	body.name = "ShopBlocker"
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(7.0, 2.4, 0.3)
+	shape.shape = box
+	body.add_child(shape)
+	add_child(body)
+	body.global_position = Vector3(m.global_position.x, 1.2, m.global_position.z + 1.05)
+	body.set_meta("hub_fixed", true)
+
 ## Clerk: citizen_b at shop_clerk, darker `_body` tint, idle, faces the player when the shop opens.
 func _spawn_clerk() -> void:
 	var m := level.get_node_or_null("shop_clerk") as Node3D

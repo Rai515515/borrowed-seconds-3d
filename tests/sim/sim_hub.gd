@@ -152,5 +152,15 @@ func run() -> void:
 	shop.close()
 	await frames(5)
 	check(not get_tree().paused, "shop closes and the world resumes")
+	# walking north into the shop front must stop at the counter, not fall through the floor
+	player.input.simulated = true
+	go(hub, Vector3(0, 0.05, -12.6), Vector3(0, 0, -1))
+	player.input.sim_move = Vector2(0, -1)
+	for i in 90:
+		await get_tree().process_frame
+	player.input.sim_move = Vector2.ZERO
+	await frames(6)
+	check(player.global_position.y > -0.5 and player.global_position.z > -14.6, "shop blocker stops the player at the counter (%s)" % player.global_position)
+	check(hub.prompt.visible and hub.prompt.text == "E  Pawn & Seconds", "shop prompt still shows at the blocker")
 	TimeDebt.reset_run(10.0, 10.0)
 	Save.reset()
