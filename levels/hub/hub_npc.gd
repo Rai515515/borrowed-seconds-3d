@@ -1,8 +1,12 @@
 class_name HubNpc
 extends Node3D
-## Night Market NPC figure (Draft 3). The pack glbs have no animation clips, so "idle" is a small
-## code bob (breathing). The model faces +Z; face_point() turns it to look at a world point.
+## Night Market NPC figure (Draft 3). The pack glbs have no animation clips of their own, so each NPC gets an
+## AnimationPlayer with the shared UAL library (same skeleton): Idle, or Walk for walkers (no more T-pose).
+## The model faces +Z; face_point() turns it to look at a world point.
+const LIBRARY_PATH := "res://assets/models/ual_library.res"
 var model: Node3D
+var anim: AnimationPlayer
+var _clip: StringName = &""
 var shape: MeshInstance3D
 var bob_amp: float = 0.012
 var bob_speed: float = 1.5
@@ -28,7 +32,36 @@ static func spawn(kind: String) -> HubNpc:
 	if n.shape != null and n.shape.mesh != null:
 		n.shape.mesh = _without_telegraph(n.shape.mesh)
 	n.name = "Npc_" + kind
+	n._setup_anim()
 	return n
+
+static var _library: AnimationLibrary
+
+func _setup_anim() -> void:
+	if _library == null:
+		_library = load(LIBRARY_PATH) as AnimationLibrary
+	anim = AnimationPlayer.new()
+	anim.name = "Anim"
+	model.add_child(anim)
+	anim.add_animation_library(&"", _library)
+	bob_amp = 0.0   # the clip breathes; the old code bob would double it
+	play_clip(&"Idle")
+
+## Play a library clip (looping). Idle gets a random start + speed so a crowd does not move in step.
+func play_clip(clip: StringName, speed: float = 1.0) -> void:
+	if anim == null or not anim.has_animation(clip):
+		return
+	if clip == _clip:
+		anim.speed_scale = speed
+		return
+	_clip = clip
+	var a := _library.get_animation(clip)
+	if a != null:
+		a.loop_mode = Animation.LOOP_LINEAR
+	anim.play(clip)
+	anim.speed_scale = speed
+	if a != null:
+		anim.seek(fmod(absf(phase) * 0.37 + float(get_instance_id() % 97) / 97.0, 1.0) * a.length, true)
 
 ## Hub NPCs never attack, so drop the glb's enemy telegraph-glow surface (one draw call per NPC).
 static func _without_telegraph(mesh: Mesh) -> Mesh:
@@ -71,6 +104,7 @@ func face_point(p: Vector3) -> void:
 ## Walk a short loop between two points (1.2 m/s), pausing while the player stands close.
 func set_walk_loop(a: Vector3, b: Vector3, start_phase: float = 0.0, speed: float = 1.2) -> void:
 	walking = true
+	play_clip(&"Walk", clampf(speed / 1.2, 0.6, 1.4))
 	walk_a = a
 	walk_b = b
 	walk_phase = clampf(start_phase, 0.0, 1.0)
@@ -91,6 +125,7 @@ func _process(delta: float) -> void:
 		if pl != null:
 			var d := pl.global_position - global_position
 			stop = Vector2(d.x, d.z).length() < stop_radius
+		play_clip(&"Idle" if stop else &"Walk", 1.0 if stop else clampf(walk_speed / 1.2, 0.6, 1.4))
 		if not stop:
 			var seg := walk_a.distance_to(walk_b)
 			if seg > 0.01:
@@ -103,5 +138,5 @@ func _process(delta: float) -> void:
 					_walk_dir = 1
 			global_position = walk_a.lerp(walk_b, walk_phase)
 			_face_dir((walk_b - walk_a) * float(_walk_dir))
-	if model != null:
+	if model != null and anim == null:
 		model.position.y = sin(_t + phase) * bob_amp

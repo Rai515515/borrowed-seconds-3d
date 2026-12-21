@@ -4,10 +4,11 @@ extends Node3D
 ## as material_override on its single mesh (surfaces mara_body, mara_neon), UAL `Idle` clip at 0.6x,
 ## slow 0.08 m bob, turns to face the player within 6 m. State from TimeDebt.debt (half the credit
 ## line is the "noticed" line):
-##   steady  = no Debt                          (blend shapes 0/0; cyan, flicker 0.12, glitch 0.015)
-##   flicker = Debt below half the credit line  (flicker 0<->1 at 8 Hz in 0.3-0.8 s bursts; 0.45/0.03)
-##   silent  = Debt at/over half the credit line (silent 1, head bowed; grey-cyan, 0.05, glitch 0)
+##   steady  = Debt below half the credit line (debt 0-4): solid cyan, calm
+##   flicker = Debt from half up to the max (5-9): magenta, blinks out in bursts, glitching
+##   silent  = Debt at the max (10): dark grey, head bowed, frozen, no bob
 const MODEL_PATH := "res://assets/models/npc_mara/bs3d_npc_mara.glb"
+const MaraRules := preload("res://levels/hub/mara_rules.gd")
 const SHADER_PATH := "res://shaders/hologram.gdshader"
 const LIBRARY_PATH := "res://assets/models/ual_library.res"
 const CLIP := &"Idle"
@@ -26,7 +27,8 @@ const STATE_FLICKER := &"flicker"
 const STATE_SILENT := &"silent"
 ## hologram.gdshader values per state (pack 4a IMPORT.md table)
 const HOLO_STEADY := Color(0.10, 0.85, 1.0)
-const HOLO_SILENT := Color(0.25, 0.35, 0.40)
+const HOLO_FLICKER := Color(1.0, 0.25, 0.85)
+const HOLO_SILENT := Color(0.18, 0.22, 0.26)
 
 var model: Node3D
 var shape: MeshInstance3D
@@ -70,13 +72,9 @@ func setup() -> void:
 		anim.speed_scale = CLIP_SPEED
 	apply_state(STATE_STEADY, true)
 
-## steady / flicker / silent from the current Debt.
+## steady / flicker / silent from the current Debt (rule lives in mara_rules.gd so tests can run it).
 static func state_for_debt(debt: float, credit_line: float) -> StringName:
-	if debt <= 0.01:
-		return STATE_STEADY
-	if debt >= credit_line * 0.5:
-		return STATE_SILENT
-	return STATE_FLICKER
+	return MaraRules.state_for_debt(debt, credit_line)
 
 func apply_state(s: StringName, force: bool = false) -> void:
 	if s == state and not force:
@@ -84,15 +82,17 @@ func apply_state(s: StringName, force: bool = false) -> void:
 	state = s
 	match s:
 		STATE_STEADY:
+			_resume_anim()
 			mat.set_shader_parameter("holo_color", HOLO_STEADY)
 			mat.set_shader_parameter("flicker", 0.12)
 			mat.set_shader_parameter("glitch", 0.015)
 			_set_blend(_bs_flicker, 0.0)
 			_set_blend(_bs_silent, 0.0)
 		STATE_FLICKER:
-			mat.set_shader_parameter("holo_color", HOLO_STEADY)
-			mat.set_shader_parameter("flicker", 0.45)
-			mat.set_shader_parameter("glitch", 0.03)
+			mat.set_shader_parameter("holo_color", HOLO_FLICKER)
+			mat.set_shader_parameter("flicker", 0.7)
+			mat.set_shader_parameter("glitch", 0.06)
+			_resume_anim()
 			_set_blend(_bs_silent, 0.0)
 			_set_blend(_bs_flicker, 0.0)
 			_burst_left = 0.0
@@ -100,10 +100,18 @@ func apply_state(s: StringName, force: bool = false) -> void:
 			_flicker_on = false
 		STATE_SILENT:
 			mat.set_shader_parameter("holo_color", HOLO_SILENT)
-			mat.set_shader_parameter("flicker", 0.05)
+			mat.set_shader_parameter("flicker", 0.0)
 			mat.set_shader_parameter("glitch", 0.0)
+			if anim != null:
+				anim.speed_scale = 0.0   # frozen: she has gone quiet
 			_set_blend(_bs_flicker, 0.0)
 			_set_blend(_bs_silent, 1.0)
+
+func _resume_anim() -> void:
+	if shape != null:
+		shape.visible = true
+	if anim != null:
+		anim.speed_scale = CLIP_SPEED
 
 func _set_blend(i: int, v: float) -> void:
 	if shape != null and i >= 0:
@@ -115,7 +123,7 @@ func refresh_state() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	if model != null:
-		model.position.y = sin(_t * BOB_SPEED) * BOB_AMP
+		model.position.y = 0.0 if state == STATE_SILENT else sin(_t * BOB_SPEED) * BOB_AMP
 	refresh_state()
 	if state == STATE_FLICKER:
 		if _burst_left > 0.0:
@@ -125,9 +133,13 @@ func _process(delta: float) -> void:
 				_flicker_toggle = 1.0 / FLICKER_HZ
 				_flicker_on = not _flicker_on
 				_set_blend(_bs_flicker, 1.0 if _flicker_on else 0.0)
+				if shape != null:
+					shape.visible = not _flicker_on
 			if _burst_left <= 0.0:
 				_flicker_on = false
 				_set_blend(_bs_flicker, 0.0)
+				if shape != null:
+					shape.visible = true
 				_gap_left = _rng.randf_range(GAP_MIN, GAP_MAX)
 		else:
 			_gap_left -= delta
