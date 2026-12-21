@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dx6ddg4q2wvtj"
-path="res://.godot/imported/bs3d_npc_mara_mara_atlas.png-dba8c0a11a390df1bf06d8ff70dc405f.ctex"
+uid="uid://rcorgd5jvviu"
+path="res://.godot/imported/bs3d_enemy_rusher_rusher_glow.png-c96e41d7a24caf03d577b3798d5c7ea9.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "6a22d609ffde0420c62741db7f28e363"
+"md5": "5f84de78b76c59cff0458d719cc5a667"
 }
 
 [deps]
 
-source_file="res://assets/models/npc_mara/bs3d_npc_mara_mara_atlas.png"
-dest_files=["res://.godot/imported/bs3d_npc_mara_mara_atlas.png-dba8c0a11a390df1bf06d8ff70dc405f.ctex"]
+source_file="res://assets/models/rusher/bs3d_enemy_rusher_rusher_glow.png"
+dest_files=["res://.godot/imported/bs3d_enemy_rusher_rusher_glow.png-c96e41d7a24caf03d577b3798d5c7ea9.ctex"]
 
 [params]
 

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dn232dn6y7ela"
-path="res://.godot/imported/bs3d_npc_mara_mara_clock.png-6e325b8dec7f933faad846f5ab833889.ctex"
+uid="uid://b1n5jlvi06t7"
+path="res://.godot/imported/bs3d_env_vignette_hospital_vig_grey_atlas.png-9cc6f9d496d80aaca7d907b451a62192.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "bf7cf537c0db334e3ed6ee568d7395a5"
+"md5": "d3df17c33404b3f3f9549e537c2fbf75"
 }
 
 [deps]
 
-source_file="res://assets/models/npc_mara/bs3d_npc_mara_mara_clock.png"
-dest_files=["res://.godot/imported/bs3d_npc_mara_mara_clock.png-6e325b8dec7f933faad846f5ab833889.ctex"]
+source_file="res://assets/models/vignettes/bs3d_env_vignette_hospital_vig_grey_atlas.png"
+dest_files=["res://.godot/imported/bs3d_env_vignette_hospital_vig_grey_atlas.png-9cc6f9d496d80aaca7d907b451a62192.ctex"]
 
 [params]
 
