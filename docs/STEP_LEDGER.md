@@ -91,3 +91,10 @@ The ledger and git history are the only truth. Any agent can resume from here.
 - [ ] **A7** — Pawnbroker + Clock Tower arena (import only + measurement)
 - [ ] **F1** — Full check
 - [ ] **F2** — Report, then STOP
+- [x] **R1** — Repair pass from the hand-play audit (21 Dec; full detail in `docs/AUDIT_DRAFT3.md`)
+  - Done: Mara states + unit test; hub NPCs animated; rank screen fits (sim_rank_fit); HUD widths/banner/prompts/enemy bar; idle tint hidden; hero rim/fill/neon boost; smaller pickups; FPS counter (Android debug build, or `-- --fps`); tools: `tools/review/capture_{hub,bot}.tscn`, `tools/perf/{draw_breakdown,enemy_nodes,player_nodes,hud_items}.tscn`.
+  - Evidence: `tools/run_tests.sh` -> `ALL TESTS PASSED` (14 sims incl. new `sim_rank_fit`, new unit `test_mara_state`, camera meter `OCC FINAL occluded=0.1% arm_pulled_in=4.1%`). Bot Mission 1: 5/5 clear (mid 7: 383.6 s 4 deaths rank B; mid 31: 282.3 s 1 death rank A; mid 53: 254.8 s 1 death rank B; good 11: 305.1 s 2 deaths rank B; casual 5: 724.4 s 13 deaths rank C).
+  - Speed (laptop, Mobile): hub 60 FPS capped, 1 % low 60; uncapped 120 FPS (1 % low 96); fights n=8 uncapped 117-118 FPS. Browser renderer draws: hub peak 77 (<= 80); fights 96/102/108 (> 80, art needed).
+  - Not done: touch controls (A-01), Collector v2, level/character material merges (`docs/ART_REQUESTS.md`), A-06 web (FREEBUFF F-1). A-12 tried twice, logged.
+  - APK: `build/borrowed-seconds-3d-debug.apk` (87 MB, debug-signed).
+

@@ -77,6 +77,7 @@ var _tethered: bool = false
 var hub_mode: bool = false     # Night Market hub: no lock-on, Overclock, Tick or heal
 
 func _ready() -> void:
+	visual.boost_readability()
 	for id in MOVE_IDS:
 		moves[id] = load("res://data/moves/%s.tres" % id)
 	for s in $States.get_children():

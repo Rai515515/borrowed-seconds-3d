@@ -78,6 +78,7 @@ func _ready() -> void:
 	perf_label.position.x = 16
 	perf_label.visible = false
 	add_child(perf_label)
+	(load("res://ui/fps_counter.gd") as GDScript).attach(self)
 	# --- style (right): rank letter, bar, points, stacked so they never touch ---
 	var st := VBoxContainer.new()
 	st.set_anchors_preset(Control.PRESET_TOP_RIGHT)

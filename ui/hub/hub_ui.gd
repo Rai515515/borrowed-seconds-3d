@@ -11,6 +11,7 @@ const CHARS_PER_S := 40.0
 
 func _ready() -> void:
 	layer = 10
+	(load("res://ui/fps_counter.gd") as GDScript).attach(self)
 	objective = Label.new()
 	objective.add_theme_font_size_override("font_size", 20)
 	objective.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))

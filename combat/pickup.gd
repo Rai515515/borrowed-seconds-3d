@@ -27,12 +27,12 @@ func _ready() -> void:
 	var m: PrimitiveMesh
 	if kind == "health" or kind == "rush":
 		var pr := PrismMesh.new()
-		pr.size = Vector3(0.3, 0.4, 0.12)
+		pr.size = Vector3(0.22, 0.3, 0.09)
 		m = pr
 	else:
 		var s := SphereMesh.new()
-		s.radius = 0.16
-		s.height = 0.32
+		s.radius = 0.12
+		s.height = 0.24
 		s.radial_segments = 8
 		s.rings = 4
 		m = s

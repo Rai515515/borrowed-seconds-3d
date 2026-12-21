@@ -68,9 +68,9 @@ script = ExtResource("6")
 
 [node name="FillLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0.8)
-light_color = Color(0.6, 0.8, 1, 1)
-light_energy = 0.9
-omni_range = 6.0
+light_color = Color(0.55, 0.85, 1, 1)
+light_energy = 1.7
+omni_range = 7.0
 omni_attenuation = 1.2
 
 [node name="States" type="Node" parent="."]

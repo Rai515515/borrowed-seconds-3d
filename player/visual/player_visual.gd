@@ -101,6 +101,22 @@ func _setup_rim() -> void:
 				mat.rim = 0.35
 				mat.rim_tint = 0.5
 
+## Readability for the hero: a dark coat on a dark street needs a stronger rim and a brighter neon trim.
+func boost_readability(rim_amount: float = 0.85, neon_mult: float = 1.6) -> void:
+	for m in _meshes:
+		if m.mesh == null:
+			continue
+		for i in m.mesh.get_surface_count():
+			var mat := m.mesh.surface_get_material(i) as StandardMaterial3D
+			if mat == null or mat.resource_name == "telegraph_glow":
+				continue
+			mat.rim_enabled = true
+			mat.rim = rim_amount
+			mat.rim_tint = 0.9
+			if mat.emission_enabled and mat.resource_name.contains("neon") and not mat.has_meta("boosted"):
+				mat.emission_energy_multiplier *= neon_mult
+				mat.set_meta("boosted", true)
+
 ## Colour variant: per-instance copies of the materials, multiplied by `c` (texture kept).
 func apply_tint(c: Color) -> void:
 	for m in _meshes:

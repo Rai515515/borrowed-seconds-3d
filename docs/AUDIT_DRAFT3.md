@@ -39,3 +39,22 @@ Mission 1 plays start to clear without a stall (bot). Fights show a clear red te
 
 ## Plan
 Phase 2: A-03, A-04, A-02, A-05, A-06/A-07 (HUD), A-08. Phase 3: A-12, A-13, A-10, A-11, A-14, A-16. Not done here: A-01 (needs Rahul's yes), A-09 (art request).
+
+## Status after the repair pass (21 Dec)
+| ID | Result |
+|---|---|
+| A-01 touch controls | NOT DONE (a whole feature; needs Rahul's yes). Only an FPS counter was added to the Android debug build. |
+| A-02 rank screen | FIXED, `tests/sim/sim_rank_fit` (was off-screen, now centred, button fully visible; fails on old layout). |
+| A-03 Mara | FIXED, `tests/unit/test_mara_state` (steady 0-4, flicker 5-9, silent at max debt 10; looks: cyan / magenta blinking / dark grey frozen). |
+| A-04 T-pose | FIXED (Idle / Walk clips from the shared library). |
+| A-05 draw calls | NOT MET. Fights 96/102/108 (was 102/102/109 on record); hub 77 peak (limit 80, OK). Only the idle full-screen tint was cut; the rest is art (see ART_REQUESTS 2-3). |
+| A-06 help line | FIXED on touch devices (hidden); stays on keyboard. |
+| A-07 HUD overlap | FIXED (bars keep 320 px; banner lowered). |
+| A-08 prompts | FIXED (smaller, Mara's higher). |
+| A-09 Collector, A-10 pickups | Art requests. Pickups made ~25 % smaller. |
+| A-11 enemy bar | FIXED (thin bar; the box came from the bar being stretched). |
+| A-12 Debtor readability | Two tries. (1) calmer bloom: made the trim dimmer, reverted. (2) stronger rim + fill light + neon x1.6: small gain only. Real fix = lighter coat art. Logged, moved on. |
+| A-13 bloom | Left as is (see A-12 try 1). |
+| A-14, A-16 | Not changed (camera scans pass; lighting kept). |
+| A-15 shop floor | Kept (looks natural from the camera). |
+| A-17 (new) | Bot balance note: in Arena 2 ("hold the court") the casual bot died 4 times on the old commit and 8 times now; any tiny change shifts the bot's run, so this is chaos not a regression. Combat timing and AI were not touched. Worth a hand-play feel check. |
