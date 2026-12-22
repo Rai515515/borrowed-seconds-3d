@@ -14,10 +14,10 @@ distinct silhouette, a distinct way to move, and a distinct answer from the play
 | Enemy | Model (pack) | HP | Moves like | Attacks (telegraph s / dmg) | Player's answer |
 |---|---|---|---|---|---|
 | Clocker (brawler) | `clocker/bs3d_enemy_clocker.glb` | 100 | circles at 4–6 m, jogs in | Swipe 0.6 / 10; Lunge 0.9 / 16 | dodge late, punish recovery, launch |
-| Clocker **Rusher** (variant) | same mesh, amber tint override, scale 0.92 | 70 | never circles; zig-zags straight in at 5.5 m/s | 3-hit flurry 0.5 / 6 ×3 (each hit has its own 0.25 s flash) | dodge through, it is open 1.0 s after |
-| Clocker **Winder** (variant) | same mesh, cyan tint, scale 1.05 | 130 | keeps 6–8 m away | Spin-wind 1.2 → 360° spin, 2.2 m radius / 14, 1.5 s open after | jump or back off, then juggle |
-| **Riot Bailiff** | `bailiff/bs3d_enemy_bailiff.glb` | 220, guard 60 | slow advance 1.8 m/s behind the shield | Shield bash 0.7 / 14 (pushes 5 m); **Slam** 1.0 → ground ring 3.5 m / 18, ring shown on the floor while charging | front hits are blocked (spark + "BLOCK" pop) and fill nothing. **Heavy, Launcher, Helm Breaker or a 3-shot Tick burst break the guard** → 2.5 s stagger, then he is launchable. Hits from behind skip the guard |
-| **Pinger** (drone) | `pinger/bs3d_enemy_pinger.glb` (body + `rotor`, spin rotor 20 rad/s) | 45 | hovers 2.6 m up, strafes, keeps 8–12 m away, bobs ±0.15 m | Orb: lens charges 0.8 s, then a slow orb (7 m/s, homing 30°/s for 1 s) / 8; every 3rd volley is a 3-orb fan | Tick shoots it down (2 Ticks = knockdown to the ground, where it can be juggled for 2 s); orbs can be **slashed back** with a sword hit timed in the last 0.15 s (+style "RETURNED") |
+| Clocker **Rusher** (variant) | same mesh, amber tint override, scale 0.92 | 80 | never circles; zig-zags straight in at 5.5 m/s | 3-hit flurry 0.5 / 6 ×3 (each hit has its own 0.25 s flash) | dodge through, it is open 1.0 s after |
+| Clocker **Winder** (variant) | same mesh, cyan tint, scale 1.05 | 140 | keeps 6–8 m away | Spin-wind 1.2 → 360° spin, 2.2 m radius / 14, 1.5 s open after | jump or back off, then juggle |
+| **Riot Bailiff** | `bailiff/bs3d_enemy_bailiff.glb` | 260, shield 75 | slow advance 1.8 m/s behind the shield | Shield bash 0.7 / 14 (pushes 5 m); **Slam** 1.0 → ground ring 3.5 m / 18, ring shown on the floor while charging | front hits are blocked (spark + "BLOCK" pop) and fill nothing. **Heavy, Launcher, Helm Breaker or a 3-shot Tick burst break the guard** → 2.5 s stagger, then he is launchable. Hits from behind skip the guard |
+| **Pinger** (drone) | `pinger/bs3d_enemy_pinger.glb` (body + `rotor`, spin rotor 20 rad/s) | 50 | hovers 2.6 m up, strafes, keeps 8–12 m away, bobs ±0.15 m | Orb: lens charges 0.8 s, then a slow orb (7 m/s, homing 30°/s for 1 s) / 8; every 3rd volley is a 3-orb fan | Tick shoots it down (2 Ticks = knockdown to the ground, where it can be juggled for 2 s); orbs can be **slashed back** with a sword hit timed in the last 0.15 s (+style "RETURNED") |
 | **The Collector** (boss) | `collector/bs3d_boss_collector.glb`, scale 1.3 | see §2 | | | |
 
 Behaviour notes (`EnemyDirector` stays the referee):
@@ -45,7 +45,7 @@ Alive cap stays 8 (6 on the web twin). Spawns use the existing markers; flying s
 
 ## 2. The Collector — Mission 1 boss (three phases)
 Story: the Pawnbroker's debt collector. He collects *time*: his hits steal Seconds, and his mask is a clock that counts
-down your debt. Arena 3 only. Boss bar top-centre: name "THE COLLECTOR", HP 900, a stagger bar under it.
+down your debt. Arena 3 only. Boss bar top-centre: name "THE COLLECTOR", HP 1000, a stagger bar under it.
 
 **Rules for the whole fight**
 - Immune to launch until staggered. Stagger meter fills from hits (heavy ×2, Tick ×0.5, perfect dodge +8 %); full → 3 s stun, launchable, takes ×1.25 damage. Meter needed: 100 / 120 / 140 by phase.
@@ -77,9 +77,9 @@ line for Tally, circle behind the player for Blink Cut, wedges for Midnight). Th
 ### Attributes (stat upgrades, 3 levels each, bought in the shop)
 | Attribute | Lv1 / Lv2 / Lv3 | Price (Chips) |
 |---|---|---|
-| Vitality — max HP | 100 → 120 / 140 / 165 | 200 / 400 / 700 |
+| Vitality — max HP | 100 → 125 / 150 / 200 | 200 / 400 / 700 |
 | Reserve — max Seconds | 10 → 12 / 14 / 16 | 250 / 450 / 750 |
-| Edge — sword damage | +8 % / +16 % / +25 % | 250 / 500 / 800 |
+| Edge — sword damage | +10 % / +20 % / +30 % | 250 / 500 / 800 |
 | Tick Mag — Tick shots before reload pause, Tick damage | 6 → 8 / 10 / 12, +10 % each | 150 / 300 / 500 |
 | Credit Line — Debt cap before the Collector notices | 10 → 12 / 14 / 16 | 200 / 400 / 600 |
 

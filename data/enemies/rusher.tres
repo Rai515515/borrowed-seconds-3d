@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 id = &"rusher"
-max_hp = 70.0
+max_hp = 80.0
 jog_speed = 5.5
 circle_min = 2.6
 circle_max = 3.2

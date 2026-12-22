@@ -149,7 +149,7 @@ func tick_and_slowmo(cs: PackedScene) -> void:
 	check(with_tick > control + 0.5, "Tick keeps it floating longer (%.2f s vs %.2f s without)" % [with_tick, control])
 	check(player.shots_fired - shots0 >= 5, "Tick fired %d shots" % (player.shots_fired - shots0))
 	var dmg := hp1 - b.health.current
-	check(dmg >= 5.0 and fmod(dmg, 5.0) < 0.01 or b.state_name == &"dead", "each Tick hit did 5 damage (total %.0f)" % dmg)
+	check(dmg >= 6.0 and fmod(dmg, 6.0) < 0.01 or b.state_name == &"dead", "each Tick hit did 6 damage (total %.0f)" % dmg)
 	check(b.hits_taken > 1, "hits registered on the Clocker (%d)" % b.hits_taken)
 	b.queue_free()
 	player.set_lock(null)

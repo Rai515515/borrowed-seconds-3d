@@ -94,7 +94,7 @@ func _ready() -> void:
 	for id in ShopData.MOVES:
 		Save.model.buy(id)
 	player.apply_loadout()
-	check(player.health.max_health == 165.0 and player.tick_mag == 12 and player.damage_mult == 1.25, "attributes reach the player")
+	check(player.health.max_health == 200.0 and player.tick_mag == 12 and player.damage_mult == 1.3, "attributes reach the player")
 
 	clear()
 	player.input.tap(&"jump")

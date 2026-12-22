@@ -11,8 +11,8 @@ func _init() -> void:
 	check(s.chips == 0 and not s.owns("overtime") and s.value("vitality") == 100.0, "a fresh save has nothing")
 	check(not s.buy("rewind_step"), "cannot buy without Chips")
 	s.chips = 2000
-	check(s.buy("vitality") and s.value("vitality") == 120.0 and s.chips == 1800, "attribute level 1")
-	check(s.buy("vitality") and s.buy("vitality") and s.value("vitality") == 165.0, "level 3")
+	check(s.buy("vitality") and s.value("vitality") == 125.0 and s.chips == 1800, "attribute level 1")
+	check(s.buy("vitality") and s.buy("vitality") and s.value("vitality") == 200.0, "level 3")
 	check(s.price("vitality") == -1 and not s.buy("vitality"), "nothing past level 3")
 	check(s.buy("rewind_step") and s.owns("rewind_step") and not s.buy("rewind_step"), "a move is bought once")
 	check(s.buy("patch") and s.carried("patch") and not s.buy("patch"), "carry one of each consumable")

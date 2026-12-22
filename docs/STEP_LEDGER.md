@@ -113,7 +113,7 @@ Baseline (branch draft3 `5b5201c`, before BATCH 2):
 ### Rahul's extra asks (this session)
 - [x] **U1** — Run through the game, list abnormalities. Evidence: `docs/AUDIT_DRAFT3.md` "Run-through 22 Dec 2026" (hub 29 shots + Mission 1 bot clear 251 s rank A; no blocking bug; known art issues + rank-overlay nit; BACKLOG updated).
 - [x] **U2** — Stylish font. Evidence: sample sheet `build/review/font_examples.png` (Orbitron / Rajdhani / Chakra Petch / Oxanium / Audiowide); picked Chakra Petch; `assets/fonts/ChakraPetch-{Regular,Bold}.ttf` + `ChakraPetch-OFL.txt` + LICENSES.md row; `project.godot` `gui/theme/custom_font`; screenshot `build/review/font_check/` (viewed: HUD, buttons, board all in Chakra Petch); `tools/run_tests.sh` -> `ALL TESTS PASSED` (15 sims).
-- [ ] **U3** — Realistic values for health, attack, armor/shield, attributes.
+- [x] **U3** — Realistic values. Evidence: human-scale table (100 HP = adult): player sword 12-40 (heavy 40), Tick 6; enemy HP Clocker 100 / Rusher 80 / Winder 140 / Pinger 50 / Bailiff 260 / Collector 1000; Bailiff shield 75 (25 per Tick round, still 3 rounds); Vitality 100/125/150/200, Edge +10/20/30 %; enemy attack damage, timings, AI unchanged; `docs/DECISIONS.md` + spec table updated; tests updated to the new numbers. `tools/run_tests.sh` -> `ALL TESTS PASSED` (15 sims). Bot 5/5 clear (mid7 296.2s 2 deaths A; mid31 234.9s 1 death B; mid53 294.1s 2 deaths A; good11 224.3s 0 deaths S; casual5 453.7s 7 deaths B).
 
 ### Part 1 — Touch settings
 - [ ] **P1.1** — Move every touch number (sizes, positions, opacity, stick radius, dead zone, CAM_SENS) into one data file. Behaviour identical. `sim_touch` passes unchanged.

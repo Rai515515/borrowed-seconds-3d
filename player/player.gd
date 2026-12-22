@@ -16,7 +16,7 @@ const MOVE_IDS: Array[StringName] = [&"ground_1", &"ground_2", &"ground_3", &"gr
 	&"launcher", &"stinger", &"air_1", &"air_2", &"air_3", &"helm_breaker",
 	&"second_hand", &"round_trip", &"overtime"]
 ## Tick pistol
-const TICK_DAMAGE := 5.0
+const TICK_DAMAGE := 6.0
 const TICK_INTERVAL := 0.12
 const TICK_RANGE := 30.0
 const TICK_STYLE := 3

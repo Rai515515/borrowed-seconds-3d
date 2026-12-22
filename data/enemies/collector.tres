@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"collector"
-max_hp = 900.0
+max_hp = 1000.0
 jog_speed = 3.6
 turn_rate = 8.0
 body_scale = 1.3

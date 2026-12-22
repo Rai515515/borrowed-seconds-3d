@@ -56,3 +56,6 @@ The full story bible is in `docs/STORY.md`. Story text still lives in `data/stor
 
 ## 2026-12-18 — Coding agents rotate (Freebuff first, then others); work is resumable via docs/STEP_LEDGER.md, one commit per step
 Every step is small, tested, committed and pushed to `draft3`. The ledger and git history are the only truth.
+
+## 2026-12-22 — Realistic human-scale stat values (Rahul's ask, U3)
+Scale: 100 HP = healthy adult. Player sword: light 12-14, heavy 40, launcher 16, stinger 20, air 12-18, helm breaker 34, rush 30, second hand 28, round trip 22; Tick pistol 6 per round. Enemy HP: Clocker 100, Rusher 80, Winder 140, Pinger 50, Bailiff 260, Collector 1000. Bailiff shield (guard) 75; each Tick round strips 25 (still 3 rounds to break). Shop attributes: Vitality max HP 100/125/150/200; Edge sword damage +10/20/30 %; Reserve, Tick Mag and Credit Line unchanged (already human-scale). Enemy attack damage, timings and AI unchanged. Time-to-kill is about the same as before (verified with the bot, see the ledger).

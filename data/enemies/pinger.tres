@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 id = &"pinger"
-max_hp = 45.0
+max_hp = 50.0
 walk_speed = 3.0
 circle_min = 8.0
 circle_max = 12.0

@@ -2,9 +2,9 @@ class_name ShopData
 extends RefCounted
 ## "Pawn & Seconds" catalogue and the mission rank formula (docs/ENEMIES_BOSS_PROGRESSION.md §3).
 const ATTRIBUTES := {
-	"vitality": {"name": "Vitality", "effect": "Max HP 120 / 140 / 165", "prices": [200, 400, 700], "values": [100, 120, 140, 165]},
+	"vitality": {"name": "Vitality", "effect": "Max HP 125 / 150 / 200", "prices": [200, 400, 700], "values": [100, 125, 150, 200]},
 	"reserve": {"name": "Reserve", "effect": "Max Seconds 12 / 14 / 16", "prices": [250, 450, 750], "values": [10, 12, 14, 16]},
-	"edge": {"name": "Edge", "effect": "Sword damage +8 / 16 / 25 %", "prices": [250, 500, 800], "values": [1.0, 1.08, 1.16, 1.25]},
+	"edge": {"name": "Edge", "effect": "Sword damage +10 / 20 / 30 %", "prices": [250, 500, 800], "values": [1.0, 1.10, 1.20, 1.30]},
 	"tickmag": {"name": "Tick Mag", "effect": "8 / 10 / 12 shots, +10 % damage each", "prices": [150, 300, 500], "values": [6, 8, 10, 12]},
 	"credit": {"name": "Credit Line", "effect": "Debt cap 12 / 14 / 16", "prices": [200, 400, 600], "values": [10, 12, 14, 16]},
 }
