@@ -44,6 +44,25 @@ func _init() -> void:
 	var future := SaveModel.new()
 	future.from_dict({"chips": 7, "new_thing": 99, "missions_cleared": 2})
 	check(future.missions_cleared == 2 and int(future.to_dict().get("new_thing", 0)) == 99, "unknown keys from a newer save are kept")
+	# BATCH 2 P1.3: touch settings round trip + old save without them
+	const TS := preload("res://data/touch/touch_settings.gd")
+	TS.reset()
+	TS.set_value("button_scale", 1.2)
+	TS.set_value("opacity", 0.6)
+	TS.set_value("stick_mm", 13.0)
+	TS.set_value("cam_sens", 0.006)
+	var tsave := SaveModel.new()
+	tsave.touch = TS.to_dict()
+	var treload := SaveModel.new()
+	treload.from_dict(JSON.parse_string(JSON.stringify(tsave.to_dict())))
+	TS.reset()
+	TS.from_dict(treload.touch)
+	check(absf(TS.button_scale - 1.2) < 0.001 and absf(TS.opacity - 0.6) < 0.001 and absf(TS.stick_mm - 13.0) < 0.01
+		and absf(TS.cam_sens - 0.006) < 0.0001, "touch settings survive save and reload")
+	TS.from_dict(old.touch)   # old save has no "touch" key
+	check(absf(TS.button_scale - TS.DEFAULTS["button_scale"]) < 0.0001 and absf(TS.cam_sens - TS.DEFAULTS["cam_sens"]) < 0.00001,
+		"old save without touch settings loads with the defaults")
+	TS.reset()
 	if fails == 0:
 		print("unit save ok")
 	quit(1 if fails > 0 else 0)

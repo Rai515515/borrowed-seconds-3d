@@ -11,6 +11,7 @@ var best_rank: Dictionary = {}    # mission id ("1") -> best rank letter (D..SSS
 var best_time: Dictionary = {}    # mission id ("1") -> best clear time in seconds
 var overtime_unlocked: bool = false
 var talked_flags: Dictionary = {} # talked_* flags: flag name -> true
+var touch: Dictionary = {}        # BATCH 2 P1.3: touch control settings (TouchSettings.to_dict())
 var _extra: Dictionary = {}       # keys from a newer save that this build does not know
 
 func level(attr: String) -> int:
@@ -88,6 +89,7 @@ func to_dict() -> Dictionary:
 	d["best_time"] = best_time
 	d["overtime_unlocked"] = overtime_unlocked
 	d["talked"] = talked_flags
+	d["touch"] = touch
 	return d
 
 func from_dict(d: Dictionary) -> void:
@@ -100,8 +102,9 @@ func from_dict(d: Dictionary) -> void:
 	best_time = d.get("best_time", {}) if d.get("best_time") is Dictionary else {}
 	overtime_unlocked = bool(d.get("overtime_unlocked", false))
 	talked_flags = d.get("talked", {}) if d.get("talked") is Dictionary else {}
+	touch = d.get("touch", {}) if d.get("touch") is Dictionary else {}
 	_extra = {}
 	for k in d:
 		if not ["chips", "levels", "moves", "items", "missions_cleared", "best_rank", "best_time",
-				"overtime_unlocked", "talked"].has(k):
+				"overtime_unlocked", "talked", "touch"].has(k):
 			_extra[k] = d[k]

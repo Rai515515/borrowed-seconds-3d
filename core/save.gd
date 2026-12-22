@@ -1,5 +1,6 @@
 extends Node
 ## Save/load (user://save.json). Headless runs (tests, bots) never touch the real save.
+const TS := preload("res://data/touch/touch_settings.gd")
 signal saved
 signal loaded
 const PATH := "user://save.json"
@@ -12,9 +13,11 @@ func _ready() -> void:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 		if d is Dictionary:
 			model.from_dict(d)
+	TS.from_dict(model.touch)   # old saves without "touch" keep the defaults
 	loaded.emit()
 
 func write() -> void:
+	model.touch = TS.to_dict()
 	if persist:
 		var f := FileAccess.open(PATH, FileAccess.WRITE)
 		if f != null:
@@ -23,6 +26,7 @@ func write() -> void:
 
 func reset() -> void:
 	model = SaveModel.new()
+	TS.reset()
 
 func buy(id: String) -> bool:
 	if not model.buy(id):

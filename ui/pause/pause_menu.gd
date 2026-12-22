@@ -174,6 +174,8 @@ func _return_to_hub() -> void:
 	get_tree().change_scene_to_file("res://levels/hub/hub.tscn")
 
 func close() -> void:
+	Save.model.touch = TS.to_dict()
+	Save.write()
 	get_tree().call_group("hud", "pop_modal", self)
 	get_tree().paused = false
 	queue_free()
