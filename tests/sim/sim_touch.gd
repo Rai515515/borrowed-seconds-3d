@@ -213,6 +213,43 @@ func _ready() -> void:
 		check(btns.size() >= 2 and all_tall, "pause menu buttons are thumb-sized")
 		var vpr := get_viewport().get_visible_rect()
 		check(vpr.encloses((btns[btns.size() - 1] as Button).get_global_rect()), "pause menu: last button is on screen")
+		# P1.2: Touch controls page sliders apply at once, Reset restores defaults
+		var tbtn: Button = null
+		for b in btns:
+			if (b as Button).text == "Touch controls":
+				tbtn = b
+		check(tbtn != null, "pause menu has a Touch controls page button")
+		if tbtn != null:
+			await click(tbtn)
+			await frames(2)
+			var r0: float = float(tc.rects["attack"]["r"])
+			(pm.sliders["button_scale"] as HSlider).value = 1.2
+			(pm.sliders["opacity"] as HSlider).value = 0.5
+			(pm.sliders["stick_mm"] as HSlider).value = 13.0
+			(pm.sliders["cam_sens"] as HSlider).value = 0.006
+			await frames(2)
+			check(absf(TouchSettings.button_scale - 1.2) < 0.02 and float(tc.rects["attack"]["r"]) > r0 + 1.0,
+				"button size slider changes the touch layout at once")
+			check(absf(TouchSettings.opacity - 0.5) < 0.02 and absf(TouchSettings.stick_mm - 13.0) < 0.01
+				and absf(TouchSettings.cam_sens - 0.006) < 0.0002, "opacity / stick / camera sliders apply at once")
+			var reset_btn: Button = null
+			var back_btn: Button = null
+			for b in pm.find_children("*", "Button", true, false):
+				if (b as Button).text == "Reset to default":
+					reset_btn = b
+				elif (b as Button).text == "Back":
+					back_btn = b
+			check(reset_btn != null and back_btn != null, "touch page has Reset and Back buttons")
+			if reset_btn != null:
+				await click(reset_btn)
+				await frames(2)
+				check(absf(TouchSettings.button_scale - 1.0) < 0.001 and absf(TouchSettings.opacity - 1.0) < 0.001
+					and absf(TouchSettings.stick_mm - 11.0) < 0.01 and absf(TouchSettings.cam_sens - 0.0045) < 0.00005
+					and absf(float(tc.rects["attack"]["r"]) - r0) < 0.5, "Reset to default restores the touch controls")
+			if back_btn != null:
+				await click(back_btn)
+				await frames(2)
+				check(pm.main_box.visible and not pm.touch_page.visible, "Back returns to the pause page")
 		await click(btns[0])
 		check(not get_tree().paused, "tapping Resume closes the pause menu")
 	await _menus_by_tap()
