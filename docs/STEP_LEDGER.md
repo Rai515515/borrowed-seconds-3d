@@ -112,7 +112,7 @@ Baseline (branch draft3 `5b5201c`, before BATCH 2):
 
 ### Rahul's extra asks (this session)
 - [x] **U1** — Run through the game, list abnormalities. Evidence: `docs/AUDIT_DRAFT3.md` "Run-through 22 Dec 2026" (hub 29 shots + Mission 1 bot clear 251 s rank A; no blocking bug; known art issues + rank-overlay nit; BACKLOG updated).
-- [ ] **U2** — Stylish font: sample sheet (`build/review/font_examples.png`), pick one, apply to the whole game, license file.
+- [x] **U2** — Stylish font. Evidence: sample sheet `build/review/font_examples.png` (Orbitron / Rajdhani / Chakra Petch / Oxanium / Audiowide); picked Chakra Petch; `assets/fonts/ChakraPetch-{Regular,Bold}.ttf` + `ChakraPetch-OFL.txt` + LICENSES.md row; `project.godot` `gui/theme/custom_font`; screenshot `build/review/font_check/` (viewed: HUD, buttons, board all in Chakra Petch); `tools/run_tests.sh` -> `ALL TESTS PASSED` (15 sims).
 - [ ] **U3** — Realistic values for health, attack, armor/shield, attributes.
 
 ### Part 1 — Touch settings
