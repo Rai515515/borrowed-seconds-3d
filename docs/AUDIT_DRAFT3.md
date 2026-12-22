@@ -58,3 +58,11 @@ Phase 2: A-03, A-04, A-02, A-05, A-06/A-07 (HUD), A-08. Phase 3: A-12, A-13, A-1
 | A-14, A-16 | Not changed (camera scans pass; lighting kept). |
 | A-15 shop floor | Kept (looks natural from the camera). |
 | A-17 (new) | Bot balance note: in Arena 2 ("hold the court") the casual bot died 4 times on the old commit and 8 times now; any tiny change shifts the bot's run, so this is chaos not a regression. Combat timing and AI were not touched. Worth a hand-play feel check. |
+
+## Run-through 22 Dec 2026 (BATCH 2, U1)
+Ran `tools/review/capture_hub.tscn` (29 hub shots) and the real-game camera bot through Mission 1 (`capture_bot.tscn`, seed 11, clear in 251 s, rank A) at 1600x720; looked at arrival, shop, board, Ito, noodle stall, tower view, mission start, Arena 1/2/3 fights, boss and rank screen.
+- No crash, soft-lock, stuck input or missing scene. The whole route hub > board > Mission 1 > boss > rank screen ran.
+- Known art issues still show: the old cyan Collector silhouette (A-09) and the big flat orange pickup cube (A-10).
+- New visual nit: on the rank screen the in-game objective line and HP/Seconds bars stay visible behind the clear panel (top-left). Logged in BACKLOG.
+- Pause menu still lists keyboard hints on touch devices (P1.5 fixes this).
+- Hub interact prompt "E Ito" sits over Ito's torso; readable, no change.

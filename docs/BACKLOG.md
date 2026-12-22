@@ -11,3 +11,6 @@
 - H1 gate conflict (Rahul accepted the pool on 18 Dec; gate left open for H17/H18): twin `tools/fps_arena3.tscn` FPS_N=6 max draws stays 102/102/109 after the effects pool (was 101/103/110). Peak frames have no active sparks (sparks=0, marks<=2, orbs<=3). Base scene with 0 enemies: 89/82/47 draws (HUD = 17 of them; with HUD hidden 72/65/30; the 6 enemies add ~27 surfaces in Arena 3). The <=80 gate needs base-scene cuts (merge gates/zone surfaces, enemy 3-material meshes, HUD consolidation H2), not the effects pool. Need Rahul to pick: accept the pool with tests passing, or raise/change the gate.
 - `combat/tick_fx.gd` still creates materials/meshes per shot (not in H1's list).
 - `combat/floor_mark.gd` keeps one material per mark: GeometryInstance3D.transparency is ignored on Mobile/Compatibility, so alpha cannot be shared per instance.
+
+## BATCH 2 (22 Dec)
+- Rank screen: hide the in-game objective line + HP/Seconds bars behind the clear panel (U1 run-through nit; panel itself fits and is readable).

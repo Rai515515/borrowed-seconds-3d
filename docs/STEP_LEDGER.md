@@ -111,7 +111,7 @@ Baseline (branch draft3 `5b5201c`, before BATCH 2):
 - Bot Mission 1 (5 runs): 5/5 clear — mid 7: 519.6 s, 7 deaths, rank B; mid 31: 252.4 s, 0 deaths, A; mid 53: 236.3 s, 1 death, B; good 11: 250.5 s, 1 death, A; casual 5: 432.1 s, 5 deaths, B.
 
 ### Rahul's extra asks (this session)
-- [ ] **U1** — Run through the game, list abnormalities (report in `docs/AUDIT_DRAFT3.md` or `docs/PROGRESS.md`).
+- [x] **U1** — Run through the game, list abnormalities. Evidence: `docs/AUDIT_DRAFT3.md` "Run-through 22 Dec 2026" (hub 29 shots + Mission 1 bot clear 251 s rank A; no blocking bug; known art issues + rank-overlay nit; BACKLOG updated).
 - [ ] **U2** — Stylish font: sample sheet (`build/review/font_examples.png`), pick one, apply to the whole game, license file.
 - [ ] **U3** — Realistic values for health, attack, armor/shield, attributes.
 
