@@ -84,7 +84,7 @@ func _ready() -> void:
 	await frames(3)
 	check(tc.shown, "layer is shown on a touch device")
 	# --- each button fires its action, release clears it
-	for id in ["attack", "dodge", "jump"]:
+	for id in ["attack", "dodge", "jump", "gun", "lock_on"]:
 		touch(1, btn(id), true)
 		await frames(1)
 		check(Input.is_action_pressed(id), "%s button presses the %s action" % [id, id])
@@ -165,7 +165,9 @@ func _ready() -> void:
 		var tag := "%dx%d" % [size.x, size.y]
 		var vp := get_viewport().get_visible_rect()
 		var boxes: Dictionary = {}
-		for id in ["attack", "dodge", "jump", "pause"]:
+		for id in tc.rects:
+			if id == "interact":
+				continue
 			var r: Dictionary = tc.rects[id]
 			var c: Vector2 = r["c"]
 			var rad: float = r["r"]
@@ -290,7 +292,9 @@ func _check_layout_extremes(hud: Hud) -> void:
 			var vp := get_viewport().get_visible_rect()
 			var boxes: Dictionary = {}
 			var bad_boxes: Array = []
-			for id in ["attack", "dodge", "jump", "pause"]:
+			for id in tc.rects:
+				if id == "interact":
+					continue
 				var r: Dictionary = tc.rects[id]
 				var c: Vector2 = r["c"]
 				var rad: float = r["r"]

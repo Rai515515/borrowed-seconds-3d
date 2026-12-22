@@ -1,6 +1,6 @@
 extends CanvasLayer
-## T1 touch layer: floating joystick (left half), camera drag (right half), Attack / Dodge / Jump / Pause buttons.
-## It only SENDS the existing input actions (move_*, attack, dodge, jump, pause); combat code is untouched.
+## Touch layer: floating joystick (left half), camera drag (right half), Attack / Dodge / Jump / Pause / Gun / Lock buttons.
+## It only SENDS the existing input actions (move_*, attack, dodge, jump, pause, gun, lock_on); combat code is untouched.
 ##  - every finger is tracked by its own index (true multi-touch);
 ##  - a lifted finger, a cancelled touch, a menu opening, the app losing focus or the layer hiding releases everything;
 ##  - it shows on touch devices and hides as soon as a key or gamepad is used (and returns on the next touch).
@@ -11,6 +11,8 @@ const BTN_ATTACK := &"attack"
 const BTN_DODGE := &"dodge"
 const BTN_JUMP := &"jump"
 const BTN_PAUSE := &"pause"
+const BTN_GUN := &"gun"
+const BTN_LOCK := &"lock_on"
 
 static var force: bool = false           # tests / `--touch` on a desktop
 static var dpi_override: float = 0.0     # tests: pretend to be a phone
@@ -69,9 +71,14 @@ static func layout(w: float, h: float, um: float, margin: float, with_pause: boo
 	var mb := maxf(margin * 0.6, TS.BOTTOM_MIN_PX)   # bottom edge needs less room than the sides in landscape
 	var d := {}
 	var attack := Vector2(w - margin - ra, h - mb - ra)
+	var jy := attack.y - ra - gap - rb
+	var dx := attack.x - ra - gap - rb
+	var dy := attack.y - TS.ATTACK_R * bs * um
 	d["attack"] = {"c": attack, "r": ra}
-	d["jump"] = {"c": Vector2(attack.x, attack.y - ra - gap - rb), "r": rb}
-	d["dodge"] = {"c": Vector2(attack.x - ra - gap - rb, attack.y - TS.ATTACK_R * bs * um), "r": rb}
+	d["jump"] = {"c": Vector2(attack.x, jy), "r": rb}
+	d["dodge"] = {"c": Vector2(dx, dy), "r": rb}
+	d["lock_on"] = {"c": Vector2(dx - (2.0 * rb + gap), dy), "r": rb}           # left of Dodge
+	d["gun"] = {"c": Vector2(dx - 2.0 * (2.0 * rb + gap), dy), "r": rb}        # left of Lock
 	if with_pause:
 		# top-right corner, left of the HUD style-rank block (which is 200 px wide, pinned to the right edge)
 		d["pause"] = {"c": Vector2(w - TS.PAUSE_HUD_W - gap - rp, maxf(margin * 0.6, TS.BOTTOM_MIN_PX) + rp), "r": rp}
@@ -182,7 +189,7 @@ func _set_move(v: Vector2) -> void:
 
 # ---------- touch handling ----------
 func _button_at(p: Vector2) -> StringName:
-	for id in [&"attack", &"dodge", &"jump", &"pause"]:
+	for id in [&"attack", &"dodge", &"jump", &"pause", &"gun", &"lock_on"]:
 		if rects.has(id):
 			var r: Dictionary = rects[id]
 			if p.distance_to(r["c"]) <= float(r["r"]) * TS.HIT_SLOP:
@@ -284,7 +291,7 @@ func _draw_controls() -> void:
 	if not shown:
 		return
 	var font := ThemeDB.fallback_font
-	for id in [&"attack", &"dodge", &"jump", &"pause"]:
+	for id in [&"attack", &"dodge", &"jump", &"pause", &"gun", &"lock_on"]:
 		if not rects.has(id):
 			continue
 		var r: Dictionary = rects[id]
@@ -297,7 +304,7 @@ func _draw_controls() -> void:
 		canvas.draw_circle(c, rad, Color(fill.r, fill.g, fill.b, fill_a))
 		var arc := TS.COLOR_ARC
 		canvas.draw_arc(c, rad - 2.0, 0.0, TAU, 48, Color(arc.r, arc.g, arc.b, float(TS.ALPHA["btn_arc"]) * op), 3.0)
-		var label := {"attack": "ATTACK", "dodge": "DODGE", "jump": "JUMP", "pause": "II"}[id] as String
+		var label := {"attack": "ATTACK", "dodge": "DODGE", "jump": "JUMP", "pause": "II", "gun": "GUN", "lock_on": "LOCK"}[id] as String
 		var fs := int(rad * (0.36 if id == &"attack" else 0.30)) if id != &"pause" else int(rad * 0.7)
 		var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
 		var lc := TS.COLOR_LABEL
