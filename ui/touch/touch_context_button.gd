@@ -5,6 +5,7 @@ extends CanvasLayer
 signal pressed
 var button: Button
 const TouchControlsRef := preload("res://ui/touch/touch_controls.gd")
+const TouchSettingsRef := preload("res://data/touch/touch_settings.gd")
 var force_show: bool = false      # tests set this: headless has no touchscreen
 
 func _ready() -> void:
@@ -38,7 +39,7 @@ func show_prompt(target_name: String) -> void:
 func _place() -> void:
 	var vp := get_viewport().get_visible_rect().size
 	var um := TouchControlsRef.px_per_mm(vp, get_window().size)
-	var d := TouchControlsRef.layout(vp.x, vp.y, um, 24.0, false)
+	var d := TouchControlsRef.layout(vp.x, vp.y, um, TouchSettingsRef.MARGIN_PX, false)
 	var r: Rect2 = d["interact"]["rect"]
 	var tc := get_tree().get_first_node_in_group("touch_controls")
 	if tc != null and tc.get("rects").has("interact"):

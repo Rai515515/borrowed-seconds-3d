@@ -116,7 +116,7 @@ Baseline (branch draft3 `5b5201c`, before BATCH 2):
 - [x] **U3** — Realistic values. Evidence: human-scale table (100 HP = adult): player sword 12-40 (heavy 40), Tick 6; enemy HP Clocker 100 / Rusher 80 / Winder 140 / Pinger 50 / Bailiff 260 / Collector 1000; Bailiff shield 75 (25 per Tick round, still 3 rounds); Vitality 100/125/150/200, Edge +10/20/30 %; enemy attack damage, timings, AI unchanged; `docs/DECISIONS.md` + spec table updated; tests updated to the new numbers. `tools/run_tests.sh` -> `ALL TESTS PASSED` (15 sims). Bot 5/5 clear (mid7 296.2s 2 deaths A; mid31 234.9s 1 death B; mid53 294.1s 2 deaths A; good11 224.3s 0 deaths S; casual5 453.7s 7 deaths B).
 
 ### Part 1 — Touch settings
-- [ ] **P1.1** — Move every touch number (sizes, positions, opacity, stick radius, dead zone, CAM_SENS) into one data file. Behaviour identical. `sim_touch` passes unchanged.
+- [x] **P1.1** — Touch numbers in one data file. Evidence: new `data/touch/touch_settings.gd` (layout mm/px, colors, alphas, DEFAULTS + LIMITS for button scale, opacity, stick mm, dead zone, cam sens); `ui/touch/touch_controls.gd` + `touch_context_button.gd` read it; defaults give the T1 behaviour; `sim_touch` passes unchanged (`SIM PASS`); `tools/run_tests.sh` -> `ALL TESTS PASSED` (15 sims).
 - [ ] **P1.2** — Add a "Touch controls" page to the pause menu: sliders (button size, opacity, stick radius, camera sensitivity) + Reset to default. Apply at once.
 - [ ] **P1.3** — Save these with the existing save system. Test: change, save, reload, same values. Old save without them still loads.
 - [ ] **P1.4** — At every slider extreme, at 16:9 and 20:9: buttons >= 12 mm, no overlaps with HUD/other buttons, inside safe area. Limit ranges until it passes.

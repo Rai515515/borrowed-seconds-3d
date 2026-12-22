@@ -5,10 +5,8 @@ extends CanvasLayer
 ##  - a lifted finger, a cancelled touch, a menu opening, the app losing focus or the layer hiding releases everything;
 ##  - it shows on touch devices and hides as soon as a key or gamepad is used (and returns on the next touch).
 ## Sizes are in millimetres (converted with the screen dpi), never below 12 mm across.
-const MIN_MM := 12.0
-const STICK_MM := 11.0           # joystick radius
-const DEAD := 0.18
-const CAM_SENS := 0.0045         # radians per logical pixel dragged
+## Every layout / feel number lives in data/touch/touch_settings.gd (TouchSettings).
+const TS := preload("res://data/touch/touch_settings.gd")
 const BTN_ATTACK := &"attack"
 const BTN_DODGE := &"dodge"
 const BTN_JUMP := &"jump"
@@ -44,7 +42,9 @@ static func attach(parent: Node, for_player: Node) -> Node:
 	return t
 
 ## Menus: on a touch device every Button is at least 56 px tall so a thumb can hit it.
-static func fit(root: Node, min_h: float = 56.0) -> void:
+static func fit(root: Node, min_h: float = -1.0) -> void:
+	if min_h < 0.0:
+		min_h = TS.MENU_MIN_H
 	if not wanted():
 		return
 	for b in root.find_children("*", "Button", true, false):
@@ -55,29 +55,30 @@ static func fit(root: Node, min_h: float = 56.0) -> void:
 static func px_per_mm(vp: Vector2, win: Vector2i) -> float:
 	var dpi := dpi_override if dpi_override > 0.0 else float(DisplayServer.screen_get_dpi())
 	if dpi <= 0.0:
-		dpi = 320.0
+		dpi = TS.FALLBACK_DPI
 	var scale := float(win.y) / maxf(vp.y, 1.0)
-	return clampf(dpi / 25.4 / maxf(scale, 0.01), 5.0, 14.0)
+	return clampf(dpi / 25.4 / maxf(scale, 0.01), TS.DPI_MIN, TS.DPI_MAX)
 
 ## Right-hand button layout for a W x H logical screen and `um` px per mm. `margin` = safe-area margin.
 static func layout(w: float, h: float, um: float, margin: float, with_pause: bool = true) -> Dictionary:
-	var ra := 9.0 * um       # attack radius (18 mm across)
-	var rb := 7.0 * um       # dodge / jump radius (14 mm)
-	var rp := 6.5 * um       # pause (13 mm)
-	var gap := 1.4 * um
-	var mb := maxf(margin * 0.6, 12.0)   # bottom edge needs less room than the sides in landscape
+	var bs: float = TS.button_scale
+	var ra := TS.ATTACK_R * bs * um       # attack radius (18 mm across at scale 1)
+	var rb := TS.SMALL_R * bs * um        # dodge / jump radius (14 mm)
+	var rp := TS.PAUSE_R * bs * um        # pause (13 mm)
+	var gap := TS.GAP * um
+	var mb := maxf(margin * 0.6, TS.BOTTOM_MIN_PX)   # bottom edge needs less room than the sides in landscape
 	var d := {}
 	var attack := Vector2(w - margin - ra, h - mb - ra)
 	d["attack"] = {"c": attack, "r": ra}
 	d["jump"] = {"c": Vector2(attack.x, attack.y - ra - gap - rb), "r": rb}
-	d["dodge"] = {"c": Vector2(attack.x - ra - gap - rb, attack.y - 9.0 * um), "r": rb}
+	d["dodge"] = {"c": Vector2(attack.x - ra - gap - rb, attack.y - TS.ATTACK_R * bs * um), "r": rb}
 	if with_pause:
 		# top-right corner, left of the HUD style-rank block (which is 200 px wide, pinned to the right edge)
-		d["pause"] = {"c": Vector2(w - 200.0 - gap - rp, maxf(margin * 0.6, 12.0) + rp), "r": rp}
+		d["pause"] = {"c": Vector2(w - TS.PAUSE_HUD_W - gap - rp, maxf(margin * 0.6, TS.BOTTOM_MIN_PX) + rp), "r": rp}
 	# the hub's context (Interact) button: a wide pill just above Jump
 	var jc: Vector2 = d["jump"]["c"]
-	var iw := 19.0 * um
-	var ih := 8.0 * um
+	var iw := TS.INTERACT_W * bs * um
+	var ih := TS.INTERACT_H * bs * um
 	d["interact"] = {"rect": Rect2(Vector2(jc.x + rb - iw, jc.y - rb - gap - ih), Vector2(iw, ih))}
 	return d
 
@@ -85,7 +86,7 @@ func _safe_margin(vp: Vector2) -> float:
 	var win := get_window().size
 	var sa := DisplayServer.get_display_safe_area()
 	var scr := DisplayServer.screen_get_size()
-	var m := 24.0
+	var m := TS.MARGIN_PX
 	if sa.size.x > 0 and scr.x > 0:
 		var k := vp.x / float(win.x)
 		m = maxf(m, (float(scr.x) - float(sa.end.x)) * k)
@@ -184,7 +185,7 @@ func _button_at(p: Vector2) -> StringName:
 	for id in [&"attack", &"dodge", &"jump", &"pause"]:
 		if rects.has(id):
 			var r: Dictionary = rects[id]
-			if p.distance_to(r["c"]) <= float(r["r"]) * 1.12:
+			if p.distance_to(r["c"]) <= float(r["r"]) * TS.HIT_SLOP:
 				return id
 	return &""
 
@@ -239,23 +240,24 @@ func _finger_drag(i: int, p: Vector2, rel: Vector2) -> void:
 		return
 	match String(_fingers[i]["role"]):
 		"stick":
-			var maxr := STICK_MM * u
+			var maxr := TS.stick_mm * u
 			var off := p - _stick_origin
 			if off.length() > maxr:
 				_stick_origin += off.normalized() * (off.length() - maxr)   # base follows the thumb
 				off = p - _stick_origin
 			_stick_pos = p
 			var v := off / maxr
-			if v.length() < DEAD:
+			var dead: float = TS.dead_zone
+			if v.length() < dead:
 				v = Vector2.ZERO
 			else:
-				v = v.normalized() * clampf((v.length() - DEAD) / (1.0 - DEAD), 0.0, 1.0)
+				v = v.normalized() * clampf((v.length() - dead) / (1.0 - dead), 0.0, 1.0)
 			_set_move(v)
 			canvas.queue_redraw()
 		"cam":
 			var rig := get_tree().get_first_node_in_group("camera_rig")
 			if rig != null and rig.has_method("touch_orbit"):
-				rig.touch_orbit(rel * CAM_SENS)
+				rig.touch_orbit(rel * TS.cam_sens)
 
 func _finger_up(i: int) -> void:
 	if not _fingers.has(i):
@@ -289,14 +291,22 @@ func _draw_controls() -> void:
 		var c: Vector2 = r["c"]
 		var rad: float = r["r"]
 		var down := is_pressed(id)
-		canvas.draw_circle(c, rad, Color(0.1, 0.8, 1.0, 0.42) if down else Color(0.03, 0.06, 0.14, 0.38))
-		canvas.draw_arc(c, rad - 2.0, 0.0, TAU, 48, Color(0.3, 0.95, 1.0, 0.75), 3.0)
+		var op: float = TS.opacity
+		var fill := TS.COLOR_BTN_DOWN if down else TS.COLOR_BTN_UP
+		var fill_a: float = float(TS.ALPHA["btn_fill_down"] if down else TS.ALPHA["btn_fill_up"]) * op
+		canvas.draw_circle(c, rad, Color(fill.r, fill.g, fill.b, fill_a))
+		var arc := TS.COLOR_ARC
+		canvas.draw_arc(c, rad - 2.0, 0.0, TAU, 48, Color(arc.r, arc.g, arc.b, float(TS.ALPHA["btn_arc"]) * op), 3.0)
 		var label := {"attack": "ATTACK", "dodge": "DODGE", "jump": "JUMP", "pause": "II"}[id] as String
 		var fs := int(rad * (0.36 if id == &"attack" else 0.30)) if id != &"pause" else int(rad * 0.7)
 		var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
-		canvas.draw_string(font, c + Vector2(-tw * 0.5, fs * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.9))
+		var lc := TS.COLOR_LABEL
+		canvas.draw_string(font, c + Vector2(-tw * 0.5, fs * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(lc.r, lc.g, lc.b, float(TS.ALPHA["btn_label"]) * op))
 	if _stick_finger != -1:
-		canvas.draw_circle(_stick_origin, STICK_MM * u, Color(0.03, 0.06, 0.14, 0.30))
-		canvas.draw_arc(_stick_origin, STICK_MM * u, 0.0, TAU, 48, Color(0.3, 0.95, 1.0, 0.6), 3.0)
-		var off := (_stick_pos - _stick_origin).limit_length(STICK_MM * u)
-		canvas.draw_circle(_stick_origin + off, 5.0 * u, Color(0.3, 0.95, 1.0, 0.55))
+		var op2: float = TS.opacity
+		var up_c := TS.COLOR_BTN_UP
+		var arc2 := TS.COLOR_ARC
+		canvas.draw_circle(_stick_origin, TS.stick_mm * u, Color(up_c.r, up_c.g, up_c.b, float(TS.ALPHA["stick_base"]) * op2))
+		canvas.draw_arc(_stick_origin, TS.stick_mm * u, 0.0, TAU, 48, Color(arc2.r, arc2.g, arc2.b, float(TS.ALPHA["stick_arc"]) * op2), 3.0)
+		var off := (_stick_pos - _stick_origin).limit_length(TS.stick_mm * u)
+		canvas.draw_circle(_stick_origin + off, 5.0 * u, Color(arc2.r, arc2.g, arc2.b, float(TS.ALPHA["stick_knob"]) * op2))
