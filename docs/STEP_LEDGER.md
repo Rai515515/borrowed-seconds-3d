@@ -103,3 +103,49 @@ The ledger and git history are the only truth. Any agent can resume from here.
   - Evidence: new `tests/sim/sim_touch.gd` -> `SIM PASS`: each button fires and releases its action; stick gives move_right / move_forward; move + attack + camera drag together (yaw moved -0.270); cancelled touch, focus loss and tree pause release inputs; key hides, touch shows; at 1280x720 and 1600x720 every control >= 12 mm, inside the screen, no two overlap, none overlaps the HUD; pause button -> pause menu -> tap Resume; shop tab + Leave, board card + Leave, info Close by tap. `tools/run_tests.sh` -> `ALL TESTS PASSED` (15 sims). Bot Mission 1 5/5 clear (mid7 394.9s 4 deaths B; mid31 441.3s 5 deaths B; mid53 252.2s 1 death A; good11 220.7s 0 deaths A; casual5 652.4s 11 deaths B). Screenshots (local, git-ignored): `build/review/touch/{m1_idle,m1_stick_attack,m1_pause,hub_interact,hub_board}_{16x9,20x9}.png`.
   - APK: `build/borrowed-seconds-3d-debug.apk` rebuilt 16:32. Not installed on a phone: adb is at `~/Android/Sdk/platform-tools/adb` (not on PATH); `adb devices` showed no phone.
   - NOT measured: phone FPS, how the controls feel (sizes, stick radius, camera sensitivity `CAM_SENS`). Rahul's 5-minute play-test decides GO for T2.
+
+## BATCH 2 (started 22 Dec 2026)
+
+Baseline (branch draft3 `5b5201c`, before BATCH 2):
+- `tools/run_tests.sh` -> `ALL TESTS PASSED` (15 sims; camera meter `OCC FINAL occluded=0.0% arm_pulled_in=11.1%`; camscan hub 0.9 / 1.0; mission 1.9 / 2.1 / 2.5 / 1.9 / 1.3 / 0.7).
+- Bot Mission 1 (5 runs): 5/5 clear — mid 7: 519.6 s, 7 deaths, rank B; mid 31: 252.4 s, 0 deaths, A; mid 53: 236.3 s, 1 death, B; good 11: 250.5 s, 1 death, A; casual 5: 432.1 s, 5 deaths, B.
+
+### Rahul's extra asks (this session)
+- [ ] **U1** — Run through the game, list abnormalities (report in `docs/AUDIT_DRAFT3.md` or `docs/PROGRESS.md`).
+- [ ] **U2** — Stylish font: sample sheet (`build/review/font_examples.png`), pick one, apply to the whole game, license file.
+- [ ] **U3** — Realistic values for health, attack, armor/shield, attributes.
+
+### Part 1 — Touch settings
+- [ ] **P1.1** — Move every touch number (sizes, positions, opacity, stick radius, dead zone, CAM_SENS) into one data file. Behaviour identical. `sim_touch` passes unchanged.
+- [ ] **P1.2** — Add a "Touch controls" page to the pause menu: sliders (button size, opacity, stick radius, camera sensitivity) + Reset to default. Apply at once.
+- [ ] **P1.3** — Save these with the existing save system. Test: change, save, reload, same values. Old save without them still loads.
+- [ ] **P1.4** — At every slider extreme, at 16:9 and 20:9: buttons >= 12 mm, no overlaps with HUD/other buttons, inside safe area. Limit ranges until it passes.
+- [ ] **P1.5** — On touch devices, hide keyboard hints in the pause menu and show touch hints instead.
+### Part 2 — Missing buttons
+- [ ] **P2.1** — Add Gun and Lock buttons (existing actions only).
+- [ ] **P2.2** — Add Borrow (hold) and Heal (hold) buttons (existing actions only).
+- [ ] **P2.3** — Dim a button when its move is unavailable, only if the game exposes that state. Otherwise log in BACKLOG.
+- [ ] **P2.4** — Extend `sim_touch`: new buttons press/release; move + camera + Borrow together; pause/focus loss/cancelled touch release held Borrow/Heal; P1.4 layout checks pass.
+- [ ] **P2.5** — Screenshots at both shapes, hub and fight, to `build/review/touch2/`. View each; if not possible, say so in the ledger.
+### Part 3 — Phone speed log
+- [ ] **P3.1** — Debug builds only: extend FPS counter. Every 5 s print one line starting `BS3D_PERF` with place (hub or arena name), average FPS, lowest FPS, draw calls, enemy count.
+- [ ] **P3.2** — Write `tools/phone_perf.sh`: checks phone via adb, `install -r` APK, captures `BS3D_PERF` until Ctrl+C, saves to `build/perf/`, prints summary per place. No phone -> clear message. Test only the no-phone path.
+### Part 4 — Stress tests
+- [ ] **P4.1** — Hub > shop > board > Mission 1 > rank > hub, 10 times. Record memory, node count, orphan nodes per loop. Fail if they keep growing.
+- [ ] **P4.2** — Mission 1 bot 20 times. Record clear rate, time, deaths, engine errors/warnings.
+- [ ] **P4.3** — Pause, focus loss and death at awkward moments (mid-dodge, borrowing, healing, Collector entrance, rank screen). Never lock up.
+- [ ] **P4.4** — Fix bugs found, one commit each, with a test. Combat-feel changes -> BACKLOG.
+### Part 5 — Art pack 4B
+- [ ] **P5.1** — Find `~/bs3d_packs/art4b/`, follow IMPORT.md, run `tools/check_models.gd`, record output. Limits: enemy 5k tris, prop 1.5k, 3 materials per character.
+- [ ] **P5.2** — Collector v2 (scale 1.3) in a test scene next to the current one. All animations play, no T-pose. Record draw calls.
+- [ ] **P5.3** — Swap Collector v2 into Mission 1 ONLY if <= current draw calls. Hitboxes and AI unchanged. Bot 5 runs; if clear rate drops, git revert.
+- [ ] **P5.4** — `tests/scenes/pawnbroker_arena_test.tscn`: tower arena with Pawnbroker at scale 1.6, idle. Record draw calls. Not in any mission.
+### Part 6 — Mission 1 story pieces (build only, do NOT connect)
+- [ ] **P6.1** — List all story text in the game and where it lives. Move hard-coded story text into `data/story/*.tres`, wording unchanged.
+- [ ] **P6.2** — Memory scene player: one vignette 10-15 s, greyscale + one neon colour, skippable by tap or key.
+- [ ] **P6.3** — Test scene playing the Mission 1 memory (hospital bed, a hand holding his) with imported vignette models. Test: finishes, skips, leaves no input stuck.
+- [ ] **P6.4** — Draft Mission 1 lines for Mara and Ito in `docs/STORY_LINES_M1.md`. Max 2 sentences each. Mara warm and dry; never hint she is his sister. Not in the game.
+### Part 7 — Finish
+- [ ] **P7.1** — All tests + bot 5 runs, compare with baseline. Hub and fight draw calls vs limit 80; if over, list top 5 causes, do not fix.
+- [ ] **P7.2** — Commit everything, build APK from that commit. Record path, build time, commit id.
+- [ ] **P7.3** — Write `docs/REPORT_BATCH2.md`, commit, push, STOP.
