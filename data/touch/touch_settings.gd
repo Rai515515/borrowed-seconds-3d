@@ -38,7 +38,7 @@ const DEFAULTS := {
 	"cam_sens": 0.0045,       # camera drag, radians per logical pixel
 }
 const LIMITS := {
-	"button_scale": [0.95, 1.25],
+	"button_scale": [0.95, 1.08],
 	"opacity": [0.4, 1.0],
 	"stick_mm": [8.0, 14.0],
 	"dead_zone": [0.05, 0.35],

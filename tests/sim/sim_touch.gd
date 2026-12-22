@@ -191,6 +191,7 @@ func _ready() -> void:
 				if (c as Control).get_global_rect().intersection(boxes[id]).get_area() > 0.5:
 					hbad.append("%s x %s %s" % [id, c.name, (c as Control).get_global_rect()])
 		check(hbad.is_empty(), "%s: no touch control overlaps the HUD %s" % [tag, hbad])
+	await _check_layout_extremes(hud)
 	get_window().size = Vector2i(1280, 720)
 	await frames(4)
 	# --- menus by tap: pause button -> pause menu -> Resume by tap
@@ -223,12 +224,12 @@ func _ready() -> void:
 			await click(tbtn)
 			await frames(2)
 			var r0: float = float(tc.rects["attack"]["r"])
-			(pm.sliders["button_scale"] as HSlider).value = 1.2
+			(pm.sliders["button_scale"] as HSlider).value = 1.08
 			(pm.sliders["opacity"] as HSlider).value = 0.5
 			(pm.sliders["stick_mm"] as HSlider).value = 13.0
 			(pm.sliders["cam_sens"] as HSlider).value = 0.006
 			await frames(2)
-			check(absf(TouchSettings.button_scale - 1.2) < 0.02 and float(tc.rects["attack"]["r"]) > r0 + 1.0,
+			check(absf(TouchSettings.button_scale - 1.08) < 0.02 and float(tc.rects["attack"]["r"]) > r0 + 1.0,
 				"button size slider changes the touch layout at once")
 			check(absf(TouchSettings.opacity - 0.5) < 0.02 and absf(TouchSettings.stick_mm - 13.0) < 0.01
 				and absf(TouchSettings.cam_sens - 0.006) < 0.0002, "opacity / stick / camera sliders apply at once")
@@ -254,6 +255,66 @@ func _ready() -> void:
 		check(not get_tree().paused, "tapping Resume closes the pause menu")
 	await _menus_by_tap()
 	_finish()
+
+
+## P1.4: every slider extreme at 16:9 and 20:9: >= 12 mm, inside the safe area, no overlaps with the HUD.
+func _check_layout_extremes(hud: Hud) -> void:
+	var TS := preload("res://data/touch/touch_settings.gd")
+	var cases: Array = []
+	for key in TS.LIMITS:
+		cases.append({"tag": "%s min" % key, "vals": {key: TS.LIMITS[key][0]}})
+		cases.append({"tag": "%s max" % key, "vals": {key: TS.LIMITS[key][1]}})
+	var all_min := {}
+	var all_max := {}
+	for key in TS.LIMITS:
+		all_min[key] = TS.LIMITS[key][0]
+		all_max[key] = TS.LIMITS[key][1]
+	cases.append({"tag": "all min", "vals": all_min})
+	cases.append({"tag": "all max", "vals": all_max})
+	for cs in cases:
+		TS.reset()
+		for k in cs["vals"]:
+			TS.set_value(k, float(cs["vals"][k]))
+		for size in [Vector2i(1280, 720), Vector2i(1600, 720)]:
+			get_window().size = size
+			await frames(2)
+			tc.relayout()
+			await frames(1)
+			var tag := "%s %dx%d" % [cs["tag"], size.x, size.y]
+			var vp := get_viewport().get_visible_rect()
+			var boxes: Dictionary = {}
+			var bad_boxes: Array = []
+			for id in ["attack", "dodge", "jump", "pause"]:
+				var r: Dictionary = tc.rects[id]
+				var c: Vector2 = r["c"]
+				var rad: float = r["r"]
+				boxes[id] = Rect2(c - Vector2(rad, rad), Vector2(rad, rad) * 2.0)
+				if rad * 2.0 < 12.0 * tc.u - 0.5:
+					bad_boxes.append("%s %.1fmm" % [id, rad * 2.0 / tc.u])
+				if not vp.grow(-1.0).encloses(boxes[id]):
+					bad_boxes.append("%s off screen" % id)
+			boxes["interact"] = tc.rects["interact"]["rect"]
+			if (boxes["interact"] as Rect2).size.x < 12.0 * tc.u:
+				bad_boxes.append("interact %.1fmm" % ((boxes["interact"] as Rect2).size.x / tc.u))
+			if not vp.grow(-1.0).encloses(boxes["interact"]):
+				bad_boxes.append("interact off screen")
+			var ids: Array = boxes.keys()
+			for a in ids.size():
+				for b in range(a + 1, ids.size()):
+					if (boxes[ids[a]] as Rect2).intersects(boxes[ids[b]]):
+						bad_boxes.append("%s x %s" % [ids[a], ids[b]])
+			var hudc: Array = []
+			collect(hud, hudc)
+			for c in hudc:
+				if c == hud.help_label:
+					continue
+				for id in ids:
+					if (c as Control).get_global_rect().intersection(boxes[id]).get_area() > 0.5:
+						bad_boxes.append("%s x HUD %s" % [id, c.name])
+			check(bad_boxes.is_empty(), "%s: 12 mm, safe area, no overlaps %s" % [tag, bad_boxes])
+	TS.reset()
+	tc.relayout()
+	await frames(2)
 
 func _menus_by_tap() -> void:
 	var vpr := get_viewport().get_visible_rect()

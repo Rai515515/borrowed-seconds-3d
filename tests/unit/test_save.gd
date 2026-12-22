@@ -47,7 +47,7 @@ func _init() -> void:
 	# BATCH 2 P1.3: touch settings round trip + old save without them
 	const TS := preload("res://data/touch/touch_settings.gd")
 	TS.reset()
-	TS.set_value("button_scale", 1.2)
+	TS.set_value("button_scale", 1.05)
 	TS.set_value("opacity", 0.6)
 	TS.set_value("stick_mm", 13.0)
 	TS.set_value("cam_sens", 0.006)
@@ -57,7 +57,7 @@ func _init() -> void:
 	treload.from_dict(JSON.parse_string(JSON.stringify(tsave.to_dict())))
 	TS.reset()
 	TS.from_dict(treload.touch)
-	check(absf(TS.button_scale - 1.2) < 0.001 and absf(TS.opacity - 0.6) < 0.001 and absf(TS.stick_mm - 13.0) < 0.01
+	check(absf(TS.button_scale - 1.05) < 0.001 and absf(TS.opacity - 0.6) < 0.001 and absf(TS.stick_mm - 13.0) < 0.01
 		and absf(TS.cam_sens - 0.006) < 0.0001, "touch settings survive save and reload")
 	TS.from_dict(old.touch)   # old save has no "touch" key
 	check(absf(TS.button_scale - TS.DEFAULTS["button_scale"]) < 0.0001 and absf(TS.cam_sens - TS.DEFAULTS["cam_sens"]) < 0.00001,
