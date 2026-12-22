@@ -4,6 +4,7 @@ extends CanvasLayer
 ## BATCH 2 P1.2: "Touch controls" page with sliders (button size, opacity, stick radius, camera speed)
 ## and a Reset to default button. Changes apply at once.
 const TS := preload("res://data/touch/touch_settings.gd")
+const TouchRef := preload("res://ui/touch/touch_controls.gd")
 const SLIDER_ROWS := [
 	{"key": "button_scale", "label": "Button size", "step": 0.01, "fmt": "%.2fx"},
 	{"key": "opacity", "label": "Button opacity", "step": 0.01, "fmt": "%.2f"},
@@ -57,16 +58,23 @@ func _ready() -> void:
 	for id in ShopData.ATTRIBUTES:
 		_line(main_box, "%s   level %d/3" % [ShopData.ATTRIBUTES[id]["name"], m.level(id)])
 	_line(main_box, "")
-	_line(main_box, "J attack x4 · J J pause J rush · hold J heavy · K Tick · Shift dodge · Space jump")
-	_line(main_box, "Lock (Q) + S + J launcher · Lock + W + J stinger · in the air Lock + S + J helm breaker")
-	_line(main_box, "Hold E Overclock (slows enemies, burns Seconds) · hold F heal (3 Seconds)")
+	var touch_ui: bool = TouchRef.wanted()
+	if touch_ui:   # BATCH 2 P1.5: touch hints instead of keyboard hints
+		_line(main_box, "Left half: drag to move · Right half: drag to look")
+		_line(main_box, "Right side: ATTACK · DODGE · JUMP · Pause button top-right")
+		_line(main_box, "GUN fires · LOCK locks on · hold BORROW to slow time · hold HEAL to heal")
+	else:
+		_line(main_box, "J attack x4 · J J pause J rush · hold J heavy · K Tick · Shift dodge · Space jump")
+		_line(main_box, "Lock (Q) + S + J launcher · Lock + W + J stinger · in the air Lock + S + J helm breaker")
+		_line(main_box, "Hold E Overclock (slows enemies, burns Seconds) · hold F heal (3 Seconds)")
 	_line(main_box, "")
 	for id in ShopData.MOVES:
 		var mv: Dictionary = ShopData.MOVES[id]
 		var owned := m.owns(id)
-		_line(main_box, "%s  [%s]  %s" % [mv["name"], mv["input"], "" if owned else "- %d chips at the shop" % mv["price"]], not owned)
+		var input_txt: String = String(mv.get("touch_input", mv["input"])) if touch_ui else String(mv["input"])
+		_line(main_box, "%s  [%s]  %s" % [mv["name"], input_txt, "" if owned else "- %d chips at the shop" % mv["price"]], not owned)
 	var resume := Button.new()
-	resume.text = "Resume (Esc)"
+	resume.text = "Resume" if touch_ui else "Resume (Esc)"
 	resume.pressed.connect(close)
 	main_box.add_child(resume)
 	var touch_btn := Button.new()

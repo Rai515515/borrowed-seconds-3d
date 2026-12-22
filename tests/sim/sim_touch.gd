@@ -214,6 +214,12 @@ func _ready() -> void:
 		check(btns.size() >= 2 and all_tall, "pause menu buttons are thumb-sized")
 		var vpr := get_viewport().get_visible_rect()
 		check(vpr.encloses((btns[btns.size() - 1] as Button).get_global_rect()), "pause menu: last button is on screen")
+		var hint_text := ""
+		for l in pm.find_children("*", "Label", true, false):
+			hint_text += (l as Label).text + "\n"
+		check(not hint_text.contains("Shift dodge") and not hint_text.contains("Hold E Overclock")
+			and hint_text.contains("Left half: drag to move") and hint_text.contains("Hold ATTACK after a string"),
+			"pause menu hides keyboard hints on touch and shows touch hints")
 		# P1.2: Touch controls page sliders apply at once, Reset restores defaults
 		var tbtn: Button = null
 		for b in btns:
