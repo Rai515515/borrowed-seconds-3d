@@ -132,8 +132,10 @@ Baseline (branch draft3 `5b5201c`, before BATCH 2):
 - [x] **P2.5** — Screenshots at both shapes, hub and fight, to `build/review/touch2/`. View each; if not possible, say so in the ledger.
   - Evidence (cloud): `docs/screens/draft3/touch2/{hub,fight}_{16x9,20x9}.png` (viewed; `build/` is not pushed). Right side is crowded at 16:9: needs a thumb test on the phone.
 ### Part 3 — Phone speed log
-- [ ] **P3.1** — Debug builds only: extend FPS counter. Every 5 s print one line starting `BS3D_PERF` with place (hub or arena name), average FPS, lowest FPS, draw calls, enemy count.
-- [ ] **P3.2** — Write `tools/phone_perf.sh`: checks phone via adb, `install -r` APK, captures `BS3D_PERF` until Ctrl+C, saves to `build/perf/`, prints summary per place. No phone -> clear message. Test only the no-phone path.
+- [x] **P3.1** — Debug builds only: extend FPS counter. Every 5 s print one line starting `BS3D_PERF` with place (hub or arena name), average FPS, lowest FPS, draw calls, enemy count.
+  - Evidence (cloud): `ui/fps_counter.gd` prints `BS3D_PERF place= avg= low= draws= enemies=` every 5 s (debug builds with the counter on: Android debug, or `-- --fps`). Places: hub, street, arena_NN. Checked headless (draws read 0 there).
+- [x] **P3.2** — Write `tools/phone_perf.sh`: checks phone via adb, `install -r` APK, captures `BS3D_PERF` until Ctrl+C, saves to `build/perf/`, prints summary per place. No phone -> clear message. Test only the no-phone path.
+  - Evidence (cloud): `tools/phone_perf.sh` rewritten. No-adb and no-phone messages checked; summary table checked with a fake adb. Never run on a real phone.
 ### Part 4 — Stress tests
 - [ ] **P4.1** — Hub > shop > board > Mission 1 > rank > hub, 10 times. Record memory, node count, orphan nodes per loop. Fail if they keep growing.
 - [ ] **P4.2** — Mission 1 bot 20 times. Record clear rate, time, deaths, engine errors/warnings.

@@ -47,6 +47,7 @@ var _zone_nodes: Array = []      # per zone: meshes, lights, probes
 var _zone_z: Array[Vector2] = [] # per zone: z range
 
 func _ready() -> void:
+	add_to_group("mission")
 	var root := get_parent()
 	player = root.get_node("Player")
 	hud = root.get_node("Hud")

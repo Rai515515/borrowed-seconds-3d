@@ -532,3 +532,6 @@ ALL TESTS PASSED
 
 ## BATCH 3: P2.2-P2.5: Borrow and Heal touch buttons, dimming, screenshots
 `tools/run_tests.sh` -> ALL TESTS PASSED (16 sims; OCC FINAL occluded=0.9% arm_pulled_in=1.3%).
+
+## BATCH 3: P3.1-P3.2: phone speed log and phone_perf.sh
+`tools/run_tests.sh` -> ALL TESTS PASSED (16 sims; OCC FINAL occluded=0.9% arm_pulled_in=1.3%).
