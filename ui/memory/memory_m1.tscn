@@ -1,0 +1,10 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://ui/memory/memory_player.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/vignettes/bs3d_env_vignette_hospital.glb" id="2"]
+[ext_resource type="Script" path="res://ui/memory/memory_m1_hands.gd" id="3"]
+
+[node name="MemoryM1" type="CanvasLayer"]
+script = ExtResource("1")
+vignette = ExtResource("2")
+extras = ExtResource("3")

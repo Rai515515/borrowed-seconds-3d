@@ -1,0 +1,127 @@
+class_name MemoryPlayer
+extends CanvasLayer
+## Plays one memory: a vignette set in its own dark world (greyscale props + its one neon accent), a slow camera
+## push, fade in and out, 10-15 s. Tap or press any key / pad button to skip. Pauses the game while it runs and
+## puts the pause state back after. NOT connected to the game yet (BATCH 2 Part 6).
+## Skipping happens on RELEASE, so no button is still held when the game resumes.
+signal finished(skipped: bool)
+const FADE_S := 0.8
+const SKIP_GUARD_S := 0.4
+
+@export var vignette: PackedScene
+@export var extras: Script                       # optional Node3D script that adds pieces (e.g. the hands)
+@export_range(10.0, 15.0) var duration_s: float = 12.0
+@export var cam_from: Vector3 = Vector3(2.6, 2.1, 2.4)
+@export var cam_to: Vector3 = Vector3(0.85, 1.42, 0.65)
+@export var look_from: Vector3 = Vector3(0.0, 0.8, -0.2)
+@export var look_to: Vector3 = Vector3(0.24, 0.80, -0.05)
+
+var t := 0.0
+var running := false
+var _pressed: Dictionary = {}     # presses seen while playing, so a key held from before cannot skip
+var _was_paused := false
+var _cam: Camera3D
+var _fade: ColorRect
+
+func _ready() -> void:
+	layer = 60
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build()
+	_was_paused = get_tree().paused
+	get_tree().paused = true
+	get_tree().call_group("hud", "push_modal", self)
+	running = true
+	_update()
+
+func _build() -> void:
+	var box := SubViewportContainer.new()
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.stretch = true
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(box)
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	box.add_child(view)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.015, 0.015, 0.015)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.5, 0.5, 0.5)
+	env.ambient_light_energy = 0.5
+	env.glow_enabled = true
+	var we := WorldEnvironment.new()
+	we.environment = env
+	view.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, 35, 0)
+	sun.light_energy = 0.9
+	view.add_child(sun)
+	if vignette != null:
+		var set_node := vignette.instantiate() as Node3D
+		view.add_child(set_node)
+		if extras != null:
+			var e := extras.new() as Node3D
+			set_node.add_child(e)
+	_cam = Camera3D.new()
+	_cam.fov = 45.0
+	view.add_child(_cam)
+	_cam.current = true
+	_fade = ColorRect.new()
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.color = Color.BLACK
+	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_fade)
+	var hint := Label.new()
+	hint.text = "tap or press any key to skip"
+	hint.add_theme_font_size_override("font_size", 16)
+	hint.modulate = Color(1, 1, 1, 0.5)
+	hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hint.offset_right = -20
+	hint.offset_bottom = -12
+	add_child(hint)
+
+func _process(delta: float) -> void:
+	if not running:
+		return
+	t += delta
+	if t >= duration_s:
+		_end(false)
+		return
+	_update()
+
+func _update() -> void:
+	var k := smoothstep(0.0, 1.0, t / duration_s)
+	_cam.look_at_from_position(cam_from.lerp(cam_to, k), look_from.lerp(look_to, k), Vector3.UP)
+	_fade.color.a = 1.0 - clampf(minf(t, duration_s - t) / FADE_S, 0.0, 1.0)
+
+func _input(event: InputEvent) -> void:
+	if not running:
+		return
+	if event is InputEventKey or event is InputEventJoypadButton or event is InputEventScreenTouch or event is InputEventMouseButton:
+		get_viewport().set_input_as_handled()
+		var id := "%s%d" % [event.get_class(), _index_of(event)]
+		if event.is_pressed():
+			if t >= SKIP_GUARD_S and not event.is_echo():
+				_pressed[id] = true
+		elif _pressed.has(id):
+			_end(true)
+
+func _index_of(event: InputEvent) -> int:
+	if event is InputEventKey:
+		return (event as InputEventKey).physical_keycode + (event as InputEventKey).keycode
+	if event is InputEventScreenTouch:
+		return (event as InputEventScreenTouch).index
+	if event is InputEventMouseButton:
+		return (event as InputEventMouseButton).button_index
+	return (event as InputEventJoypadButton).button_index
+
+func _end(skipped: bool) -> void:
+	if not running:
+		return
+	running = false
+	get_tree().call_group("hud", "pop_modal", self)
+	get_tree().paused = _was_paused
+	finished.emit(skipped)
+	queue_free()

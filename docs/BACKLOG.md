@@ -16,3 +16,4 @@
 - Rank screen: hide the in-game objective line + HP/Seconds bars behind the clear panel (U1 run-through nit; panel itself fits and is readable).
 - Camera meter gate in `tools/run_tests.sh` is flaky: same build gives `arm_pulled_in` 2.8% to 19.8% (limit 12%). Seen on P1.5; not caused by that change. Re-run or reseed the camera bot.
 - Touch: LOCK is never dimmed (the game exposes no 'a target is available' state).
+- Art request: two low-poly hands (his on the bed, another holding it) for the Mission 1 memory; ui/memory/memory_m1_hands.gd is a capsule stand-in.

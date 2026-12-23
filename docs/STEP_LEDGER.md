@@ -153,8 +153,10 @@ Baseline (branch draft3 `5b5201c`, before BATCH 2):
 ### Part 6 — Mission 1 story pieces (build only, do NOT connect)
 - [x] **P6.1** — List all story text in the game and where it lives. Move hard-coded story text into `data/story/*.tres`, wording unchanged.
   - Evidence (cloud): docs/STORY_TEXT.md; boss banners, mission title/names, hub lines now read from data/story, wording unchanged; sim_hub, sim_mission, sim_hud, sim_collector pass.
-- [ ] **P6.2** — Memory scene player: one vignette 10-15 s, greyscale + one neon colour, skippable by tap or key.
-- [ ] **P6.3** — Test scene playing the Mission 1 memory (hospital bed, a hand holding his) with imported vignette models. Test: finishes, skips, leaves no input stuck.
+- [x] **P6.2** — Memory scene player: one vignette 10-15 s, greyscale + one neon colour, skippable by tap or key.
+  - Evidence (cloud): ui/memory/memory_player.gd: 12 s, own dark world, slow push, fades, skip on key/tap/pad release, pauses and restores. Not connected to the game.
+- [x] **P6.3** — Test scene playing the Mission 1 memory (hospital bed, a hand holding his) with imported vignette models. Test: finishes, skips, leaves no input stuck.
+  - Evidence (cloud): ui/memory/memory_m1.tscn (hospital vignette + capsule stand-in hands, no hand model in the art); tests/sim/sim_memory PASS; pictures docs/screens/draft3/memory/.
 - [ ] **P6.4** — Draft Mission 1 lines for Mara and Ito in `docs/STORY_LINES_M1.md`. Max 2 sentences each. Mara warm and dry; never hint she is his sister. Not in the game.
 ### Part 7 — Finish
 - [ ] **P7.1** — All tests + bot 5 runs, compare with baseline. Hub and fight draw calls vs limit 80; if over, list top 5 causes, do not fix.

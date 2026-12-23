@@ -541,3 +541,6 @@ ALL TESTS PASSED
 
 ## BATCH 3: P6.1: story text moved into data/story
 `tools/run_tests.sh` -> ALL TESTS PASSED (17 sims; OCC FINAL occluded=0.9% arm_pulled_in=1.3%).
+
+## BATCH 3: P6.2 P6.3: memory scene player and Mission 1 memory test scene
+`tools/run_tests.sh` -> ALL TESTS PASSED (18 sims; OCC FINAL occluded=0.9% arm_pulled_in=1.3%).
