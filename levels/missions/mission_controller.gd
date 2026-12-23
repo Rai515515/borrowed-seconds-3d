@@ -40,6 +40,7 @@ var story: StoryDirector
 @export var boss_enabled: bool = true
 @export var boss_scene: PackedScene        # empty = the Collector
 @export var boss_hp_mult: float = 1.0
+@export var boss_phases: int = 3
 @export var time_par: float = 1.0           # longer missions get longer rank times (1 = Mission 1)
 var pieces: SetPieces
 var fair: FairPlay
@@ -49,6 +50,7 @@ var current_arena: int = -1
 var next_arena: int = 0
 var elapsed: float = 0.0
 var damage_taken: float = 0.0
+var deaths: int = 0
 var nav_bake_ms: int = -1
 var stats: Dictionary = {}
 var current_zone: int = -1
@@ -98,7 +100,9 @@ func _ready() -> void:
 	spawner.arena_finished.connect(_on_arena_finished)
 	player.respawned.connect(_on_player_respawned)
 	Events.hit_landed.connect(_on_hit_landed)
-	Events.player_died.connect(func() -> void: hud.show_banner("YOU DIED", 2.0))
+	Events.player_died.connect(func() -> void:
+		deaths += 1
+		hud.show_banner("YOU DIED", 2.0))
 	story = StoryDirector.new()
 	story.name = "Story"
 	add_child(story)
@@ -357,7 +361,7 @@ func _on_end_entered(body: Node3D) -> void:
 		_finish()
 
 func current_grade() -> String:
-	return ShopData.grade(elapsed / time_par, StyleMeter.best_rank_index, damage_taken, TimeDebt.debt)
+	return ShopData.grade(elapsed / time_par, StyleMeter.best_rank_index, damage_taken, TimeDebt.debt, deaths)
 
 func _finish() -> void:
 	var grade := current_grade()
@@ -369,8 +373,8 @@ func _finish() -> void:
 		"grade": grade, "debt": TimeDebt.debt, "chips": pay["total"], "interest": pay["interest"]}
 	var secs := int(elapsed)
 	hud.hide_banner_now()
-	hud.show_clear("MISSION CLEAR        RANK %s\n\nClear time      %d:%02d\nHighest style   %s\nDamage taken    %d\nDebt left       %.1f s\nChips            %d  (interest -%d)\nSaved total      %d" % [
-		grade, secs / 60, secs % 60, stats["rank"], int(damage_taken), TimeDebt.debt, pay["total"], pay["interest"], Save.model.chips])
+	hud.show_clear("MISSION CLEAR        RANK %s\n\nClear time      %d:%02d\nHighest style   %s\nDamage taken    %d\nFalls           %d\nDebt left       %.1f s\nChips            %d  (interest -%d)\nSaved total      %d" % [
+		grade, secs / 60, secs % 60, stats["rank"], int(damage_taken), deaths, TimeDebt.debt, pay["total"], pay["interest"], Save.model.chips])
 	hud.add_clear_button("Return to the Night Market", _return_to_hub)
 	mission_cleared.emit(stats)
 

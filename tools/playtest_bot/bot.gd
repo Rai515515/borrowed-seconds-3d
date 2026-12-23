@@ -61,7 +61,7 @@ func _ready() -> void:
 	process_physics_priority = -200
 	process_priority = -200
 	var which := OS.get_environment("BOT_MISSION") if OS.get_environment("BOT_MISSION") != "" else "1"
-	if which != "1":
+	if which != "1" or OS.get_environment("BOT_SAVE") != "":
 		_loadout(int(which))
 	m = (load("res://levels/missions/mission_%02d.tscn" % int(which)) as PackedScene).instantiate()
 	add_child(m)
@@ -132,6 +132,9 @@ func _on_hit(src: Node, target: Node, dmg: float) -> void:
 ## What a player who bought about two shop items per mission would own by then.
 func _loadout(mission: int) -> void:
 	Save.reset()
+	if OS.get_environment("BOT_SAVE") != "":
+		_campaign_save()
+		return
 	var buys := ["vitality", "edge", "reserve", "vitality", "edge", "tickmag", "vitality", "edge", "reserve"]
 	for i in mini((mission - 1) * 2, buys.size()):
 		Save.model.chips = 9999
@@ -251,7 +254,7 @@ func _track() -> void:
 			e[3] = true
 			rep["clocker_fell"] += 1
 			ev("CLOCKER_FELL", str(c.global_position))
-		if c.global_position.distance_to(e[0]) < 0.05 and c.state_name in [&"circle", &"approach"]:
+		if c.global_position.distance_to(e[0]) < 0.01 and c.state_name in [&"circle", &"approach"]:
 			e[1] += DT
 			if is_equal_approx(fmod(e[1], 5.0), 0.0) or (e[1] > 5.0 and e[1] - DT < 5.0):
 				rep["enemy_stuck_reports"].append([snappedf(tsec, 0.1), str(c.global_position), String(c.state_name)])
@@ -583,7 +586,34 @@ func _check_intent() -> void:
 		ev("INTENT_MISMATCH", "%s -> %s" % [expected_move, got])
 	expected_move = &""
 
+## BOT_SAVE=file: one real save carried through all missions; spends the Chips on a sensible list before each one.
+func _campaign_save() -> void:
+	var path := OS.get_environment("BOT_SAVE")
+	if FileAccess.file_exists(path):
+		Save.model.from_dict(JSON.parse_string(FileAccess.get_file_as_string(path)))
+	var got: Array = []
+	for id in ["vitality", "edge", "rewind_step", "vitality", "edge", "reserve", "second_hand", "tickmag", "vitality", "edge", "reserve"]:
+		var target := 1
+		if ShopData.ATTRIBUTES.has(id):
+			target = got.count(id) + 1
+			got.append(id)
+			if Save.model.level(id) >= target:
+				continue
+		elif Save.model.owns(id):
+			continue
+		if not Save.model.buy(id):
+			break
+	rep["levels"] = Save.model.levels.duplicate()
+	rep["moves"] = Save.model.moves.duplicate()
+
 func finish() -> void:
+	if OS.get_environment("BOT_SAVE") != "":
+		if mc.mission_id == "5":
+			Save.model.record_clear("5", mc.current_grade(), mc.elapsed)
+		var sf := FileAccess.open(OS.get_environment("BOT_SAVE"), FileAccess.WRITE)
+		sf.store_string(JSON.stringify(Save.model.to_dict()))
+		sf.close()
+	rep["bank"] = Save.model.chips
 	rep["time_s"] = snappedf(tsec, 0.1)
 	rep["frames"] = frame
 	rep["shots"] = player.shots_fired

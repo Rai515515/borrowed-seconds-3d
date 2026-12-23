@@ -104,7 +104,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if to.length() < 0.55:
 		var info := HitInfo.new()
-		info.damage = move.damage
+		info.damage = move.damage * (float(source.get("dmg_mult")) if is_instance_valid(source) and source is Clocker else 1.0)
 		info.knockback = Vector3(dir.x, 0, dir.z).normalized() * 3.0
 		info.hitstop_s = move.hitstop_s
 		info.move_id = move.id

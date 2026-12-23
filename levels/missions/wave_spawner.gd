@@ -153,6 +153,8 @@ func spawn_enemy(type: String, pos: Vector3, tracked: bool = true) -> Clocker:
 	enemy_root.add_child(c)
 	c.global_position = pos + Vector3(0, 0.05, 0)
 	c.warp_in(0.5)
+	if waves != null:
+		c.dmg_mult = waves.dmg_mult
 	if waves != null and waves.hp_mult != 1.0:
 		c.health.max_health *= waves.hp_mult
 		c.health.heal_full()

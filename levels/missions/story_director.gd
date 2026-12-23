@@ -144,7 +144,7 @@ func _process(_delta: float) -> void:
 		hud.set_timer(-1.0)
 	if _flags.get("alley2_armed", false) and z < -50.5:
 		_flags["alley2_armed"] = false
-		_spawn_extras([["bailiff", Vector3(0, 0, -57)], ["pinger", Vector3(0, 0, -61)]])
+		_spawn_extras([["rusher", Vector3(0, 0, -57)], ["pinger", Vector3(0, 0, -59)]])
 	if first_mission and courier_done and mc.state == &"between" and mc.next_arena == 1 and hud.objective.text == StoryData.with_keys(text.objectives["courier"]):
 		objective("alley1")
 
@@ -166,6 +166,8 @@ func _spawn_boss() -> void:
 	var scene := mc.boss_scene if mc.boss_scene != null else load("res://enemies/collector/collector.tscn") as PackedScene
 	boss = scene.instantiate()
 	mc.spawner.enemy_root.add_child(boss)
+	boss.dmg_mult = mc.spawner.waves.dmg_mult
+	boss.max_phase = mc.boss_phases
 	if mc.boss_hp_mult != 1.0:
 		boss.health.max_health *= mc.boss_hp_mult
 		boss.health.heal_full()

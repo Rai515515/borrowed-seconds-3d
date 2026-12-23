@@ -35,6 +35,10 @@ func _ready() -> void:
 	player = m.get_node("Player")
 	player.input.simulated = true
 	await step(20)
+	mc.boss_phases = 3        # his full fight (Mission 4); Mission 1 uses two phases and less HP, checked at the end
+	mc.boss_hp_mult = 1.0
+	mc.spawner.waves = mc.spawner.waves.duplicate()
+	mc.spawner.waves.dmg_mult = 1.0
 	mc.current_arena = 2
 	mc.next_arena = 9
 	player.global_position = Vector3(0, 0.1, -72)
@@ -100,6 +104,18 @@ func _ready() -> void:
 	await step(150)
 	boss = mc.story.boss
 	check(boss.health.current == 1000.0 and mc.story.boss_active and TimeDebt.seconds == 5.0, "death restarts the boss fight at full HP with 5 Seconds")
+	mc.boss_phases = 2
+	mc.boss_hp_mult = 0.8
+	player.health.damage(1000.0)
+	await step(150)
+	boss = mc.story.boss
+	park()
+	await step(90)
+	check(boss.health.max_health == 800.0, "Mission 1: 800 HP")
+	hit(boss.health.current - 100.0)
+	await step(120)
+	hit(1.0)
+	check(boss.phase == 2, "Mission 1: never reaches the third phase")
 	park()
 	await step(90)
 	boss.debug_kill()

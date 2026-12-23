@@ -57,7 +57,8 @@ func mash(frames_left: int, ok: Callable, what: String) -> bool:
 		hold -= 1
 		p.input.sim_move = dir
 		var r := rng.randf()
-		if r < 0.05: p.input.tap(&"jump")
+		if r < 0.05: p.input.press(&"jump")
+		elif r < 0.055: p.input.release(&"jump")
 		elif r < 0.09: p.input.tap(&"dodge")
 		elif r < 0.12: p.input.tap(&"attack")
 		elif r < 0.125: p.input.press(&"attack")
@@ -67,6 +68,8 @@ func mash(frames_left: int, ok: Callable, what: String) -> bool:
 		p.health.heal_full()
 		TimeDebt.debt = 0.0
 		await step()
+		if mc == null and m._busy:   # hub: walked into a mission entry; stay in this test scene
+			return true
 		if p.state_name == &"dead":
 			continue
 		stuck_in = stuck_in + 1 if in_wall() else 0
@@ -78,6 +81,7 @@ func mash(frames_left: int, ok: Callable, what: String) -> bool:
 			return false
 	p.input.sim_move = Vector2.ZERO
 	p.input.release(&"attack")
+	p.input.release(&"jump")
 	return true
 
 func arena_box(a: int) -> AABB:
@@ -115,6 +119,9 @@ func perch(where: String, c: Vector3) -> void:
 	for f in 420:
 		p.input.sim_move = Vector2.ZERO
 		p.health.heal_full()
+		if p.global_position.y < best.y - 0.4:   # knocked off: climb back up
+			p.global_position = best + Vector3(0, 0.05, 0)
+			p.velocity = Vector3.ZERO
 		await step()
 	check(mc.fair.throws > before, "%s: standing at %s is a safe spot" % [where, best.snapped(Vector3.ONE * 0.1)])
 
@@ -179,6 +186,9 @@ func run() -> void:
 			await step(2)
 	print("hub")
 	await open("res://levels/hub/hub.tscn")
+	mc = null
+	m._entry = null      # no leaving for a mission or the training room from here
+	m._door = null
 	p.global_position = Vector3(0, 0.1, 6)
 	await mash(int(secs * 180), func() -> bool:
 		if m._busy:

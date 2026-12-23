@@ -90,10 +90,10 @@ func run() -> void:
 		await step()
 		player.health.heal_full()
 		for e in sp.alive:
-			saw_bailiff = saw_bailiff or e is Bailiff
+			saw_bailiff = saw_bailiff or e.data.id == StringName(sp.waves.hold_elite)
 		if sp.hold_left < 0.0:
 			break
-	check(saw_bailiff, "a Bailiff joins the hold")
+	check(saw_bailiff, "the special enemy joins the hold")
 	check(sp.alive.is_empty(), "enemies warp out when the timer ends")
 	ok = await wait_until(func() -> bool: return mc.is_gate_open(4), 400)
 	check(ok, "arena 2 clear -> gate_04 opens")

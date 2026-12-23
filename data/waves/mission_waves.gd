@@ -8,6 +8,7 @@ const SCENES := {
 @export var max_alive: int = 8
 @export var arenas: Array = []
 @export var hp_mult: float = 1.0           # tougher copies of the same enemies in later missions
+@export var dmg_mult: float = 1.0          # and they hit harder
 ## Alley ambushes: [metres forward that trigger it, [[type, x, y forward], ...]] (order-book axes).
 @export var ambushes: Array = []
 ## "Hold the court": this arena is a timer instead of waves.

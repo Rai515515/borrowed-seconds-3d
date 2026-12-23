@@ -24,13 +24,14 @@ const RANK_BONUS := {"D": 0, "C": 50, "B": 100, "A": 200, "S": 350, "SS": 450, "
 const COURIER_BONUS := 100
 const INTEREST_PER_SECOND := 0.10
 
-## Mission grade from clear time (s), best style rank index (0..6), damage taken and Debt left.
-static func grade(time_s: float, style_index: int, damage: float, debt_left: float) -> String:
+## Mission grade from clear time (s), best style rank index (0..6), damage taken, Debt left and falls.
+static func grade(time_s: float, style_index: int, damage: float, debt_left: float, deaths: int = 0) -> String:
 	var score := 0.0
 	score += 35.0 if time_s <= 480.0 else (25.0 if time_s <= 660.0 else (15.0 if time_s <= 900.0 else 5.0))
 	score += style_index * 6.0
 	score += 20.0 if damage <= 120.0 else (14.0 if damage <= 250.0 else (8.0 if damage <= 400.0 else 2.0))
 	score += 9.0 if debt_left < 0.5 else (5.0 if debt_left <= 3.0 else 0.0)
+	score -= 7.0 * deaths   # falling is a free full heal otherwise
 	for pair in [["SSS", 97.0], ["SS", 90.0], ["S", 82.0], ["A", 66.0], ["B", 48.0], ["C", 30.0]]:
 		if score >= pair[1]:
 			return pair[0]

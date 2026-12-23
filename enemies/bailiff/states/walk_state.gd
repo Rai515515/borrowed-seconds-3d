@@ -21,8 +21,8 @@ func physics_update(dt: float) -> void:
 	enemy.face(to)
 	var want := Vector3.ZERO
 	if dist > 2.0:
-		want = (enemy.steer(p.global_position) + enemy.separation() * 0.5).normalized() * enemy.data.walk_speed
-		enemy.visual.play(&"Walk_Formal")
+		want = (enemy.steer(p.global_position) + enemy.separation() * 0.5).normalized() * enemy.data.walk_speed * (1.7 if dist > 6.0 else 1.0)   # marches across, plods up close
+		enemy.visual.play(&"Walk_Formal", 1.5 if dist > 6.0 else 1.0)
 	else:
 		enemy.visual.play(&"Idle")
 	var h := Vector3(enemy.velocity.x, 0, enemy.velocity.z).move_toward(want, 20.0 * dt)

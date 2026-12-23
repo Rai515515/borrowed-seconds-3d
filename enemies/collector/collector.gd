@@ -15,6 +15,7 @@ const WEDGE_STEP := 0.35
 const SUMMON_EVERY := 25.0
 const OVERDUE_HP := 0.15
 var phase: int = 1
+var max_phase: int = 3                    # Mission 1 only shows the first two; the clock face is kept for Mission 4
 var stagger: float = 0.0
 var centre: Vector3 = Vector3(0, 0, -76)   # arena centre for Midnight
 var move: MoveData
@@ -74,6 +75,7 @@ func receive_hit(info: HitInfo) -> bool:
 		return true
 	var frac := health.current / health.max_health
 	var want_phase := 3 if frac <= 0.33 else (2 if frac <= 0.66 else 1)
+	want_phase = mini(want_phase, max_phase)
 	if want_phase > phase:
 		_enter_phase(want_phase)
 		return true

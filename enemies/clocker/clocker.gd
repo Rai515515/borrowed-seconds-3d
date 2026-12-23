@@ -41,6 +41,7 @@ var attack_cooldown: float = 0.0
 var hits_taken: int = 0
 var attacks_started: int = 0
 var player: Player
+var dmg_mult: float = 1.0        # later missions hit harder
 var _nav_t: float = 0.0
 var _dead: bool = false
 
@@ -174,7 +175,7 @@ func area_hit(move: MoveData, from: Vector3, radius: float) -> bool:
 ## HitInfo for an attack; knockback points along `dir` (default: the way we face).
 func make_info(move: MoveData, dir: Vector3 = Vector3.ZERO) -> HitInfo:
 	var i := HitInfo.new()
-	i.damage = move.damage
+	i.damage = move.damage * dmg_mult
 	var b := pivot.global_basis.orthonormalized()
 	if dir.length() > 0.05:
 		b = Basis(Vector3.UP, atan2(-dir.x, -dir.z))

@@ -24,6 +24,7 @@ func _init() -> void:
 	check(ShopData.grade(400.0, 5, 50.0, 0.0) == "SS", "the same with an SS style peak = SS")
 	check(ShopData.grade(400.0, 6, 50.0, 0.0) == "SSS", "perfect = SSS")
 	check(ShopData.grade(2000.0, 0, 900.0, 8.0) == "D", "slow messy clear = D")
+	check(ShopData.grade(400.0, 6, 50.0, 0.0, 1) == "SS" and ShopData.grade(400.0, 6, 50.0, 0.0, 2) == "S", "falls cost rank")
 	check(ShopData.payout(700, "B", 0.0)["total"] == 800, "B bonus 100")
 	check(ShopData.payout(700, "B", 2.0)["total"] == 640, "10 % interest per Debt second")
 	if fails == 0:
