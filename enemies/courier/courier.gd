@@ -13,8 +13,6 @@ func _ready() -> void:
 	super()
 	health.max_health = 6.0
 	health.current = 6.0
-	visual.apply_tint(Color(0.3, 1.4, 1.8))
-	pivot.scale = Vector3.ONE * 0.8
 	collision_layer = 0   # does not body-block
 
 func _physics_process(delta: float) -> void:

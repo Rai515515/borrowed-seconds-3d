@@ -307,6 +307,7 @@ func _begin_strike(root: Node) -> void:
 			for a in [0.0, 0.28, -0.28]:
 				var o := Orb.spawn(root, from, facing().rotated(Vector3.UP, a), move, self)
 				o.speed = 14.0
+				o.set_model("clock_hand")
 				o.homing = 0.0
 		"blink":
 			if area_hit(move, global_position, 2.5):

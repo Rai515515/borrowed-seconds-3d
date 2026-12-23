@@ -1,21 +1,13 @@
 class_name TimeCapsule
 extends Node3D
 ## The time-capsule crate: three sword or Tick hits, drops "Rush Hour". One per arena.
+const MODEL := "res://assets/models/props/bs3d_prop_time_capsule.glb"
 var hits_left: int = 3
 var body: MeshInstance3D
 
 func _ready() -> void:
 	body = MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.7, 0.9, 0.7)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.25, 0.14, 0.04)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.6, 0.1)
-	mat.emission_energy_multiplier = 0.8
-	box.material = mat
-	body.mesh = box
-	body.position.y = 0.45
+	body.mesh = ModelMesh.get_mesh(MODEL, "capsule_whole")
 	add_child(body)
 	var hb := HurtboxComponent.new()
 	hb.collision_layer = CombatConsts.L_ENEMY_HURT
@@ -39,5 +31,7 @@ func receive_hit(_info: HitInfo) -> bool:
 	if hits_left == 0:
 		Pickup.spawn(get_parent(), global_position, "rush")
 		Sfx.play(get_tree().current_scene, "break")
-		queue_free()
+		body.mesh = ModelMesh.get_mesh(MODEL, "capsule_broken")   # the wreck stays until the next arena
+		for c in find_children("*", "HurtboxComponent", true, false):
+			c.queue_free()
 	return true

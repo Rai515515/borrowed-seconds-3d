@@ -8,7 +8,7 @@ extends Node3D
 ## Orbit: right stick / arrow keys / mouse (click the window to capture, Esc to release).
 const CAMERA_BLOCK := 32          # physics layer bit 6: walls, gates, floors (see setup_level_layers)
 ## Shop signs and posters: they always have a wall behind them, so they can fade out sooner without showing a hole.
-const SIGN_MATERIALS := ["dr_signs_atlas", "dr_vsigns_atlas", "dr_print_atlas", "dr_glow_pal"]
+const SIGN_MATERIALS := ["dr_signs_atlas", "dr_vsigns_atlas", "dr_print_atlas", "dr_glow_pal", "env_glow"]
 const SIGN_FADE_NEAR := 1.6
 const SIGN_FADE_FAR := 3.0
 const PIVOT_RADIUS := 0.25        # same as the arm's sphere

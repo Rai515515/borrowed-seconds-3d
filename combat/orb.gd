@@ -10,24 +10,13 @@ static var cap: int = 12
 var dir: Vector3
 var speed: float = SPEED
 var homing: float = HOMING
-var color := Color(1.0, 0.2, 0.25)
 var move: MoveData
 var source: Node3D
 var returned: bool = false
 var t: float = 0.0
-var mat: StandardMaterial3D
+var spin: bool = true
 var _mi: MeshInstance3D
-static var _sm: SphereMesh
 static var _mats: Dictionary = {}
-
-static func _mesh() -> SphereMesh:
-	if _sm == null:
-		_sm = SphereMesh.new()
-		_sm.radius = 0.2
-		_sm.height = 0.4
-		_sm.radial_segments = 10
-		_sm.rings = 5
-	return _sm
 
 static func _material(c: Color, key: String = "") -> StandardMaterial3D:
 	if key == "":
@@ -54,14 +43,22 @@ static func spawn(parent: Node, pos: Vector3, direction: Vector3, m: MoveData, f
 func _ready() -> void:
 	add_to_group("orbs")
 	_mi = MeshInstance3D.new()
-	_mi.mesh = _mesh()
-	mat = _material(color)
-	_mi.material_override = mat
+	_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_mi)
+	set_model("orb")
+
+## "orb" (Pinger), "clock_hand" (the Collector), "coin" (the Pawnbroker). Models point along +Z (Blender -Y).
+func set_model(what: String) -> void:
+	_mi.mesh = ModelMesh.get_mesh("res://assets/models/fx/bs3d_fx_%s.glb" % what)
+	spin = what != "clock_hand"
+	if not spin and dir.length() > 0.01:
+		_mi.look_at_from_position(Vector3.ZERO, -dir, Vector3.UP)
 
 func _physics_process(delta: float) -> void:
 	var dt := delta * TimeDebt.world_scale
 	t += dt
+	if spin:
+		_mi.rotate_y(9.0 * dt)
 	var player := get_tree().get_first_node_in_group("player") as Player
 	if returned:
 		if source == null or not is_instance_valid(source) or not source.is_alive():
@@ -115,9 +112,7 @@ func _physics_process(delta: float) -> void:
 func _return(player: Player) -> void:
 	returned = true
 	t = 0.0
-	mat = _material(Color(0.2, 1.0, 1.0), "_returned")
-	if _mi != null:
-		_mi.material_override = mat
+	_mi.material_override = _material(Color(0.2, 1.0, 1.0), "_returned")
 	PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 0.4, 0), "RETURNED", Color(0.3, 1.0, 1.0))
 	Events.orb_returned.emit()
 	StyleMeter.add_bonus(40.0)

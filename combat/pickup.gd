@@ -24,26 +24,9 @@ static func spawn(parent: Node, pos: Vector3, what: String) -> Pickup:
 func _ready() -> void:
 	add_to_group("pickups")
 	mesh_i = MeshInstance3D.new()
-	var m: PrimitiveMesh
-	if kind == "health" or kind == "rush":
-		var pr := PrismMesh.new()
-		pr.size = Vector3(0.22, 0.3, 0.09)
-		m = pr
-	else:
-		var s := SphereMesh.new()
-		s.radius = 0.12
-		s.height = 0.24
-		s.radial_segments = 8
-		s.rings = 4
-		m = s
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = KINDS[kind]["color"]
-	mat.emission_enabled = true
-	mat.emission = KINDS[kind]["color"]
-	mat.emission_energy_multiplier = 2.0
-	m.material = mat
-	mesh_i.mesh = m
+	mesh_i.mesh = ModelMesh.get_mesh("res://assets/models/pickups/bs3d_pickup_%s.glb" % kind)
+	mesh_i.scale = Vector3.ONE * 1.15
+	mesh_i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mesh_i)
 
 func _physics_process(delta: float) -> void:
