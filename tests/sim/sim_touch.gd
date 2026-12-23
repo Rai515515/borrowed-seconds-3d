@@ -84,7 +84,7 @@ func _ready() -> void:
 	await frames(3)
 	check(tc.shown, "layer is shown on a touch device")
 	# --- each button fires its action, release clears it
-	for id in ["attack", "dodge", "jump", "gun", "lock_on"]:
+	for id in ["attack", "dodge", "jump", "gun", "lock_on", "borrow", "heal"]:
 		touch(1, btn(id), true)
 		await frames(1)
 		check(Input.is_action_pressed(id), "%s button presses the %s action" % [id, id])
@@ -136,6 +136,52 @@ func _ready() -> void:
 	get_tree().paused = false
 	await frames(3)
 	check(tc.shown, "layer comes back after the pause")
+	# --- P2.4: move + camera + Borrow together; holds release on pause / focus loss / cancel
+	touch(2, Vector2(260, 480), true)
+	drag(2, Vector2(260, 280), Vector2(0, -200))
+	touch(3, btn("borrow"), true)
+	touch(4, Vector2(900, 120), true)
+	var y0 := rig.yaw
+	drag(4, Vector2(960, 120), Vector2(60, 0))
+	var y1 := rig.yaw
+	await frames(2)
+	check(Input.is_action_pressed("borrow") and Input.get_action_strength("move_forward") > 0.3 and absf(y1 - y0) > 0.05,
+		"move + camera + Borrow work together")
+	for i in [2, 3, 4]:
+		touch(i, Vector2(960, 120), false)
+	await frames(1)
+	for id in ["borrow", "heal"]:
+		touch(1, btn(id), true)
+		get_tree().paused = true
+		await frames(3)
+		check(not Input.is_action_pressed(id), "pause releases held %s" % id)
+		get_tree().paused = false
+		await frames(3)
+		touch(1, btn(id), true)
+		tc.notification(MainLoop.NOTIFICATION_APPLICATION_FOCUS_OUT)
+		await frames(1)
+		check(not Input.is_action_pressed(id), "focus loss releases held %s" % id)
+		touch(1, btn(id), true)
+		await frames(1)
+		touch(1, btn(id), false, true)
+		await frames(1)
+		check(not Input.is_action_pressed(id), "a cancelled touch releases %s" % id)
+	# --- P2.3: dim when unavailable
+	player.health.current = player.health.max_health
+	await frames(2)
+	check(tc.is_dimmed(&"heal") and not tc.is_dimmed(&"borrow"), "full HP dims Heal only")
+	player.health.current = 40.0
+	await frames(2)
+	check(not tc.is_dimmed(&"heal"), "hurt: Heal lights up")
+	var sec := TimeDebt.seconds
+	TimeDebt.seconds = 0.0
+	TimeDebt.debt = TimeDebt.credit_line
+	await frames(2)
+	check(tc.is_dimmed(&"heal") and tc.is_dimmed(&"borrow"), "no Seconds and no credit dims Heal and Borrow")
+	TimeDebt.seconds = sec
+	TimeDebt.debt = 0.0
+	player.health.current = player.health.max_health
+	await frames(2)
 	# --- keyboard / gamepad hides it, a touch brings it back
 	TC.force = false
 	var kev := InputEventKey.new()

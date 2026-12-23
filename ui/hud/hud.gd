@@ -106,8 +106,9 @@ func _ready() -> void:
 	# --- banner ---
 	banner = _label("", 44)
 	banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	banner.position = Vector2(-300, 230)
-	banner.custom_minimum_size = Vector2(600, 0)
+	banner.position = Vector2(-270, 108)   # above the touch Borrow / Heal row
+	banner.custom_minimum_size = Vector2(540, 0)
+	banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # long banners wrap instead of growing sideways
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.add_theme_constant_override("outline_size", 8)
 	banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))

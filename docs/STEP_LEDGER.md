@@ -123,10 +123,14 @@ Baseline (branch draft3 `5b5201c`, before BATCH 2):
 - [x] **P1.5** — Pause menu touch hints. Evidence: `ui/pause/pause_menu.gd` (on touch devices: keyboard lines hidden, touch hint lines shown; Resume text without Esc; move inputs use `touch_input` from `data/shop/shop_data.gd`), `tests/sim/sim_touch.gd` +1 check -> `SIM PASS`; `tools/run_tests.sh` -> `ALL TESTS PASSED` (15 sims; OCC 10.5%). Note: camera meter gate is flaky (same build: 19.8% twice, then 10.5%; standalone runs 2.8-14.2%) - logged in BACKLOG.
 ### Part 2 — Missing buttons
 - [x] **P2.1** — Gun and Lock buttons. Evidence: `ui/touch/touch_controls.gd` adds `gun` and `lock_on` buttons (same 14 mm size as Dodge, left of Dodge; send the existing `gun` / `lock_on` actions only); `tests/sim/sim_touch.gd` press/release checks for both + layout checks include all buttons -> `SIM PASS` (96 checks); `tools/run_tests.sh` -> `ALL TESTS PASSED` (15 sims; OCC 2.2%).
-- [ ] **P2.2** — Add Borrow (hold) and Heal (hold) buttons (existing actions only).
-- [ ] **P2.3** — Dim a button when its move is unavailable, only if the game exposes that state. Otherwise log in BACKLOG.
-- [ ] **P2.4** — Extend `sim_touch`: new buttons press/release; move + camera + Borrow together; pause/focus loss/cancelled touch release held Borrow/Heal; P1.4 layout checks pass.
-- [ ] **P2.5** — Screenshots at both shapes, hub and fight, to `build/review/touch2/`. View each; if not possible, say so in the ledger.
+- [x] **P2.2** — Add Borrow (hold) and Heal (hold) buttons (existing actions only).
+  - Evidence (cloud): `borrow` + `heal` hold buttons in a row above Lock/Gun (missions only). Centre banner moved y 230 -> 108 and wraps at 540 px so it clears them.
+- [x] **P2.3** — Dim a button when its move is unavailable, only if the game exposes that state. Otherwise log in BACKLOG.
+  - Evidence (cloud): Dims: Dodge (cannot dodge), Jump (no jumps left), Gun (reloading), Borrow (no Seconds/credit), Heal (full HP or no Seconds). Lock not dimmed (no "target available" state; BACKLOG).
+- [x] **P2.4** — Extend `sim_touch`: new buttons press/release; move + camera + Borrow together; pause/focus loss/cancelled touch release held Borrow/Heal; P1.4 layout checks pass.
+  - Evidence (cloud): `sim_touch` -> SIM PASS: borrow/heal press+release; move + camera + Borrow together; pause / focus loss / cancel release holds; dim checks; layout extremes. `sim_hud`, `sim_rank_fit` pass.
+- [x] **P2.5** — Screenshots at both shapes, hub and fight, to `build/review/touch2/`. View each; if not possible, say so in the ledger.
+  - Evidence (cloud): `docs/screens/draft3/touch2/{hub,fight}_{16x9,20x9}.png` (viewed; `build/` is not pushed). Right side is crowded at 16:9: needs a thumb test on the phone.
 ### Part 3 — Phone speed log
 - [ ] **P3.1** — Debug builds only: extend FPS counter. Every 5 s print one line starting `BS3D_PERF` with place (hub or arena name), average FPS, lowest FPS, draw calls, enemy count.
 - [ ] **P3.2** — Write `tools/phone_perf.sh`: checks phone via adb, `install -r` APK, captures `BS3D_PERF` until Ctrl+C, saves to `build/perf/`, prints summary per place. No phone -> clear message. Test only the no-phone path.

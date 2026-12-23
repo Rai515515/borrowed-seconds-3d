@@ -529,3 +529,6 @@ ALL TESTS PASSED
 
 ## BATCH 3 C2
 `tools/run_tests.sh` -> ALL TESTS PASSED (16 sims incl. sim_debtor; OCC occluded=0.9% arm_pulled_in=1.3%).
+
+## BATCH 3: P2.2-P2.5: Borrow and Heal touch buttons, dimming, screenshots
+`tools/run_tests.sh` -> ALL TESTS PASSED (16 sims; OCC FINAL occluded=0.9% arm_pulled_in=1.3%).

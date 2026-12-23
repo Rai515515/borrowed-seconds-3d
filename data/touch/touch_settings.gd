@@ -19,6 +19,7 @@ const MENU_MIN_H := 56.0           # tap target height for menu buttons, px
 const FALLBACK_DPI := 320.0
 const DPI_MIN := 5.0
 const DPI_MAX := 14.0
+const DIM := 0.35                  # alpha multiplier for a button whose move is not available
 ## Opacity of the drawn controls (alphas at opacity = 1.0), all multiplied by `opacity`.
 const ALPHA := {
 	"btn_fill_down": 0.42, "btn_fill_up": 0.38, "btn_arc": 0.75, "btn_label": 0.90,

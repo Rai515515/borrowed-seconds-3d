@@ -1,6 +1,7 @@
 extends CanvasLayer
-## Touch layer: floating joystick (left half), camera drag (right half), Attack / Dodge / Jump / Pause / Gun / Lock buttons.
-## It only SENDS the existing input actions (move_*, attack, dodge, jump, pause, gun, lock_on); combat code is untouched.
+## Touch layer: floating joystick (left half), camera drag (right half), Attack / Dodge / Jump / Pause / Gun / Lock / Borrow / Heal buttons.
+## Borrow and Heal are holds (finger down = action held). A button dims while its move is not available.
+## It only SENDS the existing input actions (move_*, attack, dodge, jump, pause, gun, lock_on, borrow, heal); combat code is untouched.
 ##  - every finger is tracked by its own index (true multi-touch);
 ##  - a lifted finger, a cancelled touch, a menu opening, the app losing focus or the layer hiding releases everything;
 ##  - it shows on touch devices and hides as soon as a key or gamepad is used (and returns on the next touch).
@@ -13,6 +14,11 @@ const BTN_JUMP := &"jump"
 const BTN_PAUSE := &"pause"
 const BTN_GUN := &"gun"
 const BTN_LOCK := &"lock_on"
+const BTN_BORROW := &"borrow"
+const BTN_HEAL := &"heal"
+const BUTTONS: Array[StringName] = [BTN_ATTACK, BTN_DODGE, BTN_JUMP, BTN_PAUSE, BTN_GUN, BTN_LOCK, BTN_BORROW, BTN_HEAL]
+const LABELS := {&"attack": "ATTACK", &"dodge": "DODGE", &"jump": "JUMP", &"pause": "II", &"gun": "GUN", &"lock_on": "LOCK",
+	&"borrow": "BORROW", &"heal": "HEAL"}
 
 static var force: bool = false           # tests / `--touch` on a desktop
 static var dpi_override: float = 0.0     # tests: pretend to be a phone
@@ -29,6 +35,7 @@ var _stick_origin: Vector2 = Vector2.ZERO
 var _stick_pos: Vector2 = Vector2.ZERO
 var _stick_finger: int = -1
 var canvas: Control
+var _dimmed: Array[StringName] = []
 
 static func wanted() -> bool:
 	return force or DisplayServer.is_touchscreen_available() or OS.get_cmdline_user_args().has("--touch")
@@ -82,6 +89,10 @@ static func layout(w: float, h: float, um: float, margin: float, with_pause: boo
 	if with_pause:
 		# top-right corner, left of the HUD style-rank block (which is 200 px wide, pinned to the right edge)
 		d["pause"] = {"c": Vector2(w - TS.PAUSE_HUD_W - gap - rp, maxf(margin * 0.6, TS.BOTTOM_MIN_PX) + rp), "r": rp}
+		# combat only (no pause = hub): a second row above Lock and Gun, clear of the Interact pill
+		var row2 := dy - (2.0 * rb + gap)
+		d["borrow"] = {"c": Vector2(d["lock_on"]["c"].x, row2), "r": rb}
+		d["heal"] = {"c": Vector2(d["gun"]["c"].x, row2), "r": rb}
 	# the hub's context (Interact) button: a wide pill just above Jump
 	var jc: Vector2 = d["jump"]["c"]
 	var iw := TS.INTERACT_W * bs * um
@@ -131,6 +142,32 @@ func _process(_d: float) -> void:
 		_set_shown(want)
 	if shown and player != null and bool(player.get("hub_mode")) != (not rects.has("pause")):
 		relayout()
+	if shown:
+		var dim := _unavailable()
+		if dim != _dimmed:
+			_dimmed = dim
+			canvas.queue_redraw()
+
+## Buttons whose move cannot be done right now, from state the player already exposes.
+func _unavailable() -> Array[StringName]:
+	var out: Array[StringName] = []
+	var p := player as Player
+	if p == null or p.hub_mode:
+		return out
+	if not p.can_dodge():
+		out.append(BTN_DODGE)
+	if not p.is_on_floor() and p.air_jumps_left <= 0:
+		out.append(BTN_JUMP)
+	if p.fire_cd > Player.TICK_INTERVAL:    # reloading
+		out.append(BTN_GUN)
+	if not (TimeDebt.no_drain or TimeDebt.can_spend(0.05)):
+		out.append(BTN_BORROW)
+	if p.health.current >= p.health.max_health or not TimeDebt.can_spend(Player.HEAL_COST):
+		out.append(BTN_HEAL)
+	return out
+
+func is_dimmed(id: StringName) -> bool:
+	return _dimmed.has(id)
 
 func _overlay_open() -> bool:
 	for h in get_tree().get_nodes_in_group("hud"):
@@ -189,7 +226,7 @@ func _set_move(v: Vector2) -> void:
 
 # ---------- touch handling ----------
 func _button_at(p: Vector2) -> StringName:
-	for id in [&"attack", &"dodge", &"jump", &"pause", &"gun", &"lock_on"]:
+	for id in BUTTONS:
 		if rects.has(id):
 			var r: Dictionary = rects[id]
 			if p.distance_to(r["c"]) <= float(r["r"]) * TS.HIT_SLOP:
@@ -291,20 +328,20 @@ func _draw_controls() -> void:
 	if not shown:
 		return
 	var font := ThemeDB.fallback_font
-	for id in [&"attack", &"dodge", &"jump", &"pause", &"gun", &"lock_on"]:
+	for id in BUTTONS:
 		if not rects.has(id):
 			continue
 		var r: Dictionary = rects[id]
 		var c: Vector2 = r["c"]
 		var rad: float = r["r"]
 		var down := is_pressed(id)
-		var op: float = TS.opacity
+		var op: float = TS.opacity * (TS.DIM if _dimmed.has(id) else 1.0)
 		var fill := TS.COLOR_BTN_DOWN if down else TS.COLOR_BTN_UP
 		var fill_a: float = float(TS.ALPHA["btn_fill_down"] if down else TS.ALPHA["btn_fill_up"]) * op
 		canvas.draw_circle(c, rad, Color(fill.r, fill.g, fill.b, fill_a))
 		var arc := TS.COLOR_ARC
 		canvas.draw_arc(c, rad - 2.0, 0.0, TAU, 48, Color(arc.r, arc.g, arc.b, float(TS.ALPHA["btn_arc"]) * op), 3.0)
-		var label := {"attack": "ATTACK", "dodge": "DODGE", "jump": "JUMP", "pause": "II", "gun": "GUN", "lock_on": "LOCK"}[id] as String
+		var label: String = LABELS[id]
 		var fs := int(rad * (0.36 if id == &"attack" else 0.30)) if id != &"pause" else int(rad * 0.7)
 		var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
 		var lc := TS.COLOR_LABEL
