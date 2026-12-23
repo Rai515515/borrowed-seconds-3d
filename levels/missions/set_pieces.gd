@@ -207,6 +207,10 @@ func _ride(delta: float, p: Vector3) -> void:
 	if lift_state == 0:
 		if Vector2(p.x - c.x, p.z - c.z).length() < 2.2:
 			lift_state = 1
+			for r in ["Rain0", "Rain1"]:   # indoors now
+				var rain := mc.rig.get_node_or_null("Arm/Camera/" + r) as Node3D
+				if rain != null:
+					rain.visible = false
 			mc.set_gate(1, false)
 			mc.story.say("lift")
 			mc.story.objective("lift")
@@ -230,8 +234,4 @@ func _ride(delta: float, p: Vector3) -> void:
 		mc.player.spawn_transform = Transform3D(Basis.IDENTITY, to)
 		mc.player.snap_face(Vector3(0, 0, -1))
 		mc.rig.yaw = 0.0
-		for r in ["Rain0", "Rain1"]:   # indoors now
-			var rain := mc.rig.get_node_or_null("Arm/Camera/" + r) as Node3D
-			if rain != null:
-				rain.visible = false
 		mc.rig.global_position = to + Vector3(0, mc.rig.pivot_height, 0)

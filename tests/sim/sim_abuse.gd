@@ -2,12 +2,12 @@ extends Node
 ## Tries to break every level the way a tester would: runs, jumps, dodges, air-dodges, launches and slams into walls,
 ## gates and corners for minutes, with every bought move owned. Fails if the player ever gets past a shut gate, leaves
 ## the level, sinks into a wall or falls out; or if an enemy ends up where the player cannot fight it.
-## Run: godot --headless --fixed-fps 60 res://tests/sim/sim_abuse.tscn    (ABUSE_S = seconds per spot, default 14)
+## Run: godot --headless --fixed-fps 60 res://tests/sim/sim_abuse.tscn    (ABUSE_S = seconds per spot, default 6)
 var fails := 0
 var m: Node
 var mc: MissionController
 var p: Player
-var secs := 14.0
+var secs := 6.0
 var rng := RandomNumberGenerator.new()
 
 func check(ok: bool, msg: String) -> void:

@@ -17,6 +17,7 @@ const OVERDUE_HP := 0.15
 var phase: int = 1
 var max_phase: int = 3                    # Mission 1 only shows the first two; the clock face is kept for Mission 4
 var stagger: float = 0.0
+var stagger_mult: float = 1.0            # how hard he is to stun (the Pawnbroker: more)
 var centre: Vector3 = Vector3(0, 0, -76)   # arena centre for Midnight
 var move: MoveData
 var attack_name: String = ""
@@ -40,7 +41,7 @@ func _ready() -> void:
 	change_state(&"circle")
 
 func stagger_ratio() -> float:
-	return clampf(stagger / STAGGER_NEED[phase - 1], 0.0, 1.0)
+	return clampf(stagger / (STAGGER_NEED[phase - 1] * stagger_mult), 0.0, 1.0)
 
 func invulnerable() -> bool:
 	return state_name == &"roar" or not pivot.visible
@@ -93,7 +94,7 @@ func add_stagger(v: float) -> void:
 	if state_name in [&"stagger", &"roar", &"dead"]:
 		return
 	stagger += v
-	if stagger >= STAGGER_NEED[phase - 1]:
+	if stagger >= (STAGGER_NEED[phase - 1] * stagger_mult):
 		stagger = 0.0
 		_reset_attack()
 		PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 3.0, 0), "STAGGERED", Color(1.0, 0.85, 0.3))
@@ -102,7 +103,7 @@ func add_stagger(v: float) -> void:
 
 func _on_perfect_dodge() -> void:
 	if is_alive():
-		add_stagger(STAGGER_NEED[phase - 1] * 0.08)
+		add_stagger((STAGGER_NEED[phase - 1] * stagger_mult) * 0.08)
 
 func _enter_phase(p: int) -> void:
 	phase = p

@@ -233,8 +233,9 @@ func _mat(n: String) -> StandardMaterial3D:
 		"env_glow":
 			m.albedo_color = palette["glow"]
 			m.emission_enabled = true
+			m.albedo_color = palette["glow"] * 0.5
 			m.emission = palette["glow"]
-			m.emission_energy_multiplier = 2.0
+			m.emission_energy_multiplier = 0.9   # big panels: bright, not blinding
 		"gate":
 			m.albedo_color = Color(0.35, 0.22, 0.08)
 			m.emission_enabled = true

@@ -223,7 +223,7 @@ func set_objective(text: String) -> void:
 ## Queue subtitle lines ([speaker, text]); they type out and advance by themselves. Never pauses the game.
 func say(lines: Array) -> void:
 	_lines.append_array(lines)
-	while _lines.size() > 3:   # never let old talk pile up behind the action
+	while _lines.size() > 5:   # never let old talk pile up behind the action
 		_lines.remove_at(1)
 
 ## seconds_left < 0 hides the bar

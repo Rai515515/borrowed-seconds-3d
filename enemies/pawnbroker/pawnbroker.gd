@@ -22,6 +22,7 @@ var _chain_mesh: MeshInstance3D
 
 func _ready() -> void:
 	super()
+	stagger_mult = 1.7
 	for n in MINE:
 		_moves[n] = load("res://data/enemies/pawnbroker_%s.tres" % n)
 	var lamp := OmniLight3D.new()   # oxblood on a dark floor: he carries his own light

@@ -28,3 +28,7 @@
 - The bot rarely dies to the Pawnbroker: judge his difficulty by hand.
 - Not built: Debt "glitch zones" where enemies move faster (GDD), hub changes after each mission (order 7.6), Tick pistol model, real sound and music.
 - SWITCH touch button sits above Dodge once the Gauntlets are owned: thumb test needed.
+
+## After story / flow / pacing pass (23 Dec)
+- Feel of the new movement (gap closing, roll into sprint, hop vs jump) needs Rahul's thumb. All numbers are constants at the top of `player/player.gd` and `player/states/dodge_state.gd`.
+- `smooth_position` is only for hero and enemies; hub walkers and shots still move at 60 steps a second.

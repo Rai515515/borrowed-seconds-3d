@@ -50,6 +50,7 @@ static func spawn(parent: Node, pos: Vector3, text: String, color: Color) -> voi
 	live.append(l)
 	l.text = text
 	l.modulate = color
+	l.outline_modulate = Color(0, 0, 0, 1)
 	l.position = Vector3.ZERO
 	l.visible = true
 	l.global_position = pos
@@ -59,6 +60,7 @@ static func spawn(parent: Node, pos: Vector3, text: String, color: Color) -> voi
 	var tw := l.create_tween()
 	tw.tween_property(l, "position:y", l.position.y + RISE, LIFE)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, LIFE).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, LIFE).set_ease(Tween.EASE_IN)   # or a black ghost of the word stays
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(l):
 			l.visible = false
