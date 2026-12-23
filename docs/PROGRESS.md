@@ -535,3 +535,6 @@ ALL TESTS PASSED
 
 ## BATCH 3: P3.1-P3.2: phone speed log and phone_perf.sh
 `tools/run_tests.sh` -> ALL TESTS PASSED (16 sims; OCC FINAL occluded=0.9% arm_pulled_in=1.3%).
+
+## BATCH 3: P4.1-P4.4: stress loop, 20 bot runs, awkward-moment sim
+`tools/run_tests.sh` -> ALL TESTS PASSED (17 sims; OCC FINAL occluded=0.9% arm_pulled_in=1.3%).

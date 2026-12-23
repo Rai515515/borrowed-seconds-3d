@@ -137,10 +137,14 @@ Baseline (branch draft3 `5b5201c`, before BATCH 2):
 - [x] **P3.2** — Write `tools/phone_perf.sh`: checks phone via adb, `install -r` APK, captures `BS3D_PERF` until Ctrl+C, saves to `build/perf/`, prints summary per place. No phone -> clear message. Test only the no-phone path.
   - Evidence (cloud): `tools/phone_perf.sh` rewritten. No-adb and no-phone messages checked; summary table checked with a fake adb. Never run on a real phone.
 ### Part 4 — Stress tests
-- [ ] **P4.1** — Hub > shop > board > Mission 1 > rank > hub, 10 times. Record memory, node count, orphan nodes per loop. Fail if they keep growing.
-- [ ] **P4.2** — Mission 1 bot 20 times. Record clear rate, time, deaths, engine errors/warnings.
-- [ ] **P4.3** — Pause, focus loss and death at awkward moments (mid-dodge, borrowing, healing, Collector entrance, rank screen). Never lock up.
-- [ ] **P4.4** — Fix bugs found, one commit each, with a test. Combat-feel changes -> BACKLOG.
+- [x] **P4.1** — Hub > shop > board > Mission 1 > rank > hub, 10 times. Record memory, node count, orphan nodes per loop. Fail if they keep growing.
+  - Evidence (cloud): `tools/stress/loop.tscn` -> STRESS LOOP PASS. 10 loops: nodes 199, orphans 0, objects 2215 every loop; memory 204.9 -> 205.0 MB. Headless.
+- [x] **P4.2** — Mission 1 bot 20 times. Record clear rate, time, deaths, engine errors/warnings.
+  - Evidence (cloud): `tools/stress/bot20.sh`: 20/20 clear, median 245.5 s, max 689.6 s, 33 deaths total (max 10, a casual seed). Engine errors 0; only warning = "ObjectDB instances were leaked at exit" (11 runs, bot quits mid-scene).
+- [x] **P4.3** — Pause, focus loss and death at awkward moments (mid-dodge, borrowing, healing, Collector entrance, rank screen). Never lock up.
+  - Evidence (cloud): `tests/sim/sim_awkward` -> SIM PASS (pause / focus loss / death during dodge, borrow, heal, Collector entrance, rank screen). Simulated input; real phone app-switching not tested.
+- [x] **P4.4** — Fix bugs found, one commit each, with a test. Combat-feel changes -> BACKLOG.
+  - Evidence (cloud): No bugs found by P4.1-P4.3, nothing to fix.
 ### Part 5 — Art pack 4B
 - [ ] **P5.1** — Find `~/bs3d_packs/art4b/`, follow IMPORT.md, run `tools/check_models.gd`, record output. Limits: enemy 5k tris, prop 1.5k, 3 materials per character.
 - [ ] **P5.2** — Collector v2 (scale 1.3) in a test scene next to the current one. All animations play, no T-pose. Record draw calls.
