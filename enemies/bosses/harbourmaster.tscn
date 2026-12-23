@@ -8,4 +8,5 @@
 [node name="Harbourmaster" instance=ExtResource("1")]
 script = ExtResource("3")
 data = ExtResource("2")
+summon_types = [["deckhand"], ["harpooner", "harpooner"]]
 model_override = ExtResource("4")

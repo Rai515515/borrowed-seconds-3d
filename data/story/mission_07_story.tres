@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="StoryData" format=3]
+
+[ext_resource type="Script" path="res://data/story/story_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+provisional = false
+title = "NIGHT FERRY"
+memory_scene = ""
+memory_lines = []
+texts = {
+"final_clear": "LAND AHEAD - go to the bow"
+}
+lines = {
+"intro": [["MARA", "I am here, Debtor. The signal is good now."], ["ORU", "Half an hour across. You will have company, I counted three boats with no lights."]],
+"a1_start": [["MARA", "They are boarding from both sides. Fight, Debtor."]],
+"a1_clear": [["MARA", "Borrow as much as you like tonight. It costs nothing."]],
+"a2_start": [["ORU", "Hold them off the wheelhouse! One minute and we are past the guns!"]],
+"a2_clear": [["ORU", "We are through! My engine is on fire, but we are through!"]],
+"a3_start": [["MARA", "The stern. Finish it, Debtor. Time is money."]],
+"a3_clear": [["ORU", "Your sister sounds different tonight. Mine only talks like that when she wants something."]],
+"debt_half": [["MARA", "Good. More."]],
+"debt_paid": [["MARA", "There was no need to pay that back."]],
+"perch": [["MARA", "Come down, Debtor."]],
+"debt_cap": [["MARA", "Very good."]]
+}
+objectives = {
+"intro": "Go to the car deck",
+"a1": "Clear the car deck",
+"alley1": "Go up to the passenger deck",
+"a2": "Protect the wheelhouse for one minute",
+"alley2": "Go down to the stern",
+"a3": "Throw the last of them off"
+}

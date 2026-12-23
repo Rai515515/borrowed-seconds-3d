@@ -15,6 +15,7 @@ var max_seconds: float = 10.0
 var credit_line: float = 10.0
 var seconds: float = 10.0
 var debt: float = 0.0
+var borrowed: float = 0.0       # everything he chose to take past zero in this run (paying back does not undo it)
 var overclock: bool = false
 var drain_mult: float = 1.0     # the Pawnbroker's freeze circles double the drain
 var no_drain: bool = false      # "Grace Period" pickup
@@ -27,6 +28,7 @@ func reset_run(reserve: float = 10.0, credit: float = 10.0) -> void:
 	credit_line = credit
 	seconds = reserve
 	debt = 0.0
+	borrowed = 0.0
 	noticed = false
 	overclock = false
 	no_drain = false
@@ -50,11 +52,12 @@ func can_spend(amount: float) -> bool:
 func spend(amount: float) -> float:
 	var from_bar := minf(seconds, amount)
 	seconds -= from_bar
-	var borrowed := minf(amount - from_bar, maxf(credit_line - debt, 0.0))
-	debt += borrowed
+	var past_zero := minf(amount - from_bar, maxf(credit_line - debt, 0.0))
+	debt += past_zero
+	borrowed += past_zero
 	_check_cap()
 	_changed()
-	return from_bar + borrowed
+	return from_bar + past_zero
 
 ## The Collector's hits: take Seconds; with none left it becomes Debt.
 func steal(amount: float) -> void:

@@ -5,7 +5,8 @@ extends MissionController
 const WAVES_PER_FLOOR := 5
 const REST_S := 5.0
 ## What each type costs from a wave's budget, and the floor it first shows up on.
-const POOL := {"clocker": [2, 1], "rusher": [2, 1], "pinger": [2, 1], "winder": [3, 2], "bailiff": [5, 3]}
+const POOL := {"clocker": [2, 1], "rusher": [2, 1], "pinger": [2, 1], "winder": [3, 2], "bailiff": [5, 3], "ticker": [2, 2], "harpooner": [3, 2], "cuckoo": [3, 3],
+	"deckhand": [5, 4], "mender": [4, 4], "skipper": [4, 5], "lancer": [5, 6], "clocker+": [6, 5], "deckhand+": [9, 7]}
 var floor_n: int = 1
 var banked: int = 0
 var start_best: int = 0

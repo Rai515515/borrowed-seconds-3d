@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="StoryData" format=3]
+
+[ext_resource type="Script" path="res://data/story/story_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+provisional = false
+title = "DEAD FREIGHT"
+memory_scene = ""
+memory_lines = []
+texts = {
+"final_clear": "THE FERRY IS IN - go aboard",
+"relay_word": "MOTOR",
+"pod_word": "CREW FREE"
+}
+lines = {
+"intro": [["MARA", "Low Tide docks. The key to every Dial is in the Drowned Bank, out in the bay."], ["MARA", "First we need a boat, and the Harbourmaster has shut the port. Go and open it."]],
+"a1_start": [["MARA", "Containers. Half of them are full of other people's Tuesdays."]],
+"a1_clear": [["MARA", "Through the pier. Oru says her crew is locked up in the fish market."]],
+"a2_start": [["MARA", "Two lit cages at the back. Those are the ferry crew."]],
+"pod_left": [["MARA", "Get the crew out. We need somebody who can drive."]],
+"pod_1": [["DOCKER", "He stopped our wages, then our watches. Get my brother!"]],
+"pod_2": [["DOCKER", "Boat runs. The crane is jamming the channel. Smash the motor and she will swing clear."]],
+"a2_clear": [["MARA", "Crane next. Big yellow thing. You cannot miss it."]],
+"a3_start": [["MARA", "The motor is under the hook."]],
+"relay_left": [["MARA", "Hit the crane motor."]],
+"relay_1": [["ORU", "Channel is open! Whoever you are, you are hired!"]],
+"a3_clear": [["MARA", "The landing, Dex. Oru is bringing her round."]],
+"timegate": [["MARA", "Dash into it. You remember how."]],
+"a4_start": [["MARA", "One more crowd. The gold one is the shift boss."]],
+"a4_clear": [["MARA", "Get aboard. There is a tunnel under the sea wall, so I may lose y-"], ["MARA", "..."]],
+"debt_half": [["MARA", "Dex. Breathe. Pay some back."]],
+"debt_paid": [["MARA", "Better."]],
+"perch": [["MARA", "They throw things, you know. Come down."]],
+"debt_cap": [["PAWNBROKER", "You will be the death of me."]]
+}
+objectives = {
+"intro": "Get into the container yard",
+"a1": "Clear the yard",
+"alley1": "Cross the pier",
+"a2": "Clear the fish market and free the crew",
+"pod": "Break the cages open",
+"alley2": "Go up to the crane deck",
+"a3": "Clear the deck and smash the crane motor",
+"relay": "Smash the crane motor",
+"alley3": "Go down to the ferry landing",
+"a4": "Hold the landing"
+}

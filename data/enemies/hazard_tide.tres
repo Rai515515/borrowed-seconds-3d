@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tide"
+damage = 5.0
+hitstop_s = 0.0
+style_points = 0

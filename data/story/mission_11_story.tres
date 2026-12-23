@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="StoryData" format=3]
+
+[ext_resource type="Script" path="res://data/story/story_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+provisional = false
+title = "THE LONG STAIR"
+memory_scene = ""
+memory_lines = []
+texts = {
+"final_clear": "THE TOP - go through the doors"
+}
+lines = {
+"intro": [["MARA", "The tower. Orin says there are five landings and no lift until the top."], ["ORIN", "I have carried people up these stairs. I would like to un-carry them."]],
+"a1_start": [["ORIN", "Lancers. They charge twice. Everybody forgets the second one."]],
+"a1_clear": [["MARA", "One."]],
+"a2_start": [["ORIN", "White coats at the back. They mend the others. I hated those."]],
+"a2_clear": [["MARA", "Two. Look at the wall. All those little lights are wrists."]],
+"a3_start": [["PAWNBROKER", "You could stop climbing. I would leave the market alone. I would send noodles."]],
+"a3_clear": [["MARA", "He sounded lonely. Do not you dare feel sorry for him. I am doing it for both of us."]],
+"a4_start": [["ORIN", "Fourth landing. The floor moves. I fell off it twice."]],
+"a4_clear": [["ILSE", "(on the radio) Dexter. The man came to my door the year you were born. He already knew where I keep the key."]],
+"a5_start": [["MARA", "Last landing. He has sent everybody he has."]],
+"debt_half": [["MARA", "Not now, Dex. Save it."]],
+"debt_paid": [["MARA", "Good."]],
+"perch": [["ORIN", "They do throw things. I taught them."]],
+"debt_cap": [["PAWNBROKER", "(coughing)"]]
+}
+objectives = {
+"intro": "Climb",
+"a1": "Clear the first landing",
+"alley1": "Climb",
+"a2": "Clear the second landing",
+"alley2": "Climb",
+"a3": "Clear the third landing",
+"alley3": "Climb",
+"a4": "Clear the fourth landing",
+"alley4": "Climb",
+"a5": "Clear the last landing"
+}

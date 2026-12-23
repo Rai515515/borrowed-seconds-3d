@@ -60,6 +60,12 @@ func say(lines: Array) -> void:
 	while _lines.size() > 4:   # never let old talk pile up
 		_lines.remove_at(0)
 
+## Somebody is talking to you right now: whatever was being said gives way.
+func say_now(lines: Array) -> void:
+	_lines.clear()
+	_line_t = 0.0
+	say(lines)
+
 func _process(delta: float) -> void:
 	if _lines.is_empty():
 		sub_panel.visible = false

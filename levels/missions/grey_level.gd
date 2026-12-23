@@ -4,7 +4,7 @@ extends Node3D
 ## (zone_*, gate_NN, arena_NN_zone, spawn_*, relay_NN, pod_NN, timegate_01 ...). When the real level arrives, replace
 ## this node in the mission scene with the .glb; no other code changes.
 ## Every number here is in the order book's metres: x = left/right, y = forward, z = up. v() turns them into Godot's axes.
-@export_enum("mission2", "mission3", "mission4", "mission5", "overtime") var layout: String = "mission2"
+@export var layout: String = "mission2"
 const WALL_H := 4.0
 const NET_H := 9.0            # invisible wall above the visible one: nobody jumps out of the world
 const GATE_W := 4.0
@@ -74,8 +74,10 @@ func hexa(p: Array[Vector3], mat: String, props: bool, solid: bool = true) -> vo
 			var flip := nrm.dot((a + c) * 0.5 - mid) < 0.0
 			if flip:
 				nrm = -nrm
+			var ax := nrm.abs()
 			for t in ([a, c, b, a, d, c] if flip else [a, b, c, a, c, d]):
 				st.set_normal(nrm)
+				st.set_uv((Vector2(t.x, t.z) if ax.y > ax.x and ax.y > ax.z else (Vector2(t.z, -t.y) if ax.x > ax.z else Vector2(t.x, -t.y))) * 0.25)
 				st.add_vertex(t)
 	if solid:
 		var cs := CollisionShape3D.new()
@@ -140,7 +142,11 @@ func glow(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> v
 
 ## Gate N at y: a separate mesh with its own body, modelled closed.
 func gate(i: int, y: float, z: float) -> void:
-	_mover("gate_%02d" % i, Vector3(GATE_W, GATE_H, 0.3), v(0, y, z), "gate", false)
+	if _kit.is_empty():
+		_load_kit()
+	var g := _mover("gate_%02d" % i, Vector3(GATE_W, GATE_H, 0.3), v(0, y, z), "gate", false)
+	g.mesh = _kit["gate"][0]
+	kit("gate_frame", 0, y, 0, z, false)
 
 func _mover(n: String, size: Vector3, pos: Vector3, mat: String, animatable: bool, yaw: float = 0.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -216,20 +222,17 @@ func _mat(n: String) -> StandardMaterial3D:
 	m.roughness = 0.85
 	match n:
 		"env_paving":
-			m.albedo_color = palette["floor"]
-			m.albedo_texture = _grid()
-			m.uv1_triplanar = true
-			m.uv1_world_triplanar = true
-			m.uv1_scale = Vector3(0.5, 0.5, 0.5)
-			m.roughness = 0.45
+			_skin(m, palette.get("floor_tex", "paving"), palette["floor"])
 		"env_facade":
-			m.albedo_color = palette["wall"]
-			m.albedo_texture = _grid()
-			m.uv1_triplanar = true
-			m.uv1_world_triplanar = true
-			m.uv1_scale = Vector3(0.25, 0.25, 0.25)
+			_skin(m, palette.get("wall_tex", "brick"), palette["wall"])
 		"env_props":
-			m.albedo_color = palette["prop"]
+			_skin(m, palette.get("prop_tex", "panels"), palette["prop"])
+		"paint_glow":
+			m.vertex_color_use_as_albedo = true
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		"paint":
+			m.vertex_color_use_as_albedo = true
+			m.roughness = 0.6
 		"env_glow":
 			m.albedo_color = palette["glow"]
 			m.emission_enabled = true
@@ -248,6 +251,120 @@ func _mat(n: String) -> StandardMaterial3D:
 			m.emission_energy_multiplier = 0.35
 	_mats[n] = m
 	return m
+
+## Real street surfaces (Duet's market textures), tinted by the mission's palette. The old palettes were made for a plain
+## grey box, so the picture is brightened to keep the same overall light.
+func _skin(m: StandardMaterial3D, tex: String, col: Color) -> void:
+	var base := "res://assets/models/hub/bs3d_level_hub_%s_" % tex
+	m.albedo_texture = load(base + "albedo.jpg")
+	m.normal_enabled = true
+	m.normal_texture = load(base + "normal.jpg")
+	var orm := load(base + "orm.jpg") as Texture2D
+	m.roughness = 1.0
+	m.roughness_texture = orm
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	m.albedo_color = Color(col.r * SKIN_GAIN, col.g * SKIN_GAIN, col.b * SKIN_GAIN)
+	m.uv1_scale = Vector3(1.0, 1.0, 1.0)
+
+const SKIN_GAIN := 2.4
+
+# ---------- pieces of the market kit, merged into the zone's mesh ----------
+const KIT := "res://assets/models/nightmarket_kit/bs3d_env_nightmarket_kit.glb"
+static var _kit: Dictionary = {}          # piece -> [Mesh, Array of [Shape3D, Transform3D]]
+
+static func _load_kit() -> void:
+	var src := (load(KIT) as PackedScene).instantiate()
+	var last := ""
+	for n in src.get_children():
+		if n is MeshInstance3D:
+			last = String(n.name).trim_prefix("bs3d_env_").trim_prefix("bs3d_prop_")
+			_kit[last] = [(n as MeshInstance3D).mesh, []]
+		elif n is StaticBody3D and last != "":
+			for c in n.get_children():
+				if c is CollisionShape3D:
+					_kit[last][1].append([(c as CollisionShape3D).shape, (n as Node3D).transform * (c as CollisionShape3D).transform])
+	src.free()
+
+## Put a kit piece down. Its front looks along +Z at yaw 0 (towards the start of the level).
+func kit(piece: String, x: float, y: float, yaw_deg: float = 0.0, z: float = 0.0, solid: bool = true) -> void:
+	if _kit.is_empty():
+		_load_kit()
+	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)), v(x, y, z))
+	var mesh: Mesh = _kit[piece][0]
+	for i in mesh.get_surface_count():
+		var mat := mesh.surface_get_material(i)
+		_mats[mat.resource_name] = mat
+		_tool(mat.resource_name).append_from(mesh, i, xf)
+	if solid:
+		for c in _kit[piece][1]:
+			var cs := CollisionShape3D.new()
+			cs.shape = c[0]
+			_body(true).add_child(cs)
+			cs.transform = xf * (c[1] as Transform3D)
+
+## Coloured shape without a texture (containers, signs, trees). kind: "box", "tube", "ball".
+func shape(kind: String, size: Vector3, x: float, y: float, z: float, col: Color, yaw_deg: float = 0.0, solid: bool = false, mat: String = "paint") -> void:
+	var pm := GearKit._shape(kind, size)
+	var b := Basis(Vector3.UP, deg_to_rad(yaw_deg)) * Basis.from_scale(size)
+	var nb := b.inverse().transposed()
+	var at := v(x, y, z + size.y * 0.5)
+	var arr := pm.get_mesh_arrays()
+	var st := _tool(mat)
+	for i in arr[Mesh.ARRAY_INDEX]:
+		st.set_color(col)
+		st.set_normal((nb * (arr[Mesh.ARRAY_NORMAL][i] as Vector3)).normalized())
+		st.set_uv(Vector2.ZERO)
+		st.add_vertex(b * (arr[Mesh.ARRAY_VERTEX][i] as Vector3) + at)
+	if solid:
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = size
+		cs.shape = bs
+		_body(true).add_child(cs)
+		cs.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)), at)
+		_solids.append([x - size.x * 0.5, x + size.x * 0.5, y - size.z * 0.5, y + size.z * 0.5, z + size.y, z + size.y, "y"])
+
+## A row of house fronts along a side wall (looks only; the wall behind it does the blocking).
+func fronts(x: float, y0: float, y1: float, z: float = 0.0, pieces: Array = ["wall_plain", "shopfront_shut", "wall_plain", "shopfront_open"], skip: Array = []) -> void:
+	var s := signf(x)
+	var n := int((y1 - y0) / 4.1)
+	var step := (y1 - y0) / maxf(n, 1)
+	for i in n:
+		var y := y0 + (i + 0.5) * step
+		if skip.any(func(o: Array) -> bool: return absf(o[0] - y) < o[1] * 0.5 + 2.1):
+			continue
+		var p: String = pieces[i % pieces.size()]
+		kit(p, x + s * 0.30, y, -90.0 * s, z, false)
+
+## The same shapes, lit from inside: windows, lanterns, clock faces.
+func shine(kind: String, size: Vector3, x: float, y: float, z: float, col: Color, yaw_deg: float = 0.0) -> void:
+	shape(kind, size, x, y, z, col * 1.25, yaw_deg, false, "paint_glow")
+
+## Lanterns on a line between two points.
+func lanterns(x0: float, y0: float, x1: float, y1: float, z: float, n: int, cols: Array) -> void:
+	for i in n:
+		var k := (i + 0.5) / n
+		var sag := sin(k * PI) * 0.7
+		shine("ball", Vector3(0.34, 0.42, 0.34), lerpf(x0, x1, k), lerpf(y0, y1, k), z - sag, cols[i % cols.size()])
+	var parts := 8
+	for i in parts:
+		var a := Vector2(lerpf(x0, x1, float(i) / parts), lerpf(y0, y1, float(i) / parts))
+		var b := Vector2(lerpf(x0, x1, float(i + 1) / parts), lerpf(y0, y1, float(i + 1) / parts))
+		var mid := (a + b) * 0.5
+		shape("box", Vector3(0.04, 0.04, a.distance_to(b)), mid.x, mid.y, z + 0.4 - sin((i + 0.5) / parts * PI) * 0.7, Color(0.08, 0.08, 0.1), rad_to_deg(atan2(-(b - a).x, (b - a).y)))
+
+func sign_text(text: String, x: float, y: float, z: float, yaw_deg: float, col: Color, size: int = 96) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.font = load("res://assets/fonts/ChakraPetch-Bold.ttf")
+	l.font_size = size
+	l.pixel_size = 0.0075
+	l.outline_size = 18
+	l.modulate = col
+	l.outline_modulate = Color(0.02, 0.02, 0.05, 0.95)
+	add_child(l)
+	l.position = v(x, y, z)
+	l.rotation.y = deg_to_rad(yaw_deg)
 
 static var _grid_tex: ImageTexture
 
@@ -269,7 +386,10 @@ func _finish() -> void:
 	for z in _st:
 		var mesh := ArrayMesh.new()
 		for m in _st[z]:
-			(_st[z][m] as SurfaceTool).commit(mesh)
+			var st := _st[z][m] as SurfaceTool
+			if m in ["env_paving", "env_facade", "env_props"]:
+				st.generate_tangents()
+			st.commit(mesh)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, _mat(m))
 		var mi := MeshInstance3D.new()
 		mi.name = z
@@ -300,7 +420,7 @@ func _sky(y0: float, y1: float, tower_y: float, base: float) -> void:
 
 # ---------- Mission 2 "Interest Rates": rooftops ----------
 func _build_mission2() -> void:
-	palette = {"floor": Color(0.36, 0.40, 0.50), "wall": Color(0.26, 0.30, 0.42), "prop": Color(0.38, 0.42, 0.46), "glow": Color(0.15, 0.85, 1.0)}
+	palette = {"floor": Color(0.36, 0.40, 0.50), "wall": Color(0.26, 0.30, 0.42), "prop": Color(0.38, 0.42, 0.46), "glow": Color(0.15, 0.85, 1.0), "floor_tex": "concrete", "wall_tex": "panels"}
 	zone("zone_start")
 	floor_(-5, 5, -14, -6, 0)
 	side_wall(-5, -14, -6, 0, 0)
@@ -423,7 +543,7 @@ func _closet(x: float, y: float, depth: float, width: float, z: float) -> void:
 
 # ---------- Mission 3 "Repossession": tenements and impound yard ----------
 func _build_mission3() -> void:
-	palette = {"floor": Color(0.36, 0.38, 0.40), "wall": Color(0.34, 0.35, 0.38), "prop": Color(0.44, 0.38, 0.30), "glow": Color(1.0, 0.68, 0.25)}
+	palette = {"floor": Color(0.36, 0.38, 0.40), "wall": Color(0.34, 0.35, 0.38), "prop": Color(0.44, 0.38, 0.30), "glow": Color(1.0, 0.68, 0.25), "floor_tex": "concrete", "wall_tex": "concrete", "fronts": ["wall_plain", "wall_plain", "shopfront_shut"]}
 	var ys := [-6.0, 16.0, 28.0, 50.0, 62.0, 86.0, 100.0]
 	zone("zone_start")
 	_flat_zone(10, -14, -6)
@@ -492,12 +612,16 @@ func _build_mission3() -> void:
 
 func _flat_zone(w: float, y0: float, y1: float) -> void:
 	floor_(-w * 0.5, w * 0.5, y0, y1, 0)
+	if palette.has("fronts"):
+		for s in [-1.0, 1.0]:
+			fronts(s * w * 0.5, y0, y1, 0.0, palette["fronts"])
+			kit("lamp_post", s * (w * 0.5 - 0.6), (y0 + y1) * 0.5, -90.0 * s, 0.0, false)
 	side_wall(-w * 0.5, y0, y1, 0, 0)
 	side_wall(w * 0.5, y0, y1, 0, 0)
 
 # ---------- Mission 4 "Foreclosure": the city breaks ----------
 func _build_mission4() -> void:
-	palette = {"floor": Color(0.36, 0.33, 0.40), "wall": Color(0.36, 0.25, 0.34), "prop": Color(0.40, 0.34, 0.36), "glow": Color(1.0, 0.18, 0.7)}
+	palette = {"floor": Color(0.36, 0.33, 0.40), "wall": Color(0.36, 0.25, 0.34), "prop": Color(0.40, 0.34, 0.36), "glow": Color(1.0, 0.18, 0.7), "floor_tex": "asphalt", "fronts": ["shopfront_shut", "wall_plain", "shopfront_open"]}
 	zone("zone_start")
 	_flat_zone(10, -14, -6)
 	end_wall(-14, 5.4, 0, false)
@@ -593,7 +717,7 @@ const TOWER := "res://assets/models/clock_tower/bs3d_level_clocktower.glb"
 const TOWER_Y := 60.0
 
 func _build_mission5() -> void:
-	palette = {"floor": Color(0.34, 0.33, 0.36), "wall": Color(0.30, 0.27, 0.32), "prop": Color(0.42, 0.36, 0.30), "glow": Color(1.0, 0.75, 0.3)}
+	palette = {"floor": Color(0.34, 0.33, 0.36), "wall": Color(0.30, 0.27, 0.32), "prop": Color(0.42, 0.36, 0.30), "glow": Color(1.0, 0.75, 0.3), "fronts": ["wall_plain"]}
 	zone("zone_start")
 	floor_(-6, 6, -20, 0, 0)
 	side_wall(-6, -20, 0, 0, 0)
@@ -679,14 +803,23 @@ func _tower() -> void:
 var _pendulum: Node3D
 var _t: float = 0.0
 
+## Scenery that slides past (the ferry) or turns (gears): [node, metres per second along +Z, wrap length, spin per second]
+var movers: Array = []
+
 func _process(delta: float) -> void:
+	for m in movers:
+		var n := m[0] as Node3D
+		if m[1] != 0.0:
+			n.position.z = fposmod(n.position.z + m[1] * delta * TimeDebt.world_scale, m[2]) - m[2] * 0.5
+		if m[3] != 0.0:
+			n.rotate_object_local(Vector3.UP, m[3] * delta * TimeDebt.world_scale)
 	if _pendulum != null:
 		_t += delta * TimeDebt.world_scale
 		_pendulum.rotation.z = sin(_t * 0.9) * 0.22
 
 # ---------- Overtime: the fighting pit ----------
 func _build_overtime() -> void:
-	palette = {"floor": Color(0.40, 0.34, 0.30), "wall": Color(0.30, 0.26, 0.30), "prop": Color(0.42, 0.36, 0.30), "glow": Color(1.0, 0.35, 0.6)}
+	palette = {"floor": Color(0.40, 0.34, 0.30), "wall": Color(0.30, 0.26, 0.30), "prop": Color(0.42, 0.36, 0.30), "glow": Color(1.0, 0.35, 0.6), "wall_tex": "panels"}
 	zone("zone_start")
 	_flat_zone(8, -8, 0)
 	end_wall(-8, 4.4, 0, false)

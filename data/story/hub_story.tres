@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-provisional = true
+provisional = false
 title = ""
 memory_scene = ""
 memory_lines = []
@@ -12,37 +12,59 @@ texts = {
 "mission_1": "FIRST LOAN",
 "mission_2": "INTEREST RATES",
 "mission_3": "REPOSSESSION",
+"mission_6": "DEAD FREIGHT",
+"mission_7": "NIGHT FERRY",
+"mission_8": "THE DROWNED BANK",
+"mission_9": "PAPER TRAIL",
+"mission_10": "THE OLD WORKSHOP",
 "mission_4": "FORECLOSURE",
+"mission_11": "THE LONG STAIR",
+"mission_12": "THE BOARD",
 "mission_5": "THE PAWNBROKER",
 "replay": "LEDGER REPLAY",
 "overtime_panel": "OVERTIME\nFive waves a floor, and no last floor. Chips are safe after every floor. You leave when you fall, or from the pause menu."
 }
 lines = {
-"opening": [["", "In the Neon Pawn District your life is a number on your wrist. When it reaches zero, you stop."], ["", "The rich buy more. The poor pawn theirs, a year at a time, to the man in the Clock Tower."], ["", "Four nights ago somebody climbed that tower to cancel his loan. He came down through the rain, with an empty wrist and an empty head."], ["", "Tonight he wakes up under a noodle stall. The number says 10."]],
-"first_visit": [["MARA", "There you are. Do not stand up fast, you only have ten seconds, and they are borrowed."], ["MARA", "I am Mara. I live in your wrist, more or less. Somebody took your memory, and I would like it back."], ["ITO", "Four nights under my stall! You owe me for the blanket."]],
-"before_m1": [["MARA", "Thugs are shaking down the market, and a Courier is moving stolen memories through it. South arch."]],
-"after_first": [["MARA", "One memory back, three to go. Spend your Chips at the north counter, you will need it."], ["MARA", "The pit under the market is open too, if you like to be tired."]],
-"before_m2": [["MARA", "They are nervous now. The next memory is going by air, through three relays on the roofs."]],
-"before_m3": [["MARA", "They took them because Ito hid you. So we are getting them back."]],
-"before_m4": [["MARA", "Every clock out there has stopped. He is calling in the whole district because of us."]],
-"before_m5": [["MARA", "I cannot be up there for long. Let us finish it while I can."]],
-"after_m2": [["MARA", "You are quiet. If it is about the girl on the roof, eat first."], ["ITO", "Debtor! They took my wife and the little one. They say I hid something that belongs to him."]],
-"after_m3": [["MARA", "Ito's lights are on again. Listen to that kitchen."], ["MARA", "You want to ask who the paper was for. Ask me when this is over."]],
-"after_m4": [["MARA", "You are doing the face. The one you did at the hospital."], ["MARA", "I did not tell you, because you would have stopped borrowing and got yourself killed."]],
-"after_pay": [["ITO", "Two bowls again. I do not charge for the second one."]],
-"after_break": [["ITO", "No numbers on anybody. The little one asked what time it is, and I told her: early."]],
-"after_gift": [["MARA", "They tell me I slept four years. My legs believe them."], ["MARA", "I know you are there. The lamp flickers whenever I say something funny."]],
-"after_debt": [["MARA", "You walked out still owing. I can feel it from here."]],
+"opening": [["", "In this city your life is a number on your wrist. When it reaches zero, you stop."], ["", "You can sell it. You can borrow it. The man in the Clock Tower keeps the books."], ["", "Four nights ago somebody climbed that tower to turn the numbers off. He came down through the rain, fast."], ["", "Tonight he wakes up under a noodle stall. His number says 10. His name is Dex."]],
+"first_visit": [["MARA", "Dex! Do not stand up fast. You have ten seconds and no memory, which is a bad combination."], ["MARA", "I am Mara. I am a voice on your wrist, for now. He cut your memory into five pieces, and we are getting them back."], ["ITO", "Four nights under my stall! There is soup. One bowl is yours. Leave the other, it is a habit."]],
+"before_m1": [["MARA", "Thugs in the market, and a runner with your memory in his case. South arch."]],
+"after_first": [["MARA", "One down, four to go. Spend your Chips at the north counter."], ["MARA", "Every time you go down, something winds you back. It is not me. I would like to know who it is."]],
+"before_m2": [["MARA", "The next memory is going by air, over the roofs. Bring a head for heights."]],
+"before_m3": [["MARA", "Wen and Nilo are in the Bailiffs' depot. So we are going to the Bailiffs' depot."]],
+"before_m6": [["MARA", "The port is shut and the Harbourmaster has the ferry crew in cages. Start at the container yard."]],
+"before_m7": [["ORU", "Boat is ready. Hold on to something that is not me."]],
+"before_m8": [["MARA", "The bank, Debtor. The vault opens to your hand."]],
+"before_m9": [["MARA", "The archive closes at nine. It is ten. Perfect."]],
+"before_m10": [["MARA", "Our old workshop. Wipe your feet. I am joking, kick the door in."]],
+"before_m4": [["MARA", "He has closed the whole market. That is our home, Dex."]],
+"before_m11": [["ORIN", "Five landings. I will be on the radio. I know where everything hurts."]],
+"before_m12": [["MARA", "One room between us and him, and Orin will not say what is in it."]],
+"before_m5": [["MARA", "Whatever he says up there, you are not him yet. You do not have to be."]],
+"after_m2": [["ITO", "It was me. They have Wen and Nilo, and they only wanted to know which roof. Go and get them, then shout at me."], ["MARA", "Oh, Ito."]],
+"after_m3": [["MARA", "So. You invented the thing everybody here hates. They do not know yet."], ["ITO", "I know. I have known for years. You were nine and you fixed my clock. Eat."], ["MARA", "Next stop is the harbour. Pip will take you, he owes us. Ask him by the arch."]],
+"after_m6": [["ORU", "Crew is back, channel is clear. You coming, or do you want to admire the smell?"]],
+"after_m7": [["ORU", "Lost a railing and half an engine. Best night in years. The bank is right there, when you are ready."]],
+"after_m8": [["MARA", "Two days! He copied my voice and you did everything it said! It called you \"Debtor\", Dex!"], ["MARA", "...I am not angry. I am coming to get you. No. You come to me. Winder's Row, Ilse's shop. Tell nobody but Pip."]],
+"after_m9": [["MARA", "Forty-year-old ink, in your handwriting. I have a theory. I hate it, so I am not telling you."]],
+"after_m10": [["MARA", "The Collector is Orin. Our Orin. And the old man has just shut the market."], ["MARA", "Go home, Dex. Bring him back."]],
+"after_m4": [["ORIN", "I remember most of it. I am sorry about the scythe."], ["MARA", "Everybody is here. Everybody. Eat first, then we climb the tower."]],
+"after_m11": [["MARA", "He offered you noodles. Who DOES that?"]],
+"after_m12": [["MARA", "He is you. He is YOU. I had that theory for a week and it is still stupid."], ["MARA", "Right. Then we know exactly how stubborn he is."]],
+"after_pay": [["MARA", "You are on washing up. For the rest of time."], ["ITO", "Two eggs, no onion. I put one out for him anyway."]],
+"after_break": [["ITO", "The little one asked what time it is, and I told her: early."], ["MARA", "Nobody has a number any more. Orin keeps looking at his wrist and laughing."]],
+"after_gift": [["MARA", "He is telling Nilo how he took over the city. Nilo thinks it is a story about a very silly man."], ["MARA", "You are both going to be late for soup."]],
+"after_debt": [["MARA", "You walked out still owing. Somebody is paying for that, and it is not me."]],
 "tip_telegraphs": [["MARA", "Watch for the glow before a hit. Step out, then answer."]],
 "tip_overclock": [["MARA", "{BORROW} to slow the room. Past zero you are in Debt, and hitting people pays it back."]],
-"tip_shop": [["MARA", "The counter sells power for Chips. Health first, if you ask me. Nobody asks me."]],
+"tip_shop": [["MARA", "Health first, if you ask me. Nobody asks me."]],
 "overtime_open": [["MARA", "The pit is open. It has no bottom floor, I checked."]],
-"ito_hello": [["ITO", "Broth is hot. Sit, eat, keep your head down."], ["ITO", "That light on your wrist talks in its sleep, you know."]],
-"ito_thanks": [["ITO", "You kept my stall standing. Take a Patch Kit, on the house."]],
-"ito_after": [["ITO", "Good broth fixes most things. The rest needs Chips."]],
-"ito_m3": [["ITO", "They read out a number and took them. Please. South arch, behind the blocks."]],
-"ito_after_m3": [["ITO", "They are home. You do not pay here, not ever."], ["ITO", "I saw who threw you off that tower. I was afraid to say. It was him, and he was smiling."]]
+"ito_hello": [["ITO", "Broth is hot. Sit, eat, keep your head down."], ["ITO", "That burn on your hand is my soup pot. You were six, and greedy."]],
+"ito_thanks": [["ITO", "You saved the good pot. Take a Patch Kit, on the house."]],
+"ito_after": [["ITO", "The man in the tower sends down for noodles, you know. Two eggs, no onion. Same as you. Funny."]],
+"ito_m3": [["ITO", "South arch, behind the blocks. Please, Dex."]],
+"ito_after_m3": [["ITO", "They are home. You do not pay here, not ever."], ["ITO", "Fine. You pay a little."]]
 }
 objectives = {
-"head_out": "Go through the south arch"
+"head_out": "Go through the arch",
+"travel": "Next: {TOWN}. Talk to Pip by the arch"
 }

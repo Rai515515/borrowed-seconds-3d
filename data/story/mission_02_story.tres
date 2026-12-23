@@ -4,36 +4,37 @@
 
 [resource]
 script = ExtResource("1")
-provisional = true
+provisional = false
 title = "INTEREST RATES"
 memory_scene = "res://ui/memory/memory_m2.tscn"
-memory_lines = [["", "A rooftop. Summer. A girl with her feet over the edge, laughing."], ["THE GIRL", "You are late again. You are always late."], ["", "She says a name. It is yours."], ["MARA", "Stop. Please stop it there."], ["MARA", "Bad signal. That is all it was."]]
+memory_lines = [["", "A rooftop. Summer. A girl with her feet over the edge, laughing."], ["THE GIRL", "You are late again. You are always late."], ["", "She throws you half an orange. You catch it left-handed."], ["MARA", "That is me, by the way. Your sister. I was wondering when you would notice."], ["MARA", "I am real, I am hiding, and I am not saying where on an open line."]]
 texts = {
 "final_clear": "MEMORY WHOLE - go to the far edge of the roof"
 }
 lines = {
-"intro": [["MARA", "Your next memory is in the air right now, cut in three. Break a relay and I catch the piece."], ["MARA", "Use the planks beside the gaps. I can catch a signal, I cannot catch you."]],
-"a1_start": [["MARA", "First relay is on the raised deck. Somebody has paid for company."]],
+"intro": [["MARA", "They are nervous. Your next memory is going by air, in three pieces, through three relays."], ["MARA", "Use the planks at the gaps. I can catch a signal. I cannot catch you."]],
+"a1_start": [["MARA", "First relay is up on the deck. Funny. They were already waiting."]],
 "pinger": [["MARA", "More drones. {GUN}, and do not stand still."]],
 "relay_left": [["MARA", "They are down, but the relay is still sending. Hit it until it stops."]],
 "relay_1": [["MARA", "First piece. It is warm. Summer, I think."]],
-"a1_clear": [["MARA", "The Courier, with somebody's wages. He knows the planks, so follow his feet."]],
+"a1_clear": [["MARA", "And there is Pip again, with somebody's wages. He knows the planks. Follow his feet."]],
 "courier": [["MARA", "Six tags, same as last time."]],
-"courier_got": [["MARA", "Got him. He is having a bad week."]],
+"courier_got": [["PIP", "You again! Look, if you ever need to go somewhere, and not be shot, ask me!"]],
 "courier_lost": [["MARA", "He is quick. The relays matter more."]],
-"a2_start": [["MARA", "The next relay is up on the far ring. Take a ramp."]],
+"a2_start": [["MARA", "The next relay is on the far ring. Take a ramp."]],
 "winder": [["MARA", "That one spins. Keep away until it is dizzy, then hit it."]],
-"relay_2": [["MARA", "Second piece. Somebody is laughing."], ["PAWNBROKER", "To whoever is on my roof: you are breaking things you already owe me for."]],
-"a2_clear": [["MARA", "So that is his voice. I had forgotten how polite he is."]],
-"timegate": [["MARA", "Stopped time. You used to know a way through that, before they emptied your head."]],
-"a3_start": [["MARA", "Last relay, in the middle of the antennas. Listen to it hum."]],
-"relay_3": [["MARA", "Third piece. I have all of it. I should... let us get to the helipad."]],
-"a3_clear": [["MARA", "It needs open sky to put together. Not far."]],
+"relay_2": [["MARA", "Second piece. Somebody is laughing."], ["PAWNBROKER", "Good evening. You are breaking things on my roof, my boy. And please borrow less. It gives me a cough."]],
+"a2_clear": [["MARA", "\"My boy.\" He says it like he has practised."]],
+"timegate": [["MARA", "Stopped time. You used to walk through that like a door, before they emptied your head."]],
+"a3_start": [["MARA", "Last relay, in the middle of the antennas."]],
+"relay_3": [["MARA", "Third piece. Oh. I know this one. Come on, let us find open sky."]],
+"a3_clear": [["MARA", "The helipad. Not far."]],
 "a4_start": [["MARA", "Fifty seconds and it is whole. Hold the roof for me."]],
-"debt_half": [["MARA", "I felt that one. Never mind. Keep going."]],
-"debt_paid": [["MARA", "There. I can hear myself again."]],
+"a4_clear": [["COLLECTOR", "Nice evening. I am only watching. The cook said you would come this way."], ["MARA", "The cook. Ito?"]],
+"debt_half": [["MARA", "That is a lot of borrowed. Somebody, somewhere, is short."]],
+"debt_paid": [["MARA", "There. All square."]],
 "perch": [["MARA", "Up there you are only a better target."]],
-"debt_cap": [["COLLECTOR", "I can smell that debt from the street."]]
+"debt_cap": [["COLLECTOR", "I can hear him coughing from here."]]
 }
 objectives = {
 "intro": "Cross to the first roof",

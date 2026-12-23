@@ -8,4 +8,5 @@
 [node name="Foreman" instance=ExtResource("1")]
 script = ExtResource("3")
 data = ExtResource("2")
+summon_types = [["ticker", "ticker", "ticker"], ["mender"]]
 model_override = ExtResource("4")

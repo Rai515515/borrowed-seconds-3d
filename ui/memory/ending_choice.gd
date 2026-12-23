@@ -30,7 +30,7 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 16)
 	add_child(v)
 	var l := Label.new()
-	l.text = text.texts["ending_ask_gift" if gift else "ending_ask"]
+	l.text = StoryData.with_keys(text.texts["ending_ask_gift" if gift else "ending_ask"])
 	l.add_theme_font_size_override("font_size", 28)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

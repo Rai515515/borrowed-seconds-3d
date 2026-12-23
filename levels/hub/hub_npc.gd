@@ -22,16 +22,23 @@ var _t: float = 0.0
 
 static var _mesh_cache: Dictionary = {}
 
-static func spawn(kind: String) -> HubNpc:
+static func spawn(kind: String, gear: String = "") -> HubNpc:
 	var n := HubNpc.new()
+	if gear != "" and GearKit.own_model(gear, "npc") != null:   # Duet's own figure has arrived
+		kind = gear
+		gear = ""
 	var path := "res://assets/models/npc_%s/bs3d_npc_%s.glb" % [kind, kind]
+	if kind == "courier":
+		path = "res://assets/models/courier/bs3d_enemy_courier.glb"
 	n.model = (load(path) as PackedScene).instantiate()
 	n.add_child(n.model)
 	var meshes := n.model.find_children("*", "MeshInstance3D", true, false)
 	n.shape = (meshes[0] as MeshInstance3D) if not meshes.is_empty() else null
 	if n.shape != null and n.shape.mesh != null:
 		n.shape.mesh = _without_telegraph(n.shape.mesh)
-	n.name = "Npc_" + kind
+	n.name = "Npc_" + (gear if gear != "" else kind)
+	if gear != "":
+		GearKit.dress(n.model.find_child("Skeleton3D", true, false) as Skeleton3D, gear)
 	n._setup_anim()
 	return n
 

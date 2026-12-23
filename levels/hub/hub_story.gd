@@ -18,6 +18,12 @@ func setup(h: Node) -> void:
 			Save.model.mark_talked("hub_after_" + Save.model.ending)
 			Save.write()
 		return
+	var town: String = hub.town_id
+	if Townsfolk.ARRIVE.has(town) and not Save.model.talked("arrived_" + town):
+		hub.hub_ui.say(Townsfolk.ARRIVE[town])
+		Save.model.mark_talked("arrived_" + town)
+		Save.write()
+		return
 	if Save.model.missions_cleared < 1 and not Save.model.talked("opening"):
 		_play_opening()
 	if Save.model.missions_cleared < 1:
@@ -29,8 +35,9 @@ func setup(h: Node) -> void:
 	if not Save.model.talked("hub_after_first"):
 		_speak("after_first")
 		Save.model.mark_talked("hub_after_first")
-	for n in range(4, 1, -1):   # newest story beat first; one per visit
-		if Save.model.cleared(str(n)) and not Save.model.talked("hub_after_m%d" % n):
+	for k in range(Campaign.ORDER.size() - 2, 0, -1):   # newest story beat first; one per visit, in the town it belongs to
+		var n := int(Campaign.ORDER[k])
+		if Campaign.town_of(str(n)) == town and Save.model.cleared(str(n)) and not Save.model.talked("hub_after_m%d" % n):
 			_speak("after_m%d" % n)
 			Save.model.mark_talked("hub_after_m%d" % n)
 			break
@@ -41,7 +48,7 @@ func setup(h: Node) -> void:
 
 ## Tip timer: one tip every tip_every_s while the player is free to move.
 func tick(delta: float) -> void:
-	if TIP_ORDER.is_empty() or not mara_here():
+	if TIP_ORDER.is_empty() or Save.model.ending != "":
 		return
 	_tip_t += delta
 	if _tip_t >= tip_every_s:
@@ -80,7 +87,7 @@ func on_mara_talk() -> void:
 ## Ito at the noodle stall: 2-3 lines; after the first Mission 1 clear he thanks you
 ## and gives one free Patch Kit, once (flag ito_thanks).
 func on_ito_talk() -> void:
-	if Save.model.ending in ["pay", "break"]:
+	if Save.model.ending != "":
 		_speak("after_" + Save.model.ending)
 		return
 	if Save.model.cleared("2") and not Save.model.cleared("3"):
@@ -97,9 +104,9 @@ func on_ito_talk() -> void:
 		return
 	_speak("ito_hello")
 
-## After Pay or Break she is gone.
+## The hologram on the market corner: until she can come in person (after the Drowned Bank she stops using the open line).
 static func mara_here() -> bool:
-	return Save.model.ending in ["", "gift"]
+	return Save.model.ending == "" and not Save.model.cleared("8")
 
 ## Four cards on black before the very first visit. Skippable.
 func _play_opening() -> void:

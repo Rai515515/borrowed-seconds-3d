@@ -4,33 +4,33 @@
 
 [resource]
 script = ExtResource("1")
-provisional = true
+provisional = false
 title = "REPOSSESSION"
 memory_scene = "res://ui/memory/memory_m3.tscn"
-memory_lines = [["", "A desk. Good paper. Rain on a tall window."], ["PAWNBROKER", "One lifetime, held in trust. I pay it out by the second, for as long as you are useful."], ["", "A hand signs. You know the scar. It is your hand."], ["PAWNBROKER", "And for whom shall I make it out?"], ["MARA", "...It cuts out there. I am sorry."]]
+memory_lines = [["", "A desk. Good paper. Rain on a tall window."], ["PAWNBROKER", "Sign here, and every wrist in the city will wear your work."], ["", "A left hand signs. It is yours. The drawing on the desk is the clock on every wrist you have ever seen."], ["MARA", "You built the Dial, Dex. You meant it so people could GIVE time. He sold it so they could owe it."], ["MARA", "I should have told you. You looked so happy, not knowing."]]
 texts = {
 "final_clear": "THE GATE IS OPEN - walk out"
 }
 lines = {
-"intro": [["MARA", "Ito hid you under his stall, so the Bailiffs took his family. That is the price list here."], ["MARA", "The depot is behind these blocks. We are going through it."]],
+"intro": [["MARA", "They took Wen and little Nilo, and the price was your route. Ito paid it. I would have, too."], ["MARA", "The depot is behind these blocks. We are going through it."]],
 "a1_start": [["MARA", "A Bailiff. Combos bounce off that shield: {HEAVY} to break it, or get behind him."]],
 "a1_clear": [["MARA", "Look at the furniture in the rain. Nobody had time to pack."]],
-"a2_start": [["MARA", "The two lit cells at the back. Ito's wife, and his grandchild."]],
+"a2_start": [["MARA", "The two lit cells at the back. Wen and Nilo."]],
 "pod_left": [["MARA", "The yard is quiet. Break the cells open."]],
-"pod_1": [["ITO'S WIFE", "The other one! Leave me, get the other one!"]],
-"pod_2": [["ITO'S WIFE", "You are the one from under the stall. He said you had bad manners and good timing."], ["MARA", "He is not wrong about either."]],
-"a2_clear": [["MARA", "They know the way home. We are not finished here."]],
+"pod_1": [["WEN", "The other one! Leave me, get the little one!"]],
+"pod_2": [["WEN", "You always did have bad manners and good timing."], ["NILO", "He is the one from the picture! The one who broke the soup pot!"]],
+"a2_clear": [["MARA", "They know the way home. We have shopping to do."]],
 "timegate": [["MARA", "Stopped time again. The trick is on its way, I think."]],
-"a3_start": [["PAWNBROKER", "You will find the vault, I expect. Do read the paper before you judge me."], ["MARA", "Every clock on these shelves was somebody's. Do not listen to him."]],
+"a3_start": [["PAWNBROKER", "You will find the vault, I expect. Read the paper before you judge me. You will see I kept it tidy."], ["MARA", "Do not answer him. He likes it."]],
 "a3_clear": [["MARA", "The vault is where he keeps what he takes off people. Some of it is yours."]],
-"gauntlets": [["MARA", "Those are your fists. They took them off you the night you climbed the tower. {SWITCH} to change weapon."], ["MARA", "And the Rewind Dash is back: dodge INTO stopped time. Take the memory, too."]],
-"a4_start": [["MARA", "They brought every shield they own. Your fists break those."]],
+"gauntlets": [["MARA", "Your old fists. You built those to lift engines. {SWITCH} to change weapon."], ["MARA", "And the Rewind Dash is back: dodge INTO stopped time."]],
+"a4_start": [["MARA", "They brought every shield they own. Show them the engine lifters."]],
 "winder": [["MARA", "Spinner. Let it get dizzy."]],
 "pinger": [["MARA", "Drone, up high."]],
-"debt_half": [["MARA", "Borrow if you must. I am only... tired."]],
-"debt_paid": [["MARA", "Thank you. You did not have to do that so fast."]],
+"debt_half": [["MARA", "Easy. Borrowing is a habit, you know. It runs in the city."]],
+"debt_paid": [["MARA", "Clean again. Mum would be proud."]],
 "perch": [["MARA", "Up there you are only a better target."]],
-"debt_cap": [["COLLECTOR", "You free two and owe for ten. I will collect."]]
+"debt_cap": [["COLLECTOR", "He has taken to his bed. Stop that."]]
 }
 objectives = {
 "intro": "Find the Bailiffs' depot",

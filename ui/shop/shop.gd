@@ -4,13 +4,15 @@ extends CanvasLayer
 signal closed
 const TABS := ["Attributes", "Moves", "Consumables"]
 var tab: int = 0
+var store: String = "pawn"
 var tab_buttons: Array[Button] = []
 var list: VBoxContainer
 var chips_label: Label
 var panel: PanelContainer
 
-static func open(parent: Node) -> Shop:
+static func open(parent: Node, which: String = "pawn") -> Shop:
 	var s := Shop.new()
+	s.store = which
 	parent.add_child(s)
 	return s
 
@@ -35,7 +37,7 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 10)
 	panel.add_child(v)
 	var title := Label.new()
-	title.text = "PAWN & SECONDS"
+	title.text = ShopData.STORES[store]["name"]
 	title.add_theme_font_size_override("font_size", 30)
 	v.add_child(title)
 	chips_label = Label.new()
@@ -43,6 +45,7 @@ func _ready() -> void:
 	v.add_child(chips_label)
 	var tabs := HBoxContainer.new()
 	v.add_child(tabs)
+	tabs.visible = _tabbed()
 	for i in TABS.size():
 		var b := Button.new()
 		b.text = TABS[i]
@@ -59,11 +62,16 @@ func _ready() -> void:
 	leave.pressed.connect(close)
 	v.add_child(leave)
 	show_tab(0)
-	tab_buttons[0].grab_focus()
+	(tab_buttons[0] if _tabbed() else list.get_child(0) as Button).grab_focus()
 	(load("res://ui/touch/touch_controls.gd") as GDScript).fit(self)
 
+func _tabbed() -> bool:
+	return ShopData.STORES[store].get("tabs", false)
+
 func ids_in(t: int) -> Array:
-	return [ShopData.ATTRIBUTES, ShopData.MOVES, ShopData.CONSUMABLES][t].keys()
+	if not _tabbed():
+		return ShopData.STORES[store]["items"]
+	return [ShopData.PAWN_ATTRIBUTES, ShopData.MOVES.keys(), ShopData.PAWN_ITEMS][t]
 
 func label_for(id: String) -> String:
 	var m: SaveModel = Save.model
@@ -77,6 +85,10 @@ func label_for(id: String) -> String:
 		entry = ShopData.MOVES[id]
 		if price < 0:
 			tag = "OWNED"
+	elif ShopData.COATS.has(id):
+		entry = ShopData.COATS[id]
+		if price < 0:
+			tag = "WEARING" if m.coat == id else "OWNED: put on"
 	else:
 		entry = ShopData.CONSUMABLES[id]
 		if price < 0:
@@ -104,7 +116,13 @@ func show_tab(t: int) -> void:
 
 func purchase(id: String) -> void:
 	var idx := ids_in(tab).find(id)
-	if Save.buy(id):
+	var had: bool = Save.model.owns(id)
+	if ShopData.COATS.has(id) and (had or Save.buy(id)):
+		Save.model.coat = "" if Save.model.coat == id else id
+		Save.write()
+		get_tree().call_group("player", "wear_coat")
+		Sfx.play(self, "pickup")
+	elif Save.buy(id):
 		Sfx.play(self, "pickup")
 	else:
 		Sfx.play(self, "block")

@@ -31,6 +31,8 @@ const WALKERS := {
 signal interacted(id: StringName)
 const LIGHT_COLORS := {"cyan": Color(0.0, 0.85, 1.0), "magenta": Color(1.0, 0.15, 0.7),
 	"amber": Color(1.0, 0.6, 0.2), "green": Color(0.3, 1.0, 0.4), "purple": Color(0.62, 0.3, 1.0)}
+@export var town_id: String = "market"
+var people: TownsPeople
 var level: Node3D
 var player: Player
 var rig: CameraRig
@@ -78,7 +80,8 @@ func _ready() -> void:
 	player.hub_mode = true
 	rig.target = player
 	rig.global_position = player.global_position + Vector3(0, rig.pivot_height, 0)
-	mission = next_mission()
+	Save.model.town = town_id
+	mission = next_mission_here()
 	_make_prompt()
 	_register_interacts()
 	_make_shop_blocker()
@@ -88,16 +91,19 @@ func _ready() -> void:
 	_spawn_crowd()
 	_make_board_labels()
 	_make_arrow()
-	if Save.model.ending == "gift":
-		player.visual.as_hologram()
 	hub_ui = HubUi.new()
 	add_child(hub_ui)
+	people = TownsPeople.new()
+	people.name = "People"
+	add_child(people)
+	people.setup(self, town_id)
 	_setup_overtime()
 	_setup_debt_display()
 	story = HubStory.new()
 	story.name = "Story"
 	add_child(story)
 	story.setup(self)
+	_point_to_next()
 	interacted.connect(_on_interacted)
 	GameState.set_state(&"hub")
 
@@ -125,25 +131,96 @@ func _physics_process(_delta: float) -> void:
 	story.tick(_delta)
 	var p := player.global_position
 	# walking into the exit street (before Mission 1): Mara's line, once
-	if p.z >= 15.0 and not Save.model.talked("hub_before_m%d" % mission):
+	if _entry != null and p.distance_to(_entry.global_position) < 8.5 and not Save.model.talked("hub_before_m%d" % mission):
 		story.say_before(mission)
 	# mission_01_entry is a cube marker: its scale is the half size (3.5 x 1.5 x 1.5)
 	if _entry != null:
 		var d := p - _entry.global_position
 		if absf(d.x) <= _entry.scale.x and absf(d.z) <= _entry.scale.z:
-			_play_title_card((HUB_TEXT.texts["replay"] + "\n" if Save.model.ending != "" else "") + HUB_TEXT.texts["mission_%d" % mission], MISSION_SCENE % mission)
+			if not Save.model.unlocked(mission):
+				return
+			_play_title_card(_act_line() + (HUB_TEXT.texts["replay"] + "\n" if Save.model.ending != "" else "") + HUB_TEXT.texts["mission_%d" % mission], MISSION_SCENE % mission)
 			return
 	if _door != null:
 		var dd := p - _door.global_position
 		if Vector2(dd.x, dd.z).length() <= DOOR_RADIUS:
 			_leave(TRAINING_SCENE)
 
-## The first open mission without a clear (the last one once everything is cleared).
-static func next_mission() -> int:
-	for n in range(1, 6):
-		if not Save.model.cleared(str(n)):
-			return n
-	return 5
+## What this town's arch leads to: its first open mission without a clear, else the newest one it has.
+func next_mission_here() -> int:
+	var best: String = Campaign.missions_of(town_id)[0]
+	for id in Campaign.missions_of(town_id):
+		if Save.model.unlocked(id):
+			best = id
+			if not Save.model.cleared(id):
+				break
+	return int(best)
+
+## The act's name above the title, before the first mission of an act.
+func _act_line() -> String:
+	var id := str(mission)
+	var act: int = Campaign.ACTS[id]
+	var before := Campaign.before(id)
+	return Campaign.ACT_NAMES[act] + "\n" if before == "" or Campaign.ACTS[before] != act else ""
+
+## The story has moved to another town: say so in the objective line.
+func _point_to_next() -> void:
+	var next := Campaign.town_of(Campaign.next_mission())
+	if Save.model.ending == "" and next != town_id and Campaign.town_open(next):
+		objective = (HUB_TEXT.objectives["travel"] as String).replace("{TOWN}", Campaign.TOWNS[next][0])
+		hub_ui.set_objective(objective)
+
+## Floor height at x, z (towns have steps; the market is flat).
+func ground_y(x: float, z: float) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 6.0, z), Vector3(x, -4.0, z), CombatConsts.L_WORLD)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if level.has_method("top_at"):
+		return level.top_at(x, -z)
+	return (hit["position"] as Vector3).y if not hit.is_empty() and (hit["position"] as Vector3).y < 0.5 else 0.0
+
+func open_store(which: String) -> void:
+	if _ui_open:
+		return
+	_begin_ui()
+	Shop.open(self, which).closed.connect(_end_ui)
+
+func open_travel() -> void:
+	if _ui_open:
+		return
+	_begin_ui()
+	var t := TravelPanel.open(self, town_id)
+	t.closed.connect(_end_ui)
+	t.picked.connect(func(id: String) -> void: _play_title_card(Campaign.TOWNS[id][0], Campaign.TOWNS[id][1]))
+
+func ask(text: String, yes: String, then: Callable) -> void:
+	if _ui_open:
+		return
+	_begin_ui()
+	var info := InfoPanel.open(self, text, yes)
+	info.closed.connect(_end_ui)
+	info.accepted.connect(then)
+
+func start_job(id: String) -> void:
+	get_tree().root.set_meta("job_id", id)
+	get_tree().root.set_meta("job_town", Jobs.LIST[id]["town"])
+	_play_title_card("SIDE JOB\n" + String(Jobs.LIST[id]["name"]), "res://levels/missions/job.tscn")
+
+func toast(text: String) -> void:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 34)
+	l.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	l.add_theme_constant_override("outline_size", 10)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	l.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	l.offset_top = 150
+	hub_ui.add_child(l)
+	Sfx.play(self, "pickup")
+	var tw := create_tween()
+	tw.tween_interval(1.8)
+	tw.tween_property(l, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(l.queue_free)
 
 func _leave(next_scene: String) -> void:
 	if _busy:
@@ -270,6 +347,9 @@ func _try_interact() -> void:
 	interacted.emit(_prompt_target["id"])
 
 func _on_interacted(id: StringName) -> void:
+	if String(id).begins_with("npc_"):
+		people.talk(String(id).trim_prefix("npc_"))
+		return
 	match id:
 		&"shop":
 			_open_shop()
@@ -280,7 +360,18 @@ func _on_interacted(id: StringName) -> void:
 		&"mara":
 			story.on_mara_talk()
 		&"ito":
-			story.on_ito_talk()
+			if not people_job("ito"):
+				var regular: bool = Save.model.talked("ito_thanks")
+				story.on_ito_talk()
+				if regular:
+					open_store("noodles")
+
+## Ito is part of the old market, but he hands out jobs like everybody else.
+func people_job(who: String) -> bool:
+	people.info[who] = {"id": who, "name": who.capitalize(), "lines": {}, "store": "noodles"}
+	var did := people._job(who)
+	people.refresh()
+	return did
 
 # ---------- Pawn & Seconds shop (H8) ----------
 ## Invisible wall at the counter front + floor slab under the stall: the glb has no floor/collision
@@ -317,7 +408,7 @@ func _spawn_clerk() -> void:
 	var m := level.get_node_or_null("shop_clerk") as Node3D
 	if m == null:
 		return
-	clerk = HubNpc.spawn("citizen_b")
+	clerk = HubNpc.spawn("citizen_b", "clerk")
 	add_child(clerk)
 	clerk.global_position = m.global_position
 	clerk.tint_body(Color(0.58, 0.56, 0.64))
@@ -395,7 +486,7 @@ func _open_board() -> void:
 	if _ui_open:
 		return
 	_begin_ui()
-	var board := MissionBoard.open(self)
+	var board := MissionBoard.open(self, town_id)
 	board.closed.connect(_end_ui)
 	board.head_out.connect(_on_head_out)
 
@@ -412,7 +503,9 @@ func _on_head_out(picked: int) -> void:
 
 func _make_board_labels() -> void:
 	var m: SaveModel = Save.model
-	for i in range(1, 6):
+	var mine := Campaign.missions_of(town_id)
+	for i in range(1, mini(mine.size(), 5) + 1):
+		var id: String = mine[i - 1]
 		var slot := level.get_node_or_null("board_slot_%d" % i) as Node3D
 		if slot == null:
 			continue
@@ -421,13 +514,13 @@ func _make_board_labels() -> void:
 		level.add_child(l)
 		l.global_position = slot.global_position + slot.global_transform.basis.z * 0.04
 		l.global_rotation = slot.global_rotation
-		var rank := m.best_rank_of(str(i))
-		l.text = "%d\n%s" % [i, rank if rank != "" else "--"]
+		var rank := m.best_rank_of(id)
+		l.text = "%d\n%s" % [Campaign.number(id), rank if rank != "" else "--"]
 		l.font_size = 48
 		l.pixel_size = 0.004
 		l.outline_size = 12
 		l.outline_modulate = Color(0, 0, 0, 0.95)
-		l.modulate = Color(1.0, 0.85, 0.35) if m.unlocked(i) else Color(0.62, 0.62, 0.72)
+		l.modulate = Color(1.0, 0.85, 0.35) if m.unlocked(id) else Color(0.62, 0.62, 0.72)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		board_labels.append(l)
 

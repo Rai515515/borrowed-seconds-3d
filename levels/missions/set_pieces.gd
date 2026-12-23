@@ -4,6 +4,16 @@ extends Node
 ## the Gauntlets on their pedestal, walls that move with Debt, alley ambushes and the tower lift.
 ## All of it comes from marker names in the level (order book 9.x), so a level without markers simply has none.
 const CACHE_CHIPS := 300
+## What lies in the hidden boxes besides Chips: small things that turn out to matter.
+const KEEPSAKES := {
+	"2": [["", "Under the Chips: a broken umbrella. A tag says \"Dex owes me one of these. M.\""]],
+	"3": [["", "Under the Chips: a child's drawing of a noodle stall. Two children. The small one has a bandaged hand."]],
+	"6": [["", "Under the Chips: a receipt for noodles, forty years of them. Two eggs, no onion."]],
+	"8": [["", "Under the Chips: a cassette with your sister's voice on it, cut up into single words."]],
+	"9": [["", "Under the Chips: a library card. Your name, your face. The stamp on it is from forty years ahead."]],
+	"10": [["", "Under the Chips: half a kite. The other half must be somewhere."]],
+	"4": [["", "Under the Chips: the other half of a kite. \"Property of Orin, age 11.\""]],
+}
 const SHIFT_AT := 5.0          # Debt that moves the walls, and the lower value that lets them go back
 const SHIFT_BACK_AT := 3.0
 const SHIFT_SPEED := 3.0
@@ -15,6 +25,7 @@ var gates: Array[TimeGate] = []
 var caches: Dictionary = {}               # node -> save flag
 var shift: Array = []                     # [node, closed position, open position]
 var shifted: bool = false
+var _shift_t: float = 0.0
 var pedestal: Node3D
 var freed: Array[Node3D] = []
 var ambushed: Dictionary = {}
@@ -79,7 +90,8 @@ func show_pending(arena: int) -> void:
 func _on_broken(t: MissionTarget) -> void:
 	var left := targets.filter(func(x: MissionTarget) -> bool: return x.is_alive()).size()
 	var root := get_tree().current_scene
-	PopText.spawn(root, t.global_position + Vector3(0, 2.8, 0), "RELAY DOWN  %d / %d" % [targets.size() - left, targets.size()] if t.kind == "relay" else "FREED", Color(0.4, 1.0, 0.9))
+	var word: String = mc.story.text.texts.get("relay_word", "RELAY")
+	PopText.spawn(root, t.global_position + Vector3(0, 2.8, 0), "%s DOWN  %d / %d" % [word, targets.size() - left, targets.size()] if t.kind == "relay" else mc.story.text.texts.get("pod_word", "FREED"), Color(0.4, 1.0, 0.9))
 	mc.story.say("%s_%d" % [t.kind, targets.size() - left])
 	StyleMeter.add_bonus(60.0)
 	if t.inside != null:
@@ -90,7 +102,9 @@ func _on_broken(t: MissionTarget) -> void:
 		mc._on_arena_finished(mc.current_arena)
 
 func _lock_in(t: MissionTarget, child: bool) -> void:
-	var npc := HubNpc.spawn("citizen_a" if child else "citizen_b")   # stand-ins for Ito's wife and grandchild (order 4.3)
+	var family := mc.mission_id == "3"
+	child = child and family
+	var npc := HubNpc.spawn("citizen_a" if child else "citizen_b", ("child" if child else "wife") if family else "cap")
 	t.add_child(npc)
 	npc.scale = Vector3.ONE * (0.68 if child else 0.95)
 	npc.position.y = 0.2
@@ -154,6 +168,7 @@ func _physics_process(delta: float) -> void:
 			Save.model.mark_talked(caches[c])
 			caches.erase(c)
 			mc.loot.earned += CACHE_CHIPS
+			mc.hud.say(KEEPSAKES.get(mc.mission_id, []))
 			PopText.spawn(get_tree().current_scene, p + Vector3(0, 2.4, 0), "HIDDEN CACHE  +%d CHIPS" % CACHE_CHIPS, Color(1.0, 0.85, 0.2))
 			Sfx.play(get_tree().current_scene, "pickup")
 			Save.write()
@@ -170,11 +185,17 @@ func _physics_process(delta: float) -> void:
 func _move_walls(delta: float) -> void:
 	if shift.is_empty():
 		return
-	if not shifted and TimeDebt.debt >= SHIFT_AT:
+	var every := float(mc.level.get_meta("shift_every", 0.0))
+	if every > 0.0:                     # the archive: bookcases on rails, by the clock
+		_shift_t += delta * TimeDebt.world_scale
+		if _shift_t >= every:
+			_shift_t = 0.0
+			shifted = not shifted
+	elif not shifted and TimeDebt.debt >= SHIFT_AT:
 		shifted = true
 		mc.story.say("shift")
 		Events.camera_shake_requested.emit(0.12, 0.5)
-	elif shifted and TimeDebt.debt <= SHIFT_BACK_AT:
+	elif every <= 0.0 and shifted and TimeDebt.debt <= SHIFT_BACK_AT:
 		shifted = false
 	for s in shift:
 		var n := s[0] as Node3D

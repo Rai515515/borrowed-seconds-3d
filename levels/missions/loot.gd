@@ -21,6 +21,10 @@ func setup(controller: MissionController) -> void:
 			run_items[id] = true
 	if not run_items.is_empty():
 		Save.write()
+	if run_items.has("tea"):
+		TimeDebt.max_seconds += 4.0
+		TimeDebt.earn(4.0)
+	mc.player.apply_loadout()
 	if run_items.has("coffee"):
 		_coffee_left = 5.0
 		TimeDebt.no_drain = true
@@ -31,6 +35,7 @@ func setup(controller: MissionController) -> void:
 	mc.arena_cleared.connect(func(_a: int) -> void: clear_effects())
 
 func _exit_tree() -> void:
+	run_items = {}
 	StyleMeter.decay_mult = 1.0
 	TimeDebt.no_drain = false
 
@@ -75,6 +80,10 @@ func _free(at: Vector3) -> bool:
 	q.transform.origin = Vector3(at.x, y + 0.5, at.z)
 	q.collision_mask = CombatConsts.L_WORLD
 	return absf(y - z) < 0.7 and mc.level.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+## Lucky Bolt: a quarter more Chips at the end.
+func bonus(n: int) -> int:
+	return int(n * 1.25) if run_items.has("charm") else n
 
 func grace() -> void:
 	if not grace_given:

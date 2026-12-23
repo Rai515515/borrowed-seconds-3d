@@ -4,41 +4,41 @@
 
 [resource]
 script = ExtResource("1")
-provisional = true
+provisional = false
 title = "FORECLOSURE"
-memory_scene = "res://ui/memory/memory_m4.tscn"
-memory_lines = [["", "The hospital bed again. This time the picture does not cut out."], ["", "The hand is your sister's. Her name is Mara."], ["MARA", "The doctors gave me a week. You gave me everything you had."], ["MARA", "He keeps your years and drips them into me, a second at a time. When you borrow past your own, it comes out of mine."], ["MARA", "The ten you woke up with were mine, too. I would do it again."]]
+memory_scene = ""
+memory_lines = []
 texts = {
 "boss_name": "THE COLLECTOR",
 "boss_retry": "RETRY - THE COLLECTOR",
-"boss_down": "THE COLLECTOR RESTS",
+"boss_down": "ORIN IS FREE",
 "boss_cracked": "MASK BROKEN",
 "final_clear": "PLAZA CLEAR"
 }
 lines = {
-"intro": [["PAWNBROKER", "Attention. One account has been stealing from me. Until it is closed, every loan in the district is due tonight."], ["MARA", "He means you. Stay near me."]],
-"a1_start": [["MARA", "The clocks all stopped at one minute to midnight. He wants everybody to look at them."]],
-"a1_clear": [["MARA", "I am fine. Keep walking."]],
-"shift": [["MARA", "The walls moved. They follow your debt now, so owe him less."]],
+"intro": [["PAWNBROKER", "Attention. The Night Market is closed. Every loan is due tonight. I am sorry. I really am."], ["MARA", "He is doing this because we are close. Go home and stop it."]],
+"a1_start": [["MARA", "All the clocks stopped at a minute to midnight. He always was dramatic."]],
+"a1_clear": [["MARA", "People are hiding in the arcade. Keep going."]],
+"shift": [["MARA", "The walls moved! They follow your debt. Owe less and they behave."]],
 "a2_start": [["MARA", "This court is not standing still. Neither should you."]],
-"a2_clear": [["MARA", "When you borrow... no. After."]],
+"a2_clear": [["MARA", "Dex, listen. The man under that mask is Orin. Do not break him. Just stop him."]],
 "a3_start": [["MARA", "Some of these walls are cracked through. A few good hits would do it."]],
-"a3_clear": [["MARA", "You are getting better at this. I wish it cost less."]],
+"a3_clear": [["MARA", "He used to fix kites. Orin, I mean. Badly."]],
 "timegate": [["MARA", "Dash into it. You remember how."]],
 "a4_start": [["MARA", "Watch the canal. They like it down there."]],
-"a4_clear": [["MARA", "The Collector is in the plaza. They wound him up again, and gave him your last memory to carry."]],
-"a5_start": [["MARA", "Last street. Do not borrow more than you must. Please."]],
-"debt_half": [["MARA", "That hurts. Sorry. Keep fighting."]],
-"debt_paid": [["MARA", "Better."]],
-"boss": [["COLLECTOR", "I told you. He always winds me up again."], ["COLLECTOR", "I climbed that tower too, once. With a sword, and somebody's name in my mouth."]],
-"phase2": [["COLLECTOR", "I paid for her until there was no her. Then I kept paying."]],
-"phase3": [["COLLECTOR", "What was her name? Somebody must know."], ["MARA", "When the floor lights up, stand in the dark slices."]],
+"a4_clear": [["MARA", "He is in the plaza. The mask is what winds him. Crack the mask."]],
+"a5_start": [["MARA", "Last street. Everybody we know is behind those shutters."]],
+"debt_half": [["MARA", "Half your limit, Dex."]],
+"debt_paid": [["MARA", "Good. Now go and get him."]],
+"boss": [["COLLECTOR", "Back again. I am supposed to bring you in whole. He never says why."], ["MARA", "Orin! It is Mara! You owe me a kite!"]],
+"phase2": [["COLLECTOR", "...Kite?"], ["MARA", "It is working! Hit the mask!"]],
+"phase3": [["COLLECTOR", "There were three stools. Why do I know that there were three stools?"], ["MARA", "When the floor lights up, stand in the dark slices."]],
 "perch": [["MARA", "Up there you are only a better target."]],
-"debt_cap": [["COLLECTOR", "There it is. The number that made me."]],
-"boss_dead": [["COLLECTOR", "Ask yours... whose seconds... she spends."], ["MARA", "Take the memory. Go on. It is time."]]
+"debt_cap": [["COLLECTOR", "The old man is screaming. Can you not hear him?"]],
+"boss_dead": [["ORIN", "...Dex? You look terrible."], ["MARA", "So do you, you idiot. So do you. Get him to the shop, the market is safe."]]
 }
 objectives = {
-"intro": "Find out why the clocks stopped",
+"intro": "Go home to the Night Market",
 "a1": "Clear Dead Clock Square",
 "alley1": "Go on to the court",
 "a2": "Clear the Shifting Court (Debt moves the walls)",
@@ -48,6 +48,6 @@ objectives = {
 "a4": "Clear the Drain Canal",
 "alley4": "Go to Pawn Plaza",
 "a5": "Clear the plaza",
-"boss": "Defeat the Collector",
-"end": "Go to the pawn shop door"
+"boss": "Crack the Collector's mask",
+"end": "Take Orin to the shop"
 }

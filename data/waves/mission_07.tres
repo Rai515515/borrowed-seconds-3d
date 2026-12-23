@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MissionWaves" format=3]
+
+[ext_resource type="Script" path="res://data/waves/mission_waves.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+max_alive = 8
+arenas = [[PackedStringArray("cuckoo", "clocker", "clocker"), PackedStringArray("ticker", "ticker", "rusher"), PackedStringArray("cuckoo", "deckhand", "clocker")], [], [PackedStringArray("ticker", "ticker", "ticker", "harpooner"), PackedStringArray("cuckoo", "cuckoo", "rusher", "rusher"), PackedStringArray("deckhand+", "cuckoo", "ticker", "ticker")]]
+hold_arena = 1
+hp_mult = 1.2
+dmg_mult = 1.0
+ambushes = []
+hold_s = 60.0
+hold_alive = 4
+hold_mix = PackedStringArray("clocker", "ticker", "rusher", "harpooner", "clocker")
+hold_elite = "deckhand"
+hold_elite_at = 22.0

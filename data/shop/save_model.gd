@@ -12,6 +12,11 @@ var best_time: Dictionary = {}    # mission id ("1") -> best clear time in secon
 var overtime_unlocked: bool = false
 var talked_flags: Dictionary = {} # talked_* flags: flag name -> true
 var ending: String = ""          # the last ending chosen: "pay", "break", "gift" (the hub shows it)
+var borrowed: Dictionary = {}     # mission id -> fewest seconds borrowed past zero in one clear
+var falls: int = 0                # every time he went down, all game: somebody has been counting
+var town: String = "market"       # where he is: Continue starts here
+var jobs: Dictionary = {}         # side job id -> "open" / "ready" / "done"
+var coat: String = ""             # coat colour bought from the tailor, worn
 var best_floor: int = 0           # Overtime: highest floor cleared
 var touch: Dictionary = {}        # BATCH 2 P1.3: touch control settings (TouchSettings.to_dict())
 var _extra: Dictionary = {}       # keys from a newer save that this build does not know
@@ -36,6 +41,8 @@ func price(id: String) -> int:
 		return -1 if owns(id) else ShopData.MOVES[id]["price"]
 	if ShopData.CONSUMABLES.has(id):
 		return -1 if carried(id) else ShopData.CONSUMABLES[id]["price"]
+	if ShopData.COATS.has(id):
+		return -1 if owns(id) else ShopData.COATS[id]["price"]
 	return -1
 
 func buy(id: String) -> bool:
@@ -45,7 +52,7 @@ func buy(id: String) -> bool:
 	chips -= p
 	if ShopData.ATTRIBUTES.has(id):
 		levels[id] = level(id) + 1
-	elif ShopData.MOVES.has(id):
+	elif ShopData.MOVES.has(id) or ShopData.COATS.has(id):
 		moves[id] = true
 	else:
 		items[id] = 1
@@ -77,16 +84,32 @@ func best_time_of(mission: String) -> float:
 func cleared(mission: String) -> bool:
 	return best_rank_of(mission) != ""
 
-## Missions open in order; "1" always.
-func unlocked(mission: int) -> bool:
-	return mission <= 1 or cleared(str(mission - 1))
+## Missions open in the order of Campaign.ORDER; the first always, and whatever an older save has already cleared.
+func unlocked(mission: Variant) -> bool:
+	var before := Campaign.before(str(mission))
+	return before == "" or cleared(before) or cleared(str(mission))
 
-## The hidden ending: SS or better on every mission. `last` = this run's grade for Mission 5.
+## Seconds borrowed past zero, best run of every mission added up (a mission never played counts as nothing).
+func borrowed_total() -> float:
+	var sum := 0.0
+	for k in borrowed:
+		sum += float(borrowed[k])
+	return sum
+
+func note_borrowed(mission: String, amount: float) -> void:
+	if not borrowed.has(mission) or amount < float(borrowed[mission]):
+		borrowed[mission] = snappedf(amount, 0.1)
+
+## The best ending: S or better on every mission, OR hardly anything borrowed. `last` = this run's grade for the finale.
 func gift_open(last: String) -> bool:
-	for i in range(1, 5):
-		if StyleMeter.RANKS.find(best_rank_of(str(i))) < 5:
-			return false
-	return StyleMeter.RANKS.find(last) >= 5 or StyleMeter.RANKS.find(best_rank_of("5")) >= 5
+	var all_s := true
+	for id in Campaign.ORDER:
+		var best := StyleMeter.RANKS.find(best_rank_of(id))
+		if id == Campaign.ORDER[-1]:
+			best = maxi(best, StyleMeter.RANKS.find(last))
+		if best < Campaign.GOOD_RANK:
+			all_s = false
+	return all_s or borrowed_total() <= Campaign.GOOD_BORROWED
 
 func talked(flag: String) -> bool:
 	return bool(talked_flags.get(flag, false))
@@ -108,6 +131,11 @@ func to_dict() -> Dictionary:
 	d["touch"] = touch
 	d["ending"] = ending
 	d["best_floor"] = best_floor
+	d["borrowed"] = borrowed
+	d["falls"] = falls
+	d["town"] = town
+	d["jobs"] = jobs
+	d["coat"] = coat
 	return d
 
 func from_dict(d: Dictionary) -> void:
@@ -122,9 +150,15 @@ func from_dict(d: Dictionary) -> void:
 	talked_flags = d.get("talked", {}) if d.get("talked") is Dictionary else {}
 	ending = String(d.get("ending", ""))
 	best_floor = int(d.get("best_floor", 0))
+	borrowed = d.get("borrowed", {}) if d.get("borrowed") is Dictionary else {}
+	falls = int(d.get("falls", 0))
+	town = String(d.get("town", "market"))
+	jobs = d.get("jobs", {}) if d.get("jobs") is Dictionary else {}
+	coat = String(d.get("coat", ""))
 	touch = d.get("touch", {}) if d.get("touch") is Dictionary else {}
 	_extra = {}
 	for k in d:
 		if not ["chips", "levels", "moves", "items", "missions_cleared", "best_rank", "best_time",
-				"overtime_unlocked", "talked", "touch", "best_floor", "ending"].has(k):
+				"overtime_unlocked", "talked", "touch", "best_floor", "ending",
+				"borrowed", "falls", "town", "jobs", "coat"].has(k):
 			_extra[k] = d[k]

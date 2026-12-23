@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="StoryData" format=3]
+
+[ext_resource type="Script" path="res://data/story/story_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+provisional = false
+title = "THE OLD WORKSHOP"
+memory_scene = "res://ui/memory/memory_m1.tscn"
+memory_lines = [["", "The same small room. Three stools, one heater. Mum asleep in the corner."], ["MARA", "You, me and Orin. We ran on soup and other people's broken watches."], ["ORIN", "If this works, Dex, nobody ever has to leave early again."], ["", "He is laughing. He has a burn on his sleeve and no mask."], ["MARA", "I looked for Orin for four years. I think you have been fighting him."]]
+texts = {
+"boss_name": "THE FOREMAN",
+"boss_retry": "RETRY - THE FOREMAN",
+"boss_down": "SHIFT OVER",
+"boss_cracked": "CLOCKED OUT",
+"final_clear": "THE KEY IS CUT",
+"relay_word": "POWER BOX"
+}
+lines = {
+"intro": [["MARA", "Home. You, me and Orin, three stools and one heater. He turned it into a factory."], ["MARA", "We cut the key on your old bench. If the Foreman lets us."]],
+"a1_start": [["MARA", "The belts pull. Use them, or let them carry somebody else."]],
+"a1_clear": [["MARA", "They make nine thousand Dials a day in here. You made one."]],
+"timegate": [["MARA", "That was the coal store. We hid biscuits in it."]],
+"a2_start": [["MARA", "Two power boxes at the back. Without them the big doors stay shut."]],
+"relay_left": [["MARA", "The power box, Dex."]],
+"relay_1": [["MARA", "One."]],
+"relay_2": [["MARA", "Two. Lights out for the night shift."]],
+"a2_clear": [["MARA", "Assembly hall. I will talk your bench awake, it needs about a minute."]],
+"a3_start": [["MARA", "Fifty-five seconds. It is cutting. Keep them off the belts."]],
+"a3_clear": [["MARA", "It is cut! It is even straight. Now, the Foreman is standing on the way out."]],
+"a4_start": [["MARA", "Every one of these gears was a drawing on our kitchen wall."]],
+"boss": [["FOREMAN", "UNAUTHORISED PERSON ON THE FLOOR. ORDERS: NO MARKS ON THE FACE."], ["MARA", "Why does he care about your face?"]],
+"phase2": [["FOREMAN", "PRODUCTION WILL CONTINUE."], ["MARA", "The rings go outward. Jump each one as it reaches you."]],
+"phase3": [["FOREMAN", "OVERTIME IS NOT PAID."], ["MARA", "He is shaking himself apart. Stay between the lanes."]],
+"debt_half": [["MARA", "Pay some back. I mean it."]],
+"debt_paid": [["MARA", "Good."]],
+"perch": [["MARA", "Down. Mum said no standing on the bench."]],
+"debt_cap": [["PAWNBROKER", "(very quietly) Please."]],
+"boss_dead": [["FOREMAN", "SHIFT... OVER."], ["MARA", "There is a tin behind the bench. It is yours. It is the fourth one."]]
+}
+objectives = {
+"intro": "Go in through the loading door",
+"a1": "Clear the loading hall",
+"alley1": "Go on to the gear hall",
+"a2": "Clear the gear hall and break both power boxes",
+"relay": "Break the power box",
+"alley2": "Go on to assembly",
+"a3": "Guard the bench while the key is cut",
+"alley3": "Take the key and leave",
+"a4": "Get past the Foreman",
+"boss": "Defeat the Foreman",
+"end": "Open the tin"
+}

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="StoryData" format=3]
+
+[ext_resource type="Script" path="res://data/story/story_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+provisional = false
+title = "SIDE JOB"
+memory_scene = ""
+memory_lines = []
+texts = {
+"final_clear": "JOB DONE - leave by the far end"
+}
+lines = {
+"intro": [],
+"perch": [["MARA", "Up there you are only a better target."]]
+}
+objectives = {
+"intro": "Go in",
+"a1": "Finish the job",
+"a1_done": "Leave by the far end"
+}

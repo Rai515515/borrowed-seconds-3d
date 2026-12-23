@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="StoryData" format=3]
+
+[ext_resource type="Script" path="res://data/story/story_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+provisional = false
+title = ""
+memory_scene = ""
+memory_lines = []
+texts = {
+
+}
+lines = {
+"deckhand": [["MARA", "Big one. He walks through light hits, so {HEAVY} him, or keep moving."]],
+"harpooner": [["MARA", "Harpoon. The line on the floor is where it goes. Do not be there."]],
+"ticker": [["ORU", "Bomb on legs! Shoot it while it is standing next to its friends!"]],
+"cuckoo": [["ORU", "Look up! Step out of the ring when it drops!"]],
+"mender": [["MARA", "The white coat is fixing the others. Break that one first."]],
+"skipper": [["MARA", "That one skips. When it vanishes, it is already behind you."]],
+"lancer": [["MARA", "Lancer. He charges twice: dodge, then dodge again."]],
+"elite": [["MARA", "Gold on that one. It hits harder and does not flinch. It also pays triple."]]
+}
+objectives = {
+
+}

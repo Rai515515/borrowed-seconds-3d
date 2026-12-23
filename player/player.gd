@@ -77,6 +77,8 @@ var _lock_held: float = -1.0
 var _stick_flicked: bool = false
 # --- attributes (set from the save by apply_loadout) ---
 var damage_mult: float = 1.0
+var fist_mult: float = 1.0
+var heal_hp: float = HEAL_HP
 var tick_damage: float = TICK_DAMAGE
 var tick_mag: int = 6
 var shots_left: int = 6
@@ -88,6 +90,7 @@ var _second_used: bool = false
 var _heavy_used: bool = false
 var _gun_held_t: float = 0.0
 var _tethered: bool = false
+var weapon_locked: bool = false      # a side job said: fists only
 var weapon: StringName = &"blade"   # or &"gauntlets" (from Mission 3)
 var hub_mode: bool = false     # Night Market hub: no lock-on, Overclock, Tick or heal
 
@@ -114,12 +117,20 @@ func _ready() -> void:
 ## Attributes bought in the shop.
 func apply_loadout() -> void:
 	var s: SaveModel = Save.model
-	health.max_health = s.value("vitality")
+	health.max_health = s.value("vitality") + (25.0 if Loot.run_items.has("broth") else 0.0)
 	health.heal_full()
-	damage_mult = s.value("edge")
+	damage_mult = s.value("edge") * (1.12 if Loot.run_items.has("skewer") else 1.0)
+	fist_mult = s.value("weight")
+	heal_hp = HEAL_HP * s.value("mend")
+	wear_coat()
 	tick_mag = int(s.value("tickmag"))
 	shots_left = tick_mag
 	tick_damage = TICK_DAMAGE * (1.0 + 0.1 * s.level("tickmag"))
+
+## Colour from the tailor (looks only).
+func wear_coat() -> void:
+	var c: String = Save.model.coat
+	visual.coat_colour(ShopData.COATS[c]["tint"] if ShopData.COATS.has(c) else Color.WHITE)
 
 func owns(move_id: String) -> bool:
 	return Save.model.owns(move_id)
@@ -148,7 +159,7 @@ func _poll_time(delta: float) -> void:
 			if heal_t >= HEAL_HOLD_S:
 				heal_t = -1.0
 				TimeDebt.spend(HEAL_COST)
-				heal(HEAL_HP)
+				heal(heal_hp)
 				PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.2, 0), "+25", Color(0.3, 1.0, 0.45))
 				Sfx.play(get_tree().current_scene, "pickup")
 		if heal_t < 0.0:
@@ -158,7 +169,7 @@ func _poll_time(delta: float) -> void:
 func _poll_moves(delta: float) -> void:
 	if hub_mode:
 		return
-	if input.just_pressed(&"weapon_switch") and state_name != &"attack":
+	if input.just_pressed(&"weapon_switch") and not weapon_locked and state_name != &"attack":
 		set_weapon(&"blade" if weapon == &"gauntlets" else &"gauntlets")
 	# Heavy: keep holding J and the first swing turns into the guard breaker
 	if not input.held(&"attack"):
@@ -580,7 +591,7 @@ func face_for_attack() -> void:
 
 func make_info(m: MoveData) -> HitInfo:
 	var i := HitInfo.new()
-	i.damage = m.damage * damage_mult * (OVERCLOCK_DAMAGE if TimeDebt.overclock else 1.0)
+	i.damage = m.damage * damage_mult * (fist_mult if String(m.id).begins_with("gaunt") else 1.0) * (OVERCLOCK_DAMAGE if TimeDebt.overclock else 1.0)
 	i.knockback = pivot.global_basis * m.knockback
 	i.launch_height = m.launch_height
 	i.hitstop_s = m.hitstop_s
@@ -724,6 +735,8 @@ func receive_hit(info: HitInfo) -> bool:
 	visual.flash()
 	HitSpark.spawn(get_tree().current_scene, global_position + Vector3(0, 1.1, 0), Color(1, 0.4, 0.3))
 	Events.camera_shake_requested.emit(0.08, 0.15)
+	if info.no_flinch and not health.is_dead():   # cold water: it hurts, it does not stop you
+		return true
 	HitStop.request(self, info.hitstop_s)
 	velocity = Vector3(info.knockback.x, maxf(info.knockback.y, 0.0), info.knockback.z)
 	if health.is_dead():

@@ -60,12 +60,22 @@ func _make_ito() -> void:
 
 func _on_wave(_arena: int, _wave: int, _count: int) -> void:
 	for e in mc.spawner.alive:
+		_meet(e)
 		if e is Pinger:
 			say("pinger")
 		if e is Bailiff:
 			say("bailiff")
 		if e.data.id == &"winder":
 			say("winder")
+
+## First time he ever meets something new: one line, once per save.
+const BESTIARY: StoryData = preload("res://data/story/bestiary_story.tres")
+
+func _meet(e: Clocker) -> void:
+	for id in ["elite" if e.elite else "", String(e.data.id)]:
+		if BESTIARY.lines.has(id) and not Save.model.talked("met_" + id):
+			Save.model.mark_talked("met_" + id)
+			hud.say(BESTIARY.lines[id])
 
 func _on_arena_started(a: int) -> void:
 	say("a%d_start" % (a + 1))
@@ -74,10 +84,12 @@ func _on_arena_started(a: int) -> void:
 func _on_arena_cleared(a: int) -> void:
 	if not first_mission:
 		say("a%d_clear" % (a + 1))
-		objective("alley%d" % (a + 1))
+		objective("alley%d" % (a + 1) if a < mc.arena_count - 1 else ("end" if text.objectives.has("end") else "a%d" % (a + 1)))
 		hud.set_timer(-1.0)
 		if mc.mission_id == "2" and a == 0:
 			_spawn_courier(Vector3(3, 0.05, -17), ROOF_PATH)
+		if mc.mission_id == "2" and a == 3:
+			_watcher(Vector3(6.0, 3.0, -135.8))
 		return
 	if a == 0:
 		say("a1_clear")
@@ -120,6 +132,20 @@ func _watch_debt() -> void:
 	elif _deep and TimeDebt.debt <= 0.01:
 		_deep = false
 		say("debt_paid")
+
+## The Collector only looks on (end of the roofs): a figure, not a fight.
+func _watcher(at: Vector3) -> void:
+	var v := (load("res://player/visual/player_visual.tscn") as PackedScene).instantiate() as PlayerVisual
+	v.model = load("res://assets/models/collector/bs3d_boss_collector.glb")
+	v.coat_follow = false
+	mc.level.add_child(v)
+	v.scale = Vector3.ONE * 1.3
+	v.global_position = at
+	var d := mc.player.global_position - at
+	v.rotation.y = atan2(-d.x, -d.z)
+	v.play(&"Idle")
+	for i in 3:
+		HitSpark.spawn(get_tree().current_scene, at + Vector3(0, 0.8 + i * 0.7, 0), Color(1.0, 0.15, 0.8), 1.6)
 
 func _spawn_extras(list: Array) -> void:
 	for e in list:
@@ -237,8 +263,9 @@ func play_memory(after: Callable) -> bool:
 func wants_ending() -> bool:
 	return text.texts.has("ending_pay")
 
-## The last choice. Gift only shows when every mission has been cleared at SS or better.
+## The last choice. The third way only shows for S everywhere or hardly any borrowing (SaveModel.gift_open).
 func play_ending(after: Callable) -> void:
+	Save.model.note_borrowed(mc.mission_id, TimeDebt.borrowed)
 	hud.hide_banner_now()
 	var ask := EndingChoice.open(mc, text, Save.model.gift_open(mc.current_grade()))
 	ask.chosen.connect(func(id: String) -> void:

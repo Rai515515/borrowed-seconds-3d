@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="StoryData" format=3]
+
+[ext_resource type="Script" path="res://data/story/story_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+provisional = false
+title = "THE BOARD"
+memory_scene = "res://ui/memory/memory_m3.tscn"
+memory_lines = [["", "The desk again. Rain on the tall window. This time he leans into the light."], ["", "He takes the glass off his eye. He signs with his left hand. There is a burn on it, from a soup pot."], ["PAWNBROKER", "Hello, Dex. I am what is left when you are late for everything, for forty years."], ["", "It is your face."], ["MARA", "Oh."]]
+texts = {
+"boss_name": "ECHO",
+"boss_retry": "RETRY - ECHO",
+"boss_down": "WHOLE AGAIN",
+"boss_cracked": "MASK OFF",
+"final_clear": "HALL CLEAR"
+}
+lines = {
+"intro": [["MARA", "The boardroom. No board. Every chair has the same coat over it."], ["ORIN", "He votes a lot."]],
+"a1_start": [["MARA", "His best. Gold on all of them."]],
+"a1_clear": [["MARA", "There is one door left before his. I do not like the mirrors."]],
+"a2_start": [["MARA", "Somebody is standing in there. He stands like you."]],
+"boss": [["ECHO", "(your voice) You are late. You are always late."], ["MARA", "That is your last memory, Dex. He gave it a sword."]],
+"phase2": [["ECHO", "(your voice) I know what you do next. I did it first."], ["MARA", "He dodges like you, so he gets tired like you. Wait for it."]],
+"phase3": [["ECHO", "(your voice) Do not look at his hand. You will not like it."], ["MARA", "Dark slices! Dex, whatever is in there, I am still your sister after it!"]],
+"debt_half": [["MARA", "Dex."]],
+"debt_paid": [["MARA", "Good."]],
+"perch": [["MARA", "Come down."]],
+"debt_cap": [["ECHO", "(your voice) That one hurt us both."]],
+"boss_dead": [["ECHO", "(your voice) Fine. Look, then."]]
+}
+objectives = {
+"intro": "Enter the boardroom",
+"a1": "Clear the boardroom",
+"alley1": "Go to the hall of mirrors",
+"a2": "Face whoever is standing there",
+"boss": "Defeat Echo",
+"end": "Pick up your last memory"
+}

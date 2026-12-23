@@ -147,6 +147,22 @@ func apply_tint(c: Color) -> void:
 				d.emission = c
 			m.set_surface_override_material(i, d)
 
+## Coat colour on the body material of this figure only (white = as painted).
+func coat_colour(c: Color) -> void:
+	for m in _meshes:
+		if m.mesh == null or m.get_parent() is BoneAttachment3D:
+			continue
+		for i in m.mesh.get_surface_count():
+			var base := m.mesh.surface_get_material(i) as StandardMaterial3D
+			if base == null or base.resource_name == "telegraph_glow":
+				continue
+			if c == Color.WHITE:
+				m.set_surface_override_material(i, null)
+				continue
+			var d := base.duplicate() as StandardMaterial3D
+			d.albedo_color = base.albedo_color * c
+			m.set_surface_override_material(i, d)
+
 ## The Gift ending: he is the light in somebody else's wrist now.
 func as_hologram() -> void:
 	var mat := ShaderMaterial.new()

@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-provisional = true
+provisional = false
 title = "THE PAWNBROKER"
 memory_scene = ""
 memory_lines = []
@@ -14,25 +14,25 @@ texts = {
 "boss_down": "ACCOUNT CLOSED",
 "boss_cracked": "LOUPE CRACKED",
 "final_clear": "ACCOUNT CLOSED",
-"ending_ask": "It would take one whole life to wake her. There is not enough left on your wrist: you spent too much getting here.",
-"ending_ask_gift": "It would take one whole life to wake her. You wasted so little getting here that there is exactly enough.",
-"ending_pay": "TAKE YOUR YEARS BACK. The debt is gone and you live. The drip to her stops.",
-"ending_break": "BREAK THE CLOCK. Every stolen second goes home. Everyone is free, and hers run out.",
-"ending_gift": "GIVE HER ALL OF IT. One whole life, at once. Hers begins. Yours is over."
+"ending_ask": "The great clock is yours. In the whole climb you borrowed {BORROWED} seconds, and he paid for all of them.",
+"ending_ask_gift": "The great clock is yours. You came all this way and hardly wasted a moment, so there is enough left to do it properly.",
+"ending_pay": "SETTLE UP. Give him back what you borrowed. He gets to rest, and you get an ordinary life.",
+"ending_break": "BREAK THE CLOCK. Every second goes home tonight. No more borrowing, for anyone.",
+"ending_gift": "SHARE IT OUT. Open the Dial the way you built it: time can be given, never lent. Everybody stays."
 }
 lines = {
-"intro": [["MARA", "All these little lights are people. He counts them at night."], ["MARA", "No guards. He wants us to come up."]],
-"lift": [["MARA", "Four nights ago you came up here to ask why the debt never got smaller. You never got to tell me what he said."], ["MARA", "Whatever he offers, it is your choice. Not his, and not mine."]],
-"boss": [["PAWNBROKER", "My most faithful account. You asked me a question last time, and then you fell."], ["MARA", "The chain comes low. Jump it."]],
-"phase2": [["PAWNBROKER", "She could wake, you know. It takes a whole life at once, not a drip. I did not mention it, because you would have paid and gone."], ["MARA", "Do not borrow inside the blue circles. They burn double."]],
-"phase3": [["PAWNBROKER", "Then we settle. In full."], ["MARA", "The dark slices. Same as before."]],
-"debt_half": [["MARA", "I am still here."]],
+"intro": [["MARA", "So the man who robbed the city is you. In forty years. With a halo."], ["MARA", "I am going to need a minute. No, I am not. Come on."]],
+"lift": [["ORIN", "So every second Dex borrows past zero..."], ["MARA", "...comes off the end of his own life. Off HIM. That is why he coughs."], ["MARA", "And that is who winds you back every time you fall. If you die, he never was."]],
+"boss": [["PAWNBROKER", "You fell {FALLS} times since the noodle stall. I picked you up every time. I had to."], ["MARA", "The chain comes low. Jump it."]],
+"phase2": [["PAWNBROKER", "I had all the time in the world, and nobody left to be late for. So I came back for more."], ["MARA", "Do not borrow inside the blue circles. They burn double."]],
+"phase3": [["PAWNBROKER", "I am not a monster. I am only frightened. You will see, one day."], ["MARA", "He will not see it, because he has us! Dark slices, Dex!"]],
+"debt_half": [["PAWNBROKER", "(clutching his chest) You feel that? No. You will."]],
 "debt_paid": [["MARA", "Good. Finish it."]],
-"debt_cap": [["PAWNBROKER", "Over the limit. How disappointing."]],
-"boss_dead": [["PAWNBROKER", "Close my tower... and her clock stops too. You do know that."], ["MARA", "He is telling the truth, for once. Go and touch it. I am here."]],
-"ending_pay": [["", "Your years come home. The number on your wrist is long, and quiet."], ["MARA", "Look at you. You are going to get old."], ["MARA", "Go and eat something. Ito keeps a bowl."], ["", "The light beside you gets thinner, and then it is only the street."], ["", "There is a long coat hanging in the tower, your size. You leave it there."]],
-"ending_break": [["", "You put the blade through the glass. Every stolen second in the district goes home at once."], ["", "On ten thousand wrists the numbers go out. Nobody owes anybody."], ["MARA", "Listen to that. They are cheering."], ["MARA", "It was a good loan. I would sign it again."], ["", "The tower is dark. The street, for the first time, is not."]],
-"ending_gift": [["", "You turn the clock the other way, and give her everything on it."], ["MARA", "No. No, you do not get to do that twice."], ["", "A hospital room. Rain on the window. A woman sits up, and breathes on her own."], ["", "In the empty chair, something flickers. White hair, a long coat."], ["MARA", "You are late again. You are always late."]]
+"debt_cap": [["PAWNBROKER", "My boy. Please."]],
+"boss_dead": [["PAWNBROKER", "Well. I taught you that one. Or you taught me."], ["MARA", "Dex. It is your clock. Go and touch it."]],
+"ending_pay": [["", "You turn the clock back by hand, and give him what you borrowed. {BORROWED} seconds. He counts them, out of habit."], ["PAWNBROKER", "Do you know, I have not had an evening off in forty years."], ["", "He falls asleep in his chair with his shoes off. In the morning there is only the coat, and a note."], ["", "\"Two eggs, no onion. Do not be late.\""], ["MARA", "We are going home. You are washing up."]],
+"ending_break": [["", "You put the blade through the glass. Every stolen second in the city goes home at once."], ["PAWNBROKER", "Ha! Good. Then I never have to become him."], ["", "He is laughing when he goes. It is your laugh. On ten thousand wrists, the numbers go out."], ["MARA", "What time is it?"], ["ORIN", "No idea."], ["MARA", "Lovely."]],
+"ending_gift": [["", "You open the Dial the way you first built it. You cannot lend with it. You can only give."], ["", "You give the old man an hour. Mara gives him one. Orin, after a while, gives him one too."], ["PAWNBROKER", "I do not know what to do with this."], ["MARA", "You sit down. You eat. You tell us how you ruined everything, and we shout at you."], ["", "At Ito's stall there are five bowls out. Nobody is late."]]
 }
 objectives = {
 "intro": "Walk to the tower lift",

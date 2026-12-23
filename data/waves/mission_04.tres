@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 max_alive = 8
-arenas = [[PackedStringArray("clocker", "rusher", "winder"), PackedStringArray("bailiff", "clocker", "pinger", "pinger")], [PackedStringArray("rusher", "rusher", "rusher"), PackedStringArray("winder", "bailiff", "clocker")], [PackedStringArray("pinger", "pinger", "bailiff"), PackedStringArray("winder", "winder", "rusher", "clocker")], [PackedStringArray("clocker", "clocker", "rusher", "rusher"), PackedStringArray("bailiff", "winder", "pinger")], [PackedStringArray("bailiff", "rusher", "rusher", "winder")]]
+arenas = [[PackedStringArray("clocker", "rusher", "winder", "mender"), PackedStringArray("bailiff", "skipper", "pinger", "pinger")], [PackedStringArray("rusher", "rusher", "rusher", "ticker"), PackedStringArray("winder", "bailiff", "mender")], [PackedStringArray("cuckoo", "pinger", "bailiff"), PackedStringArray("deckhand", "winder", "rusher", "clocker")], [PackedStringArray("ticker", "ticker", "rusher", "skipper"), PackedStringArray("bailiff", "harpooner", "harpooner")], [PackedStringArray("bailiff+", "rusher", "rusher", "mender")]]
 hold_arena = -1
 hp_mult = 1.3
 dmg_mult = 1.2

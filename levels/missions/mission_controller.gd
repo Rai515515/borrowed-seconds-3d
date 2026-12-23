@@ -15,7 +15,6 @@ const LIGHT_COLORS := {
 	"cyan": Color(0.0, 0.85, 1.0), "magenta": Color(1.0, 0.15, 0.7),
 	"amber": Color(1.0, 0.6, 0.2), "green": Color(0.3, 1.0, 0.4)}
 const TRAINING_SCENE := "res://levels/test/arena_m1.tscn"
-const HUB_SCENE := "res://levels/hub/hub.tscn"
 
 @export var mission_id: String = "1"          # save key for best_rank / best_time (H7); "1" also plays Mission 1's set pieces
 @export var title: String = ""                # empty = the title in the story file
@@ -44,6 +43,7 @@ var story: StoryDirector
 @export var time_par: float = 1.0           # longer missions get longer rank times (1 = Mission 1)
 var pieces: SetPieces
 var fair: FairPlay
+var hazards: Hazards
 var _gate_y: Dictionary = {}       # closed height of each gate (rooftop gates do not stand at 0)
 var loot: Loot
 var current_arena: int = -1
@@ -102,7 +102,8 @@ func _ready() -> void:
 	Events.hit_landed.connect(_on_hit_landed)
 	Events.player_died.connect(func() -> void:
 		deaths += 1
-		hud.show_banner("YOU DIED", 2.0))
+		Save.model.falls += 1
+		hud.show_banner("YOU FELL - SOMETHING WINDS YOU BACK", 2.0))
 	story = StoryDirector.new()
 	story.name = "Story"
 	add_child(story)
@@ -119,11 +120,19 @@ func _ready() -> void:
 	fair.name = "FairPlay"
 	add_child(fair)
 	fair.setup(self)
+	hazards = Hazards.new()
+	hazards.name = "Hazards"
+	add_child(hazards)
+	hazards.setup(self)
 	TimeDebt.collector_noticed.connect(_on_collector_noticed)
 	GameState.set_state(StringName("mission_" + mission_id))
-	hud.show_banner("MISSION %s: %s" % [mission_id, title if title != "" else story.text.title], 3.0)
+	hud.show_banner(_headline(), 3.0)
 	state = &"between"
 	set_gate(1, true)
+
+func _headline() -> String:
+	var t := title if title != "" else story.text.title
+	return "MISSION %d: %s" % [Campaign.number(mission_id), t] if Campaign.ORDER.has(mission_id) else t
 
 var _frames: int = 0
 
@@ -228,8 +237,8 @@ func _make_lights() -> void:
 		var col: Color = LIGHT_COLORS.get(parts[1], Color.WHITE)
 		var l := OmniLight3D.new()
 		l.light_color = col
-		l.omni_range = 7.0
-		l.light_energy = 1.5
+		l.omni_range = 7.0 if not level is ActLevel else 11.0
+		l.light_energy = 1.5 if not level is ActLevel else 2.6
 		l.shadow_enabled = false
 		level.add_child(l)
 		l.global_position = (n as Node3D).global_position
@@ -365,17 +374,18 @@ func current_grade() -> String:
 
 func _finish() -> void:
 	var grade := current_grade()
-	var pay := ShopData.payout(loot.earned, grade, TimeDebt.debt)
+	var pay := ShopData.payout(loot.bonus(loot.earned), grade, TimeDebt.debt)
 	Save.model.chips += pay["total"]
+	Save.model.note_borrowed(mission_id, TimeDebt.borrowed)
 	Save.model.record_clear(mission_id, grade, elapsed)
 	Save.write()
 	stats = {"time": elapsed, "rank": StyleMeter.RANKS[StyleMeter.best_rank_index], "damage": damage_taken,
 		"grade": grade, "debt": TimeDebt.debt, "chips": pay["total"], "interest": pay["interest"]}
 	var secs := int(elapsed)
 	hud.hide_banner_now()
-	hud.show_clear("MISSION CLEAR        RANK %s\n\nClear time      %d:%02d\nHighest style   %s\nDamage taken    %d\nFalls           %d\nDebt left       %.1f s\nChips            %d  (interest -%d)\nSaved total      %d" % [
-		grade, secs / 60, secs % 60, stats["rank"], int(damage_taken), deaths, TimeDebt.debt, pay["total"], pay["interest"], Save.model.chips])
-	hud.add_clear_button("Return to the Night Market", _return_to_hub)
+	hud.show_clear("MISSION CLEAR        RANK %s\n\nClear time      %d:%02d\nHighest style   %s\nDamage taken    %d\nFalls           %d\nDebt left       %.1f s\nBorrowed        %.1f s\nChips            %d  (interest -%d)\nSaved total      %d" % [
+		grade, secs / 60, secs % 60, stats["rank"], int(damage_taken), deaths, TimeDebt.debt, TimeDebt.borrowed, pay["total"], pay["interest"], Save.model.chips])
+	hud.add_clear_button("Return to " + String(Campaign.TOWNS[_home()][0]), _return_to_hub)
 	mission_cleared.emit(stats)
 
 ## The recovered memory plays once, on the way out of the mission.
@@ -387,7 +397,11 @@ func _return_to_hub() -> void:
 func _go_hub() -> void:
 	get_tree().paused = false
 	get_tree().root.set_meta("hub_spawn", "from_mission")
-	get_tree().change_scene_to_file(HUB_SCENE)
+	get_tree().change_scene_to_file(Campaign.TOWNS[_home()][1])
+
+## The town this mission started from.
+func _home() -> String:
+	return Campaign.town_of(mission_id)
 
 func _on_hit_landed(_attacker: Node, target: Node, damage: float) -> void:
 	if target == player:

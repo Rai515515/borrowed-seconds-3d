@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="StoryData" format=3]
+
+[ext_resource type="Script" path="res://data/story/story_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+provisional = false
+title = "THE DROWNED BANK"
+memory_scene = ""
+memory_lines = []
+texts = {
+"boss_name": "THE HARBOURMASTER",
+"boss_retry": "RETRY - THE HARBOURMASTER",
+"boss_down": "THE HARBOURMASTER IS OUT OF OFFICE",
+"boss_cracked": "CAP OFF",
+"final_clear": "VAULT OPEN",
+"relay_word": "PUMP"
+}
+lines = {
+"intro": [["MARA", "The bank floods with every tide. When the bell rings, stand on a desk."]],
+"a1_start": [["MARA", "The first hall. Be quick, Debtor."]],
+"tide": [["MARA", "The water. Get up."]],
+"a1_clear": [["MARA", "Go on. The vault opens to your hand and nobody else's."]],
+"timegate": [["MARA", "That is not important. Go to the vault."]],
+"a2_start": [["MARA", "The tellers. They still count, under the water."]],
+"relay_left": [["MARA", "The pump keeps the vault shut. Break it."]],
+"relay_1": [["MARA", "Good. The door is letting go."]],
+"a2_clear": [["MARA", "The vault is ahead. Put your hand on the lock and hold the key up, so I can see it."]],
+"a3_start": [["MARA", "Almost there, Debtor."]],
+"boss": [["HARBOURMASTER", "No unpaid boots in my bank! Name, number, reason for visit!"], ["ORU", "(on the radio) He swings that anchor low! Jump it!"]],
+"phase2": [["HARBOURMASTER", "I have a FORM for this!"], ["ORU", "He is calling his men! Watch the lanes on the floor!"]],
+"phase3": [["HARBOURMASTER", "Thirty years, and nobody has EVER opened that vault!"], ["ORU", "When the whole floor rings, jump in time with it!"]],
+"debt_half": [["MARA", "More, Debtor."]],
+"debt_paid": [["MARA", "Why would you pay?"]],
+"perch": [["MARA", "Come down, Debtor."]],
+"debt_cap": [["MARA", "Perfect."]],
+"boss_dead": [["MARA", "The key. Hold it up. Thank you, my boy."], ["MARA", "DEX? Dex! That was not me! I have been shouting at a dead line for two days!"]]
+}
+objectives = {
+"intro": "Go into the bank",
+"a1": "Clear the first hall (get up high when the tide comes)",
+"alley1": "Go deeper",
+"a2": "Clear the counting hall and break the pump",
+"relay": "Break the pump",
+"alley2": "Go to the vault",
+"a3": "Clear the vault",
+"boss": "Defeat the Harbourmaster",
+"end": "Take the key from the vault"
+}

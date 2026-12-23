@@ -32,6 +32,7 @@ static func place_subtitle(panel: Control, text: Label) -> void:
 static func with_keys(s: String) -> String:
 	if not s.contains("{"):
 		return s
+	s = s.replace("{FALLS}", str(Save.model.falls)).replace("{BORROWED}", str(int(round(Save.model.borrowed_total()))))
 	var touch: bool = (load("res://ui/touch/touch_controls.gd") as GDScript).wanted()
 	for k in KEYS:
 		s = s.replace(k, KEYS[k][0 if touch else 1])

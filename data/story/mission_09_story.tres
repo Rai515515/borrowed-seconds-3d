@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="StoryData" format=3]
+
+[ext_resource type="Script" path="res://data/story/story_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+provisional = false
+title = "PAPER TRAIL"
+memory_scene = ""
+memory_lines = []
+texts = {
+"final_clear": "ALL THREE PAGES - leave by the front door",
+"relay_word": "PAGE"
+}
+lines = {
+"intro": [["MARA", "He has seen the key, so he will change the lock. We have to cut a new one."], ["MARA", "The drawings are in the city archive. Yours. He filed everything, the maniac."]],
+"a1_start": [["MARA", "Three filing machines. Each one is sitting on a page."]],
+"relay_left": [["MARA", "Open up that filing machine."]],
+"relay_1": [["MARA", "Page one. Your handwriting has not improved."]],
+"a1_clear": [["MARA", "Next room. Mind the shelves, they move."]],
+"a2_start": [["MARA", "They reshelve themselves every few seconds. You would have loved this place."]],
+"relay_2": [["MARA", "Page two. Huh. There are notes on this in the same hand. In ink that is forty years old."]],
+"a2_clear": [["MARA", "You are not forty years old, Dex."]],
+"timegate": [["MARA", "Go on through. I will wait."]],
+"a3_start": [["MARA", "Last page is in the deep stacks."]],
+"relay_3": [["MARA", "Page three. That is the whole key. Get out before somebody asks for your library card."]],
+"a3_clear": [["MARA", "The rotunda, then the street."]],
+"a4_start": [["MARA", "Of course. All of them at once."]],
+"debt_half": [["MARA", "That is half your limit. I am the real one, so I am allowed to nag."]],
+"debt_paid": [["MARA", "Thank you."]],
+"perch": [["MARA", "Get off the furniture."]],
+"debt_cap": [["COLLECTOR", "He is on the floor. What are you DOING to him?"]]
+}
+objectives = {
+"intro": "Enter the archive",
+"a1": "Clear the reading room and break the filing machine",
+"relay": "Break the filing machine",
+"alley1": "Go on to the stacks",
+"a2": "Clear the moving stacks",
+"alley2": "Find the deep stacks",
+"a3": "Clear the deep stacks",
+"alley3": "Go to the rotunda",
+"a4": "Fight your way out"
+}

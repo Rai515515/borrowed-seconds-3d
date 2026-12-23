@@ -1,18 +1,20 @@
 class_name MissionBoard
 extends CanvasLayer
-## Mission board screen (Draft 3 H9). Five cards; each mission opens when the one before it is cleared.
+## Mission board screen (Draft 3 H9). One card per mission that starts in this town; they open in story order.
 signal closed
 signal head_out(mission: int)
 const HUB_TEXT: StoryData = preload("res://data/story/hub_story.tres")   # names: texts["mission_N"]
-const COUNT := 5
+var town: String = "market"
+var ids: Array = []
 var panel: PanelContainer
 var cards: Array[Button] = []
 var head_btn: Button
 var leave_btn: Button
 var selected: int = -1
 
-static func open(parent: Node) -> MissionBoard:
+static func open(parent: Node, town_id: String = "market") -> MissionBoard:
 	var b := MissionBoard.new()
+	b.town = town_id
 	parent.add_child(b)
 	return b
 
@@ -44,22 +46,24 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 30)
 	v.add_child(title)
 	var m: SaveModel = Save.model
-	for n in range(1, COUNT + 1):
-		var title_n: String = HUB_TEXT.texts["mission_%d" % n]
+	ids = Campaign.missions_of(town)
+	for id in ids:
+		var title_n: String = HUB_TEXT.texts["mission_" + id]
+		var no := Campaign.number(id)
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(720, 52)
+		b.custom_minimum_size = Vector2(720, 44)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 22)
-		if not m.unlocked(n):
-			b.text = "%d   %s        [LOCKED] clear mission %d first" % [n, title_n, n - 1]
+		b.add_theme_font_size_override("font_size", 20)
+		if not m.unlocked(id):
+			b.text = "%d   ???        [LOCKED] clear mission %d first" % [no, no - 1]
 			b.disabled = true
 			b.modulate = Color(1, 1, 1, 0.42)
 		else:
-			var rank := m.best_rank_of(str(n))
-			var time_s := m.best_time_of(str(n))
+			var rank := m.best_rank_of(id)
+			var time_s := m.best_time_of(id)
 			b.text = "%d   %s        Best rank: %s    Best time: %s" % [
-				n, title_n, rank if rank != "" else "-", fmt_time(time_s) if time_s > 0.0 else "-"]
-			b.pressed.connect(select.bind(n))
+				no, title_n, rank if rank != "" else "-", fmt_time(time_s) if time_s > 0.0 else "-"]
+			b.pressed.connect(select.bind(int(id)))
 		cards.append(b)
 		v.add_child(b)
 	head_btn = Button.new()
@@ -73,7 +77,7 @@ func _ready() -> void:
 	leave_btn.text = "Leave the board (Esc)"
 	leave_btn.pressed.connect(close)
 	v.add_child(leave_btn)
-	for k in range(COUNT, 0, -1):   # start on the newest open mission
+	for k in range(ids.size(), 0, -1):   # start on the newest open mission
 		if not cards[k - 1].disabled:
 			cards[k - 1].grab_focus()
 			break
