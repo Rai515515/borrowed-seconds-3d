@@ -91,6 +91,11 @@ func physics_update(delta: float) -> void:
 			player.air_jumps_left -= 1
 			player.change_state(&"jump")
 			return
+	# the blow is over and the stick is held: run on instead of standing out the recovery (the string can still go on)
+	if not airborne and move.dive_speed <= 0.0 and t >= move.active_end_s() + 0.12 and player.world_move() != Vector3.ZERO \
+			and not player.input.held(&"attack") and not player.modifier_active():
+		player.idle_or_run()
+		return
 	if t >= move.total_s():
 		player.idle_or_run()
 
@@ -111,7 +116,9 @@ func _move_body(delta: float, airborne: bool, in_active: bool) -> void:
 			player.ground_accel(delta, Vector3.ZERO, 60.0)
 			player.apply_gravity(delta)
 		return
-	if move.lunge_speed > 0.0 and in_active:
+	if not airborne and t < move.startup_s and _glide():
+		pass
+	elif move.lunge_speed > 0.0 and in_active:
 		player.velocity.x = player.facing.x * move.lunge_speed
 		player.velocity.z = player.facing.z * move.lunge_speed
 	else:
@@ -119,6 +126,23 @@ func _move_body(delta: float, airborne: bool, in_active: bool) -> void:
 	player.apply_gravity(delta, move.air_gravity_scale if airborne else 1.0)
 	if airborne and move.air_gravity_scale < 1.0:
 		_track_target(delta)
+
+## Ground hits close a small gap to the target during the wind-up, so a swing that looks in range is in range.
+func _glide() -> bool:
+	if move.radius > 0.0 or move.id == &"overtime":
+		return false
+	var tgt := player.attack_target()
+	if tgt == null or absf(tgt.global_position.y - player.global_position.y) > 1.2:
+		return false
+	var to := tgt.global_position - player.global_position
+	to.y = 0
+	var d := to.length()
+	if d <= Player.GLIDE_FROM or d > Player.GLIDE_TO:
+		return false
+	var v := to.normalized() * minf((d - Player.GLIDE_FROM + 0.1) / maxf(move.startup_s - t, 0.02), Player.GLIDE_SPEED)
+	player.velocity.x = v.x
+	player.velocity.z = v.z
+	return true
 
 ## Air strings drift toward the enemy being juggled (height + a little sideways) so the chain connects.
 func _track_target(delta: float) -> void:

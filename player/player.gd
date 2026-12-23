@@ -9,9 +9,16 @@ const SPRINT_SPEED := 9.5
 const SPRINT_AFTER_S := 1.2
 const STRAFE_SPEED := 5.5      # locked on: side-step while facing the target
 const LOCK_HOLD_RELEASE_S := 0.4
-const ACCEL := 50.0
+const ACCEL := 60.0
 const AIR_ACCEL := 22.0
 const JUMP_VELOCITY := 9.5
+const JUMP_CUT := 2.4            # extra gravity while rising after Jump is let go: tap = hop, hold = full jump
+const FALL_GRAVITY := 1.2        # a little heavier on the way down
+const COYOTE_S := 0.1            # Jump still counts as a ground jump this long after running off an edge
+const GLIDE_FROM := 1.7          # a ground hit slides you onto a target up to GLIDE_TO away
+const GLIDE_TO := 3.6
+const GLIDE_SPEED := 9.0
+const CHAIN_DODGE_S := 0.4       # dodges closer together than this are a chain; from the third on they protect less
 const MOVE_IDS: Array[StringName] = [&"ground_1", &"ground_2", &"ground_3", &"ground_4", &"rush_3", &"heavy",
 	&"launcher", &"stinger", &"air_1", &"air_2", &"air_3", &"helm_breaker",
 	&"second_hand", &"round_trip", &"overtime", &"gaunt_1", &"gaunt_2", &"gaunt_3", &"gaunt_heavy"]
@@ -44,6 +51,13 @@ var states: Dictionary = {}
 var state: PlayerState
 var state_name: StringName = &""
 var clock: float = 0.0
+var left_ground_at: float = -9.0
+var carry_sprint: bool = false   # dodge or landing at speed goes straight into the sprint
+var air_speed: float = RUN_SPEED
+var dodge_chain: int = 0
+var dodge_end: float = -9.0
+var _prev_pos: Vector3
+var _cur_pos: Vector3
 var frozen: bool = false
 var buffer: InputBuffer = InputBuffer.new()
 var facing: Vector3 = Vector3(0, 0, -1)
@@ -233,8 +247,20 @@ func change_state(new_name: StringName, args: Dictionary = {}) -> void:
 	state.enter(args)
 	state_changed.emit(new_name)
 
+## Where he is drawn this frame: between the last two physics steps, so he glides on 90 and 120 Hz screens too.
+func smooth_position() -> Vector3:
+	if _prev_pos.distance_squared_to(_cur_pos) > 1.0 or _cur_pos.distance_squared_to(global_position) > 0.0001:
+		return global_position   # teleported: no sliding across the map
+	return _prev_pos.lerp(_cur_pos, Engine.get_physics_interpolation_fraction())
+
+func _process(_delta: float) -> void:
+	pivot.position = smooth_position() - global_position
+
 func _physics_process(delta: float) -> void:
 	clock += delta
+	pivot.position = Vector3.ZERO   # hit boxes always sit on the real position
+	_prev_pos = global_position
+	_cur_pos = global_position
 	_poll_input(delta)
 	fire_cd = maxf(fire_cd - delta, 0.0)
 	_poll_time(delta)
@@ -249,7 +275,9 @@ func _physics_process(delta: float) -> void:
 		set_lock(null)
 	_poll_moves(delta)
 	state.physics_update(delta)
+	StepUp.assist(self, delta)
 	move_and_slide()
+	_cur_pos = global_position
 
 func _poll_input(delta: float) -> void:
 	for a in [&"attack", &"jump", &"dodge"]:
@@ -308,6 +336,34 @@ func apply_gravity(delta: float, scale: float = 1.0) -> void:
 		velocity.y -= CombatConsts.GRAVITY * scale * delta
 	elif velocity.y <= 0.0:
 		velocity.y = -0.5
+
+## Air movement shared by jump and fall: keeps the speed you took off with; short press = short hop.
+func air_move(delta: float) -> void:
+	var g := 1.0
+	if velocity.y > 0.0 and state_name == &"jump" and not input.held(&"jump"):
+		g = JUMP_CUT
+	elif velocity.y < 0.0:
+		g = FALL_GRAVITY
+	apply_gravity(delta, g)
+	var wm := world_move()
+	ground_accel(delta, wm * air_speed, AIR_ACCEL)
+	if wm != Vector3.ZERO:
+		turn_toward(wm, delta, 12.0)
+
+## Speed along the ground when he leaves it (a jump from a sprint stays a sprint jump).
+func note_takeoff() -> void:
+	air_speed = clampf(Vector2(velocity.x, velocity.z).length(), RUN_SPEED, SPRINT_SPEED)
+
+func can_ground_jump() -> bool:
+	return is_on_floor() or (state_name == &"fall" and clock - left_ground_at <= COYOTE_S)
+
+## Falling and about to land: hold a pressed Jump for the ground instead of burning the second jump.
+func about_to_land() -> bool:
+	if velocity.y >= 0.0:
+		return false
+	var from := global_position + Vector3(0, 0.1, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * (0.1 - velocity.y * 0.1), CombatConsts.L_WORLD)
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 func ground_accel(delta: float, target: Vector3, accel: float = ACCEL) -> void:
 	var h := Vector3(velocity.x, 0, velocity.z).move_toward(target, accel * delta)
@@ -543,11 +599,12 @@ func handle_common_actions() -> bool:
 			start_attack(m)
 			return true
 	if buffer.has(&"jump", clock):
-		if is_on_floor():
+		if can_ground_jump():
 			buffer.consume(&"jump", clock)
+			left_ground_at = -9.0
 			change_state(&"jump")
 			return true
-		if air_jumps_left > 0:
+		if air_jumps_left > 0 and not about_to_land():
 			buffer.consume(&"jump", clock)
 			air_jumps_left -= 1
 			change_state(&"jump")
@@ -642,14 +699,14 @@ func _on_hitbox_hit(_target: Node, info: HitInfo) -> void:
 
 # ---------- being hit ----------
 func is_invulnerable() -> bool:
-	return state_name == &"dodge" and state.get("t") < CombatConsts.DODGE_INVULN_S
+	return state_name == &"dodge" and state.get("t") < (CombatConsts.DODGE_INVULN_S if dodge_chain < 3 else 0.1)
 
 func receive_hit(info: HitInfo) -> bool:
 	if state_name == &"dead" or (state_name == &"attack" and current_move_id == &"overtime"):
 		return false
 	if is_invulnerable():
 		var d: float = state.get("t")
-		if d <= CombatConsts.PERFECT_DODGE_S and not state.get("perfect_done"):
+		if d <= (CombatConsts.PERFECT_DODGE_S if dodge_chain < 3 else 0.04) and not state.get("perfect_done"):
 			state.set("perfect_done", true)
 			TimeDebt.slow_mo(0.5, 1.0)
 			TimeDebt.refund_debt(1.0)
@@ -682,6 +739,7 @@ func respawn() -> void:
 	last_move = null
 	buffer.clear()
 	set_lock(null)
+	heal_t = -1.0
 	StyleMeter.reset()
 	shots_left = tick_mag
 	change_state(&"idle")

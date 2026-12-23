@@ -92,7 +92,21 @@ func change_state(n: StringName, args: Dictionary = {}) -> void:
 	state = states[n]
 	state.enter(args)
 
+const MAX_LAUNCH := 6.0          # nobody is juggled higher than this above the ground he left
+var ground_y: float = 0.0
+var _prev_pos: Vector3
+var _cur_pos: Vector3
+
+func _process(_delta: float) -> void:
+	if _prev_pos.distance_squared_to(_cur_pos) > 1.0 or _cur_pos.distance_squared_to(global_position) > 0.0001:
+		pivot.position = Vector3.ZERO
+	else:
+		pivot.position = _prev_pos.lerp(_cur_pos, Engine.get_physics_interpolation_fraction()) - global_position
+
 func _physics_process(delta: float) -> void:
+	pivot.position = Vector3.ZERO
+	_prev_pos = global_position
+	_cur_pos = global_position
 	if frozen:
 		return
 	var s := TimeDebt.world_scale
@@ -104,6 +118,7 @@ func _physics_process(delta: float) -> void:
 	if juggle_left > 0.0:
 		juggle_left -= dt
 	if is_on_floor():
+		ground_y = global_position.y
 		air_time = 0.0
 		if velocity.y <= 0.0:
 			velocity.y = -0.5
@@ -114,9 +129,13 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= g * dt
 	state.physics_update(dt)
 	# velocity is in "world" m/s; the world runs at s x real time
+	if velocity.y > 0.0 and global_position.y > ground_y + MAX_LAUNCH:
+		velocity.y = 0.0
 	velocity *= s
+	StepUp.assist(self, delta)
 	move_and_slide()
 	velocity /= s
+	_cur_pos = global_position
 
 # ---------- helpers for states ----------
 func friction(rate: float) -> void:

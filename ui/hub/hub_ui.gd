@@ -47,6 +47,7 @@ func _ready() -> void:
 	sub_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(sub_text)
 	add_child(sub_panel)
+	StoryData.place_subtitle(sub_panel, sub_text)
 
 func set_objective(text: String) -> void:
 	objective.text = text

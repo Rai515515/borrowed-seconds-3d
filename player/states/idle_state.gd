@@ -11,6 +11,8 @@ func physics_update(delta: float) -> void:
 	player.apply_gravity(delta)
 	player.ground_accel(delta, Vector3.ZERO, 60.0)
 	if not player.is_on_floor():
+		player.left_ground_at = player.clock
+		player.note_takeoff()
 		player.change_state(&"fall")
 		return
 	player.turn_toward(player.to_lock(), delta)

@@ -28,6 +28,7 @@ var objective: Label
 var sub_panel: PanelContainer
 var sub_name: Label
 var sub_text: Label
+var _sub_on_top: bool = false   # phones: subtitles share the banner's spot
 var _lines: Array = []      # queued [speaker, text]
 var _line_t: float = 0.0
 var timer_bar: ProgressBar
@@ -184,6 +185,8 @@ func _build_story() -> void:
 	sub_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(sub_text)
 	add_child(sub_panel)
+	StoryData.place_subtitle(sub_panel, sub_text)
+	_sub_on_top = sub_panel.anchor_top == 0.0
 	var top := VBoxContainer.new()
 	top.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	top.position = Vector2(-260, 14)
@@ -307,7 +310,7 @@ func _update_time(delta: float) -> void:
 	buffs.queue_redraw()
 
 func _update_story(delta: float) -> void:
-	var blocked := overlays_open()
+	var blocked := overlays_open() or (_sub_on_top and banner.visible)
 	if not _lines.is_empty():
 		if not blocked:
 			var line: Array = _lines[0]

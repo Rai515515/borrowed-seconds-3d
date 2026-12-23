@@ -35,6 +35,9 @@ func _floor_below() -> float:
 	return r["position"].y if not r.is_empty() else global_position.y
 
 func _physics_process(delta: float) -> void:
+	pivot.position = Vector3.ZERO
+	_prev_pos = global_position
+	_cur_pos = global_position
 	if frozen:
 		return
 	var s := TimeDebt.world_scale
@@ -58,9 +61,12 @@ func _physics_process(delta: float) -> void:
 		var want_y := floor_y + HOVER + sin(clock * 2.3 + _bob) * 0.15
 		velocity.y = move_toward(velocity.y, clampf((want_y - global_position.y) * 4.0, -5.0, 5.0), 20.0 * dt)
 	state.physics_update(dt)
+	if velocity.y > 0.0 and global_position.y > floor_y + MAX_LAUNCH:
+		velocity.y = 0.0
 	velocity *= s
 	move_and_slide()
 	velocity /= s
+	_cur_pos = global_position
 
 func receive_hit(info: HitInfo) -> bool:
 	if not is_alive() or warp_left > 0.0:

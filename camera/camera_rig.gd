@@ -141,11 +141,14 @@ func _process(delta: float) -> void:
 		_idle_input_t += delta
 	yaw -= o.x * orbit_speed * delta
 	pitch = clampf(pitch + o.y * orbit_speed * 0.6 * delta * (-1.0 if invert_y else 1.0), -0.1, 1.0)
+	var at := target.global_position
+	if target.has_method("smooth_position"):
+		at = target.smooth_position()
 	var vel := Vector3.ZERO
 	if target is CharacterBody3D:
 		vel = (target as CharacterBody3D).velocity
 	var flat_vel := Vector3(vel.x, 0, vel.z)
-	var focus := target.global_position + flat_vel * look_ahead_s
+	var focus := at + flat_vel * look_ahead_s
 	var dist := base_distance
 	var height := pivot_height
 	var locked: bool = lock_target != null and is_instance_valid(lock_target) and (not lock_target.has_method("is_alive") or lock_target.is_alive())
@@ -155,7 +158,7 @@ func _process(delta: float) -> void:
 		if flat.length() > 0.5:
 			yaw = lerp_angle(yaw, atan2(-flat.x, -flat.z), 1.0 - exp(-lock_yaw_rate * delta))
 		pitch = lerpf(pitch, default_pitch + 0.06, 1.0 - exp(-4.0 * delta))
-		focus = target.global_position + to * 0.35
+		focus = at + to * 0.35
 		dist = minf(base_distance + flat.length() * 0.2, 5.6)
 		if to.y > 0.8:   # juggle: lift the pivot toward an airborne target
 			height = pivot_height + to.y * 0.5
@@ -171,7 +174,7 @@ func _process(delta: float) -> void:
 		dist = maxf(dist, crowd_distance)
 	var want := focus + Vector3(0, height, 0)
 	global_position = global_position.lerp(want, 1.0 - exp(-follow_rate * delta))
-	var over_player := Vector3(target.global_position.x, global_position.y, target.global_position.z)
+	var over_player := Vector3(at.x, global_position.y, at.z)
 	global_position = _clear_of_walls(over_player, global_position)
 	rotation.y = yaw
 	var side := Basis(Vector3.UP, yaw) * Vector3(shoulder_offset, 0, 0)

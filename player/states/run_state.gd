@@ -2,12 +2,15 @@ extends PlayerState
 var run_t: float = 0.0
 
 func enter(_args: Dictionary = {}) -> void:
-	run_t = 0.0
+	run_t = Player.SPRINT_AFTER_S if player.carry_sprint else 0.0
+	player.carry_sprint = false
 	player.air_jumps_left = 1
 
 func physics_update(delta: float) -> void:
 	player.apply_gravity(delta)
 	if not player.is_on_floor():
+		player.left_ground_at = player.clock
+		player.note_takeoff()
 		player.change_state(&"fall")
 		return
 	if player.handle_common_actions():

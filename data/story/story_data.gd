@@ -14,6 +14,21 @@ extends Resource
 ## Button names in story text: {GUN} {BORROW} {HEAVY} {SWITCH} become what is really on the phone or the keyboard.
 const KEYS := {"{GUN}": ["GUN", "K"], "{BORROW}": ["hold BORROW", "hold E"], "{HEAVY}": ["hold ATTACK", "hold J"], "{SWITCH}": ["SWITCH", "R"]}
 
+## On a phone the bottom of the screen belongs to the thumbs, so spoken lines take the banner's
+## place at the top (the HUD holds a line back while a banner is up).
+static func place_subtitle(panel: Control, text: Label) -> void:
+	if not (load("res://ui/touch/touch_controls.gd") as GDScript).wanted():
+		return
+	panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	panel.grow_vertical = Control.GROW_DIRECTION_END
+	panel.offset_left = -290
+	panel.offset_right = 370
+	panel.offset_top = 104
+	panel.offset_bottom = 104
+	text.custom_minimum_size.x = 630
+	text.add_theme_font_size_override("font_size", 18)
+	(panel.get_theme_stylebox("panel") as StyleBoxFlat).set_content_margin_all(6)
+
 static func with_keys(s: String) -> String:
 	if not s.contains("{"):
 		return s

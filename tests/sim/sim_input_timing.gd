@@ -34,6 +34,7 @@ func _ready() -> void:
 				if face == "side": f = tow.rotated(Vector3.UP, PI / 2)
 				if face == "away": f = -tow
 				p.snap_face(f)
+				(d.get_node("Health") as HealthComponent).heal_full()   # the test hits it 24 times
 				p.set_lock(d)
 				await step(45)   # camera settles behind the player, looking at the target
 				p.input.sim_move = want[1]
