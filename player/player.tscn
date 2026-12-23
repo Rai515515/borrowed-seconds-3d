@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://player/states/dodge_state.gd" id="15"]
 [ext_resource type="Script" path="res://player/states/hitstun_state.gd" id="16"]
 [ext_resource type="Script" path="res://player/states/dead_state.gd" id="17"]
+[ext_resource type="PackedScene" path="res://assets/models/anims/bs3d_anims_debtor_p5.glb" id="p5"]
 [ext_resource type="PackedScene" path="res://assets/models/chrono_blade/bs3d_weapon_chrono_blade.glb" id="18"]
 
 [sub_resource type="CapsuleShape3D" id="body"]
@@ -40,6 +41,7 @@ shape = SubResource("body")
 [node name="Pivot" type="Node3D" parent="."]
 
 [node name="Visual" parent="Pivot" instance=ExtResource("2")]
+override_clips = ExtResource("p5")
 weapon = ExtResource("18")
 
 [node name="Hitbox" type="Area3D" parent="Pivot"]
@@ -69,7 +71,7 @@ script = ExtResource("6")
 [node name="FillLight" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0.8)
 light_color = Color(0.55, 0.85, 1, 1)
-light_energy = 1.7
+light_energy = 0.5
 omni_range = 7.0
 omni_attenuation = 1.2
 

@@ -526,3 +526,6 @@ SIM PASS
   SCAN a3 views=5568 blocked=0.7%
 ALL TESTS PASSED
 ```
+
+## BATCH 3 C2
+`tools/run_tests.sh` -> ALL TESTS PASSED (16 sims incl. sim_debtor; OCC occluded=0.9% arm_pulled_in=1.3%).

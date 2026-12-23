@@ -7,6 +7,8 @@ extends Node3D
 @export var library: AnimationLibrary = preload("res://assets/models/ual_library.res")
 ## Second clip set (UAL2 retargeted); its clip names start with U2_.
 @export var library2: AnimationLibrary = preload("res://assets/models/ual2_library.res")
+## Reworked clips: every "P5_x" in this file replaces clip "x" (player only; set in player.tscn).
+@export var override_clips: PackedScene
 ## Optional weapon glued to a hand bone (the Chrono Blade for the player).
 @export var weapon: PackedScene
 @export var weapon_bone: String = "DEF-hand.R"
@@ -55,6 +57,8 @@ func _ready() -> void:
 		anim.add_animation_library(&"", library)
 		if library2 != null:
 			anim.add_animation_library(&"u2", library2)
+	if anim != null and override_clips != null:
+		_add_override_clips()
 	skeleton = inst.find_child("Skeleton3D", true, false) as Skeleton3D
 	_collect(inst)
 	if rim:
@@ -75,6 +79,8 @@ func _ready() -> void:
 		add_child(trail)
 	if skeleton != null and coat_follow and skeleton.find_bone("coat.F.L") >= 0:
 		skeleton.add_child(CoatFollow.new())
+		if skeleton.find_bone("coat.F.L_1") >= 0:
+			skeleton.add_child(CoatSprings.new())
 	_overlay = StandardMaterial3D.new()
 	_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -101,8 +107,8 @@ func _setup_rim() -> void:
 				mat.rim = 0.35
 				mat.rim_tint = 0.5
 
-## Readability for the hero: a dark coat on a dark street needs a stronger rim and a brighter neon trim.
-func boost_readability(rim_amount: float = 0.85, neon_mult: float = 1.6) -> void:
+## Readability for the hero on a dark street: a little rim and brighter neon (the B1 coat is already light).
+func boost_readability(rim_amount: float = 0.2, neon_mult: float = 1.2) -> void:
 	for m in _meshes:
 		if m.mesh == null:
 			continue
@@ -156,8 +162,21 @@ func set_telegraph(k: float, max_mult: float = 6.0) -> void:
 		c.emission = _glow_base[i].lerp(glow_color, _tele)
 		c.emission_energy_multiplier = lerpf(_glow_base_e[i], _glow_base_e[i] * max_mult, _tele)
 
-## "U2_x" lives in the second library.
+func _add_override_clips() -> void:
+	var src := override_clips.instantiate()
+	var from := src.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var lib := AnimationLibrary.new()
+	for n in from.get_animation_list():
+		if String(n).begins_with("P5_"):
+			lib.add_animation(n, from.get_animation(n))
+	anim.add_animation_library(&"p5", lib)
+	src.free()
+
+## A reworked clip wins; "U2_x" lives in the second library.
 func _key(clip: StringName) -> StringName:
+	var better := StringName("p5/P5_" + clip)
+	if anim != null and anim.has_animation(better):
+		return better
 	return StringName("u2/" + clip) if String(clip).begins_with("U2_") else clip
 
 func has_clip(clip: StringName) -> bool:
@@ -208,7 +227,7 @@ func play(clip: StringName, speed: float = 1.0, blend: float = 0.08) -> void:
 		if not _warned.has(clip):
 			_warned[clip] = true
 			push_warning("PlayerVisual: clip '%s' missing, using Idle" % clip)
-		n = &"Idle"
+		n = _key(&"Idle")
 	var looping := anim.get_animation(n).loop_mode != Animation.LOOP_NONE
 	if looping and anim.current_animation == n and anim.is_playing() and is_equal_approx(speed, _speed):
 		anim.speed_scale = 0.0 if _frozen else 1.0

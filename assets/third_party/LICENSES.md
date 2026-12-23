@@ -24,3 +24,4 @@
 | assets/models/npc_mara/bs3d_npc_mara.glb (v2, replaces the pack 3 file) | original, made for this project (Claude Duet 3D pipeline, Art Pack 4a) | project-owned | 2026-12-21 |
 | assets/models/vignettes/bs3d_env_vignette_{hospital,rooftop,contract}.glb | original, made for this project (Claude Duet 3D pipeline, Art Pack 4a) | project-owned | 2026-12-21 |
 | assets/fonts/ChakraPetch-{Regular,Bold}.ttf (Chakra Petch, Cadson Demak) | Google Fonts, SIL Open Font License 1.1 (`assets/fonts/ChakraPetch-OFL.txt`) | free, OFL 1.1 | 2026-12-22 |
+| assets/models/anims/bs3d_anims_debtor_p5.glb, debtor/ (B1, 23 Dec) | original, made for this project (Claude Duet 3D pipeline) | project-owned | 2026-12-23 |
