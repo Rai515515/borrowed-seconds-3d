@@ -17,3 +17,7 @@
 - Camera meter gate in `tools/run_tests.sh` is flaky: same build gives `arm_pulled_in` 2.8% to 19.8% (limit 12%). Seen on P1.5; not caused by that change. Re-run or reseed the camera bot.
 - Touch: LOCK is never dimmed (the game exposes no 'a target is available' state).
 - Art request: two low-poly hands (his on the bed, another holding it) for the Mission 1 memory; ui/memory/memory_m1_hands.gd is a capsule stand-in.
+
+## Video review (23 Dec)
+- The dark Debtor gets lost in crowded fights (Arenas 2 and 3): needs Rahul's eye on the phone before changing the look again.
+- The time crate is still a plain orange box and pickups are plain shapes: waiting for Art Pack 5.

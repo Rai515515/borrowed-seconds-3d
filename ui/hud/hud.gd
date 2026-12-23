@@ -38,6 +38,9 @@ var stagger_bar: ProgressBar
 var boss: Node3D
 var boss_name: Label          # text set by the mission's story director
 const CHARS_PER_S := 40.0
+const BANNER_Y := 108.0       # above the touch Borrow / Heal row
+var _top_stack: VBoxContainer # hold timer + boss bars, top centre
+var _boss_hold: float = 0.0   # the boss bar waits this long, so the title card has the spot to itself
 var sec_bar: ProgressBar
 var sec_label: Label
 var debt_tint: ColorRect
@@ -107,7 +110,7 @@ func _ready() -> void:
 	# --- banner ---
 	banner = _label("", 44)
 	banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	banner.position = Vector2(-270, 108)   # above the touch Borrow / Heal row
+	banner.position = Vector2(-270, BANNER_Y)
 	banner.custom_minimum_size = Vector2(540, 0)
 	banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # long banners wrap instead of growing sideways
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -186,6 +189,7 @@ func _build_story() -> void:
 	top.position = Vector2(-260, 14)
 	top.custom_minimum_size = Vector2(520, 0)
 	add_child(top)
+	_top_stack = top
 	timer_label = _label("", 18)
 	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	top.add_child(timer_label)
@@ -224,7 +228,19 @@ func set_timer(seconds_left: float, total: float = 1.0) -> void:
 
 func set_boss(b: Node3D) -> void:
 	boss = b
+	_boss_hold = 0.0
 	boss_box.visible = b != null
+
+## Boss entrance: the name as a big title first, then the bar (sooner if the boss is hit). Call after set_boss.
+func boss_title(text: String, seconds: float) -> void:
+	hide_banner_now()
+	show_banner(text, seconds)
+	_boss_hold = seconds
+	boss_box.visible = false
+
+## The banner always sits below whatever the top-centre stack is showing.
+func _place_banner() -> void:
+	banner.position.y = maxf(BANNER_Y, _top_stack.position.y + _top_stack.get_combined_minimum_size().y + 8.0)
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
@@ -305,6 +321,8 @@ func _update_story(delta: float) -> void:
 	if boss != null and is_instance_valid(boss):
 		var h: HealthComponent = boss.get_node("Health")
 		boss_bar.value = h.current / h.max_health
+		_boss_hold = maxf(_boss_hold - delta, 0.0)
+		boss_box.visible = _boss_hold <= 0.0 or h.current < h.max_health
 		stagger_bar.value = boss.stagger_ratio()
 		if not boss.is_alive():
 			set_boss(null)
@@ -428,6 +446,7 @@ func _process(delta: float) -> void:
 	pts_label.text = "%d pts" % int(StyleMeter.points)
 	_update_lock_bar()
 	_update_story(delta)
+	_place_banner()
 	_update_time(delta)
 	_update_perf()
 

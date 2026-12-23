@@ -553,3 +553,72 @@ ALL TESTS PASSED
 
 ## BATCH 3: P7.1 P7.3: bot and draw-call check, batch report
 `tools/run_tests.sh` -> ALL TESTS PASSED (19 sims; OCC FINAL occluded=0.9% arm_pulled_in=1.3%).
+
+## 2026-12-23 — Video review fixes V1, V3, V4 (draft3-cloud)
+```
+== load levels/hub/hub.tscn
+== load levels/missions/mission_01.tscn
+== load levels/test/arena_m1.tscn
+== load tests/perf/perf_arena.tscn
+== unit tests/unit/test_hit_registry.gd
+== unit tests/unit/test_input_buffer.gd
+== unit tests/unit/test_mara_state.gd
+== unit tests/unit/test_move_data.gd
+== unit tests/unit/test_save.gd
+== unit tests/unit/test_shop.gd
+== unit tests/unit/test_style_meter.gd
+== unit tests/unit/test_time_debt.gd
+== sim tests/sim/sim_arenas.tscn
+SIM PASS
+== sim tests/sim/sim_awkward.tscn
+SIM PASS
+== sim tests/sim/sim_bailiff.tscn
+SIM PASS
+== sim tests/sim/sim_camera_walls.tscn
+SIM PASS
+== sim tests/sim/sim_clocker.tscn
+SIM PASS
+== sim tests/sim/sim_collector.tscn
+SIM PASS
+== sim tests/sim/sim_combat.tscn
+SIM PASS
+== sim tests/sim/sim_debtor.tscn
+SIM PASS
+== sim tests/sim/sim_economy.tscn
+SIM PASS
+== sim tests/sim/sim_floor.tscn
+SIM PASS
+== sim tests/sim/sim_hub.tscn
+SIM PASS
+== sim tests/sim/sim_hud.tscn
+SIM PASS
+== sim tests/sim/sim_input_timing.tscn
+SIM PASS
+== sim tests/sim/sim_memory.tscn
+SIM PASS memory
+== sim tests/sim/sim_mission.tscn
+SIM PASS
+== sim tests/sim/sim_mission_smoke.tscn
+SIM PASS
+== sim tests/sim/sim_pinger.tscn
+SIM PASS
+== sim tests/sim/sim_rank_fit.tscn
+SIM PASS
+== sim tests/sim/sim_touch.tscn
+SIM PASS
+== sim tests/sim/sim_walk_in.tscn
+SIM PASS
+== camera meter
+  OCC FINAL occluded=0.9% arm_pulled_in=1.3% frames=8971
+== camscan hub
+  SCAN hub views=5496 blocked=0.9%
+  SCAN exitst views=504 blocked=1.0%
+== camscan mission 1
+  SCAN start views=360 blocked=1.9%
+  SCAN a1 views=4056 blocked=2.1%
+  SCAN alley1 views=552 blocked=2.5%
+  SCAN a2 views=2864 blocked=1.9%
+  SCAN alley2 views=552 blocked=1.3%
+  SCAN a3 views=5568 blocked=0.7%
+ALL TESTS PASSED
+```

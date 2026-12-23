@@ -7,6 +7,11 @@ extends Node3D
 ##   Level geometry close to the lens dithers away (near fade, set up by setup_level_fade()).
 ## Orbit: right stick / arrow keys / mouse (click the window to capture, Esc to release).
 const CAMERA_BLOCK := 32          # physics layer bit 6: walls, gates, floors (see setup_level_layers)
+## Shop signs and posters: they always have a wall behind them, so they can fade out sooner without showing a hole.
+const SIGN_MATERIALS := ["dr_signs_atlas", "dr_vsigns_atlas", "dr_print_atlas", "dr_glow_pal"]
+const SIGN_FADE_NEAR := 1.6
+const SIGN_FADE_FAR := 3.0
+const PIVOT_RADIUS := 0.25        # same as the arm's sphere
 @export var target: Node3D
 @export var base_distance: float = 4.2
 @export var pivot_height: float = 1.55
@@ -31,6 +36,7 @@ var _idle_input_t: float = 0.0
 var _fov_kick: float = 0.0
 var _lift: float = 0.0   # extra downward tilt to see over crates and stalls
 var _base_fov: float = 65.0
+var _pivot_shape: SphereShape3D
 @onready var arm: SpringArm3D = $Arm
 @onready var cam: Camera3D = $Arm/Camera
 
@@ -41,6 +47,8 @@ func _ready() -> void:
 	pitch = default_pitch
 	arm.collision_mask = CAMERA_BLOCK
 	arm.margin = 0.15
+	_pivot_shape = SphereShape3D.new()
+	_pivot_shape.radius = PIVOT_RADIUS
 	cam.fov = _base_fov
 	if target != null:
 		global_position = target.global_position + Vector3(0, pivot_height, 0)
@@ -68,8 +76,9 @@ static func setup_level_fade(level: Node, near: float = 0.8, far: float = 2.2) -
 			if mat == null or skip.has(mat.resource_name) or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 				continue
 			mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
-			mat.distance_fade_min_distance = near
-			mat.distance_fade_max_distance = far
+			var is_sign := SIGN_MATERIALS.has(mat.resource_name)
+			mat.distance_fade_min_distance = SIGN_FADE_NEAR if is_sign else near
+			mat.distance_fade_max_distance = SIGN_FADE_FAR if is_sign else far
 
 ## Smallest extra tilt from which the player's chest is visible past low props.
 ## Walls are the SpringArm's job; hits close to the lens dither away, so they don't count.
@@ -84,6 +93,17 @@ func _lift_needed() -> float:
 		if hit.is_empty() or eye.distance_to(hit["position"]) < 2.2 or (hit["collider"] as CollisionObject3D).collision_layer & CAMERA_BLOCK:
 			return extra
 	return 0.0   # nothing helps: stay put
+
+## Furthest point from `from` toward `to` that does not enter a wall. The arm starts at the pivot, so a pivot
+## inside a wall (look-ahead in a dodge, shoulder offset) would put the lens in the bricks.
+func _clear_of_walls(from: Vector3, to: Vector3) -> Vector3:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _pivot_shape
+	q.transform = Transform3D(Basis.IDENTITY, from)
+	q.motion = to - from
+	q.collision_mask = CAMERA_BLOCK
+	var safe := get_world_3d().direct_space_state.cast_motion(q)
+	return from + (to - from) * safe[0]
 
 func shake(strength: float, duration: float) -> void:
 	_shake_amp = maxf(_shake_amp * (_shake_left / _shake_dur), strength)
@@ -151,8 +171,11 @@ func _process(delta: float) -> void:
 		dist = maxf(dist, crowd_distance)
 	var want := focus + Vector3(0, height, 0)
 	global_position = global_position.lerp(want, 1.0 - exp(-follow_rate * delta))
+	var over_player := Vector3(target.global_position.x, global_position.y, target.global_position.z)
+	global_position = _clear_of_walls(over_player, global_position)
 	rotation.y = yaw
-	arm.position = Vector3(shoulder_offset, 0, 0)
+	var side := Basis(Vector3.UP, yaw) * Vector3(shoulder_offset, 0, 0)
+	arm.position = Vector3(_clear_of_walls(global_position, global_position + side).distance_to(global_position), 0, 0)
 	arm.spring_length = lerpf(arm.spring_length, dist, 1.0 - exp(-6.0 * delta))
 	var need := _lift_needed()
 	_lift = lerpf(_lift, need, 1.0 - exp(-(7.0 if need > _lift else 1.5) * delta))

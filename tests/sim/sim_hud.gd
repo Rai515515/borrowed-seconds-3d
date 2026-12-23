@@ -131,6 +131,31 @@ func _ready() -> void:
 	pm.close()
 	await frames(2)
 	check(hud.sub_panel.visible and hud.banner.visible, "subtitle + banner return after pause closes")
+	# --- boss entrance: title card first, bar after it, never both ---
+	hud.set_boss(boss)
+	hc.current = hc.max_health
+	hud.boss_title("THE COLLECTOR", 0.5)
+	await frames(3)
+	check(hud.banner.visible and hud.banner.text == "THE COLLECTOR" and not hud.boss_box.visible, "boss title shows alone")
+	await frames(40)
+	check(hud.boss_box.visible and not hud.banner.visible, "boss bar appears when the title ends")
+	hud.boss_title("THE COLLECTOR", 2.0)
+	hc.current = 70.0
+	await frames(2)
+	check(hud.boss_box.visible, "an early hit brings the boss bar at once")
+	check(not hud.banner.get_global_rect().intersects(hud.stagger_bar.get_global_rect()), "title stays below the boss bar")
+	# --- pop text: words spawned on one spot do not cover each other ---
+	await frames(60)
+	for w in ["GOLDEN MINUTE", "SECOND SAVED", "+25"]:
+		PopText.spawn(get_tree().current_scene, player.global_position + Vector3(0, 2.2, 0), w, Color.WHITE)
+	await frames(2)
+	var same := visible_pops()
+	var clash := 0
+	for i in same.size():
+		for j in range(i + 1, same.size()):
+			if PopText.screen_rect(same[i], cam).intersects(PopText.screen_rect(same[j], cam)):
+				clash += 1
+	check(same.size() == 3 and clash == 0, "3 words on one spot do not overlap (%d shown, %d clashes)" % [same.size(), clash])
 	# --- pop text: max 3 alive, <= 40 px tall ---
 	var at := player.global_position + Vector3(0, 1.6, 0)
 	for i in 4:

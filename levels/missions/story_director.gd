@@ -5,6 +5,7 @@ extends Node
 ## Courier chase and the alley encounters are Mission 1 set pieces and only play when mission_id is "1".
 ## Child of MissionController.
 const ITO_POS := Vector3(-8.2, 0.0, -4.0)
+const BOSS_TITLE_S := 1.6
 var mc: MissionController
 var first_mission: bool = true
 var hud: Hud
@@ -126,8 +127,8 @@ func start_boss() -> void:
 	say("boss")
 	objective("boss")
 	hud.set_wave_text("")
-	hud.show_banner(_t("boss_name"), 2.5)
 	_spawn_boss()
+	hud.boss_title(_t("boss_name"), BOSS_TITLE_S)
 
 func _spawn_boss() -> void:
 	var zone := mc.level.get_node("arena_%02d_zone" % mc.arena_count) as Node3D
