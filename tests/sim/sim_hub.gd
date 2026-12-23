@@ -57,6 +57,7 @@ func _ready() -> void:
 func run() -> void:
 	await frames(2)
 	Save.reset()
+	Save.model.mark_talked("opening")   # the opening cards have their own check at the end
 	TimeDebt.reset_run(10.0, 10.0)
 	TimeDebt.debt = 0.0
 	var story: StoryData = load("res://data/story/hub_story.tres")
@@ -170,4 +171,28 @@ func run() -> void:
 	check(player.global_position.y > -0.5 and player.global_position.z > -14.6, "shop blocker stops the player at the counter (%s)" % player.global_position)
 	check(hub.prompt.visible and hub.prompt.text == "E  Pawn & Seconds", "shop prompt still shows at the blocker")
 	TimeDebt.reset_run(10.0, 10.0)
+	# ---- opening cards on a brand-new save; hub after each ending ----
+	Save.reset()
+	await load_scene("res://levels/hub/hub.tscn")
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+	Save.reset()
+	await frames(6)
+	hub = get_tree().current_scene
+	var cards: MemoryPlayer = null
+	for c in hub.get_children():
+		if c is MemoryPlayer:
+			cards = c
+	check(cards != null and cards.captions.size() == 4 and get_tree().paused, "opening cards play on a new save")
+	if cards != null:
+		cards.t = cards.duration_s - 0.05
+	await frames(10)
+	check(not get_tree().paused and Save.model.talked("opening"), "and hand over to the hub")
+	for e in ["pay", "gift"]:
+		Save.model.ending = e
+		get_tree().reload_current_scene()
+		await frames(6)
+		hub = get_tree().current_scene
+		check((hub.mara != null) == (e == "gift"), "Mara is %s after %s" % ["there" if e == "gift" else "gone", e])
+		check(queued(hub, story.lines["after_" + e][0][1]), "the market speaks about the %s ending" % e)
 	Save.reset()

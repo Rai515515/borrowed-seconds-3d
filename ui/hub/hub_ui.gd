@@ -65,7 +65,7 @@ func _process(delta: float) -> void:
 		return
 	var line: Array = _lines[0]
 	sub_name.text = String(line[0])
-	sub_text.text = String(line[1])
+	sub_text.text = StoryData.with_keys(String(line[1]))
 	_line_t += delta
 	sub_text.visible_characters = int(_line_t * CHARS_PER_S)
 	if _line_t > String(line[1]).length() / CHARS_PER_S + 1.8:

@@ -11,6 +11,7 @@ var best_rank: Dictionary = {}    # mission id ("1") -> best rank letter (D..SSS
 var best_time: Dictionary = {}    # mission id ("1") -> best clear time in seconds
 var overtime_unlocked: bool = false
 var talked_flags: Dictionary = {} # talked_* flags: flag name -> true
+var ending: String = ""          # the last ending chosen: "pay", "break", "gift" (the hub shows it)
 var best_floor: int = 0           # Overtime: highest floor cleared
 var touch: Dictionary = {}        # BATCH 2 P1.3: touch control settings (TouchSettings.to_dict())
 var _extra: Dictionary = {}       # keys from a newer save that this build does not know
@@ -105,6 +106,7 @@ func to_dict() -> Dictionary:
 	d["overtime_unlocked"] = overtime_unlocked
 	d["talked"] = talked_flags
 	d["touch"] = touch
+	d["ending"] = ending
 	d["best_floor"] = best_floor
 	return d
 
@@ -118,10 +120,11 @@ func from_dict(d: Dictionary) -> void:
 	best_time = d.get("best_time", {}) if d.get("best_time") is Dictionary else {}
 	overtime_unlocked = bool(d.get("overtime_unlocked", false))
 	talked_flags = d.get("talked", {}) if d.get("talked") is Dictionary else {}
+	ending = String(d.get("ending", ""))
 	best_floor = int(d.get("best_floor", 0))
 	touch = d.get("touch", {}) if d.get("touch") is Dictionary else {}
 	_extra = {}
 	for k in d:
 		if not ["chips", "levels", "moves", "items", "missions_cleared", "best_rank", "best_time",
-				"overtime_unlocked", "talked", "touch", "best_floor"].has(k):
+				"overtime_unlocked", "talked", "touch", "best_floor", "ending"].has(k):
 			_extra[k] = d[k]

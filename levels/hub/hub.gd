@@ -88,6 +88,8 @@ func _ready() -> void:
 	_spawn_crowd()
 	_make_board_labels()
 	_make_arrow()
+	if Save.model.ending == "gift":
+		player.visual.as_hologram()
 	hub_ui = HubUi.new()
 	add_child(hub_ui)
 	_setup_overtime()
@@ -129,7 +131,7 @@ func _physics_process(_delta: float) -> void:
 	if _entry != null:
 		var d := p - _entry.global_position
 		if absf(d.x) <= _entry.scale.x and absf(d.z) <= _entry.scale.z:
-			_play_title_card(HUB_TEXT.texts["mission_%d" % mission], MISSION_SCENE % mission)
+			_play_title_card((HUB_TEXT.texts["replay"] + "\n" if Save.model.ending != "" else "") + HUB_TEXT.texts["mission_%d" % mission], MISSION_SCENE % mission)
 			return
 	if _door != null:
 		var dd := p - _door.global_position
@@ -169,6 +171,7 @@ func _play_title_card(title: String, next_scene: String) -> void:
 	lbl.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
 	lbl.add_theme_constant_override("outline_size", 8)
 	lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.set_anchors_preset(Control.PRESET_CENTER)
 	lbl.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	lbl.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -212,7 +215,8 @@ func _register_interacts() -> void:
 	add_interact(&"shop", "Pawn & Seconds", level.get_node_or_null("shop_counter"), 1.7)
 	add_interact(&"board", "Mission Board", level.get_node_or_null("board_interact"), 2.4)
 	add_interact(&"overtime", "Overtime", level.get_node_or_null("overtime_interact"), 2.0)
-	add_interact(&"mara", "Mara", level.get_node_or_null("npc_mara"), 2.7)
+	if HubStory.mara_here():
+		add_interact(&"mara", "Mara", level.get_node_or_null("npc_mara"), 2.7)
 	add_interact(&"ito", "Ito", level.get_node_or_null("npc_ito"), 2.0)
 
 ## Add a hub interact target: prompt floats at node + height when the player is within 1.8 m and facing it.
@@ -367,7 +371,7 @@ func _spawn_crowd() -> void:
 ## steady / flicker / silent state comes from TimeDebt.debt (HubMara).
 func _spawn_mara() -> void:
 	var m := level.get_node_or_null("npc_mara") as Node3D
-	if m == null:
+	if m == null or not HubStory.mara_here():
 		return
 	mara = HubMara.new()
 	mara.name = "MaraHolo"

@@ -141,6 +141,16 @@ func apply_tint(c: Color) -> void:
 				d.emission = c
 			m.set_surface_override_material(i, d)
 
+## The Gift ending: he is the light in somebody else's wrist now.
+func as_hologram() -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/hologram.gdshader")
+	mat.set_shader_parameter("holo_color", Color(0.10, 0.85, 1.0))
+	mat.set_shader_parameter("flicker", 0.2)
+	mat.set_shader_parameter("glitch", 0.02)
+	for m in _meshes:
+		m.material_override = mat
+
 var glow_color: Color = Color(1.0, 0.08, 0.04)
 
 ## Give every mesh its own copy of the `telegraph_glow` material (glb materials are shared by all instances).

@@ -7,7 +7,7 @@ script = ExtResource("1")
 provisional = true
 title = "FIRST LOAN"
 memory_scene = "res://ui/memory/memory_m1.tscn"
-memory_lines = [["", "A hospital bed. A hand in yours, very light."], ["MARA", "A bed, a hand, and you not letting go. That is more than you knew this morning."]]
+memory_lines = [["", "A hospital bed. A hand in yours, very light."], ["", "You cannot see the face. You only know you are not letting go."], ["MARA", "That is more than you knew this morning. Keep it."]]
 texts = {
 "boss_name": "THE COLLECTOR",
 "boss_retry": "RETRY - THE COLLECTOR",
@@ -16,31 +16,31 @@ texts = {
 "final_clear": "ARENA CLEAR - head for the pawn shop"
 }
 lines = {
-"intro": [["MARA", "Your clock is running, Debtor. Ten borrowed seconds. Spend them well."], ["MARA", "Market square is ahead. Someone there needs help."]],
-"a1_start": [["ITO", "Please! They want the stall or my time!"], ["MARA", "Shakedown. Break it up."]],
-"pinger": [["MARA", "Shoot the drone down with Tick (K)!"]],
-"a1_clear": [["ITO", "You saved my stall. A Courier just left with your ledger chip."], ["MARA", "Down the alley. Tag it before it gets away."]],
-"courier": [["MARA", "There. Six tags with Tick should knock the chip loose."]],
-"courier_got": [["MARA", "Got it. That chip is worth something."]],
-"courier_lost": [["MARA", "Gone. Forget it, keep moving."]],
-"a2_start": [["MARA", "Shutter is locked. Give me sixty seconds to crack it. Hold the court."]],
-"bailiff": [["MARA", "Shields don't care about combos. Hit it HEAVY."]],
-"a2_clear": [["MARA", "Cracked. The Pawn Plaza is through the next alley."]],
-"a3_start": [["MARA", "Too quiet. He knows you are here."]],
-"boss": [["COLLECTOR", "Debtor. Your account is overdue."], ["MARA", "That is the Collector. His hits steal your Seconds."]],
-"phase2": [["COLLECTOR", "Foreclosure."], ["MARA", "He can get behind you now. Keep moving."]],
-"phase3": [["COLLECTOR", "Final demand."], ["MARA", "When the floor lights up, stand in the dark slices."]],
+"intro": [["MARA", "Ten seconds on your wrist, all borrowed. You win more by hitting people, that is how it works down here."], ["MARA", "The square is ahead. Somebody is shouting, which usually means work."]],
+"a1_start": [["ITO", "Not the stall! Take the pots, leave me my time!"], ["MARA", "That is Ito, and those are not customers. Go and be rude to them."]],
+"pinger": [["MARA", "Drone overhead. Shoot it down ({GUN}) before it finds its manners."]],
+"a1_clear": [["ITO", "The runner in white! He has a case full of stolen memories, and one has your mark on it!"], ["MARA", "After him. Six shots ({GUN}) and he drops the case."]],
+"courier": [["MARA", "There he goes. Six tags."]],
+"courier_got": [["MARA", "Money, and a receipt. Your memory is not here, he has already handed it to the Collector."]],
+"courier_lost": [["MARA", "Gone. But look where he was running: the Collector waits in the plaza, and he has your memory."]],
+"a2_start": [["MARA", "Shutter. I need sixty seconds to talk it open, so keep them off me."], ["MARA", "If it gets crowded, {BORROW} and slow the room."]],
+"a2_clear": [["MARA", "Open. You did well, and I will deny saying it."]],
+"a3_start": [["MARA", "Too quiet. The Collector always lets other people get tired first."]],
+"boss": [["COLLECTOR", "Debtor. You were thrown out four nights ago. Stay thrown out."], ["MARA", "Every hit he lands comes out of your Seconds. So let him miss."]],
+"phase2": [["COLLECTOR", "You climb, you fall, you owe. I know how this goes."], ["MARA", "He steps through time now. He comes out behind you."]],
+"debt_half": [["MARA", "Careful. Those last few did not come off your wrist."]],
+"debt_paid": [["MARA", "Paid back. That is... better. Thank you."]],
 "debt_cap": [["COLLECTOR", "That much debt? I will collect early."]],
-"boss_dead": [["MARA", "He dropped a key. It fits the pawn shop door."]]
+"boss_dead": [["COLLECTOR", "He will wind me up again. He always does."], ["MARA", "He dropped your memory, and a key. Pawn shop door."]]
 }
 objectives = {
 "intro": "Reach the market square",
 "a1": "Break the shakedown",
-"courier": "Chase the Courier: tag it with Tick (K)",
+"courier": "Chase the Courier: tag him six times ({GUN})",
 "alley1": "Follow the alley to the back court",
-"a2": "Hold the court while Mara cracks the shutter",
+"a2": "Hold the court while Mara opens the shutter",
 "alley2": "Push on to the Pawn Plaza",
 "a3": "Clear the plaza",
-"boss": "Defeat The Collector",
+"boss": "Defeat the Collector",
 "end": "Take the key to the pawn shop door"
 }

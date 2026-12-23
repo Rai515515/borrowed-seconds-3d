@@ -40,7 +40,10 @@ func say(beat: String, once: bool = true) -> void:
 	if once and _said.has(beat):
 		return
 	_said[beat] = true
-	hud.say(text.lines.get(beat, []))
+	var list: Array = text.lines.get(beat, [])
+	if TimeDebt.debt >= TimeDebt.credit_line - 0.001:   # all her seconds are spent: she has none left to talk with
+		list = list.filter(func(l: Array) -> bool: return l[0] != "MARA")
+	hud.say(list)
 
 func objective(beat: String) -> void:
 	hud.set_objective(text.objectives.get(beat, ""))
@@ -61,6 +64,8 @@ func _on_wave(_arena: int, _wave: int, _count: int) -> void:
 			say("pinger")
 		if e is Bailiff:
 			say("bailiff")
+		if e.data.id == &"winder":
+			say("winder")
 
 func _on_arena_started(a: int) -> void:
 	say("a%d_start" % (a + 1))
@@ -105,6 +110,17 @@ func _spawn_courier(at: Vector3 = Vector3(0, 0.05, -19.5), path: Array[Vector3] 
 		courier_done = true
 		say("courier_lost"))
 
+## Debt is Mara's time: she reacts when it gets deep, and again when it is paid back (once per fight).
+var _deep: bool = false
+
+func _watch_debt() -> void:
+	if not _deep and TimeDebt.debt >= TimeDebt.credit_line * 0.5:
+		_deep = true
+		say("debt_half")
+	elif _deep and TimeDebt.debt <= 0.01:
+		_deep = false
+		say("debt_paid")
+
 func _spawn_extras(list: Array) -> void:
 	for e in list:
 		extras.append(mc.spawner.spawn_enemy(e[0], e[1], false))
@@ -112,6 +128,7 @@ func _spawn_extras(list: Array) -> void:
 func _process(_delta: float) -> void:
 	if mc == null:
 		return
+	_watch_debt()
 	var z := mc.player.global_position.z
 	if courier != null and is_instance_valid(courier) and courier.running_away:
 		say("courier")
@@ -122,7 +139,7 @@ func _process(_delta: float) -> void:
 	if _flags.get("alley2_armed", false) and z < -50.5:
 		_flags["alley2_armed"] = false
 		_spawn_extras([["bailiff", Vector3(0, 0, -57)], ["pinger", Vector3(0, 0, -61)]])
-	if first_mission and courier_done and mc.state == &"between" and mc.next_arena == 1 and hud.objective.text == text.objectives["courier"]:
+	if first_mission and courier_done and mc.state == &"between" and mc.next_arena == 1 and hud.objective.text == StoryData.with_keys(text.objectives["courier"]):
 		objective("alley1")
 
 # ---------- boss ----------
@@ -218,6 +235,7 @@ func play_ending(after: Callable) -> void:
 	var ask := EndingChoice.open(mc, text, Save.model.gift_open(mc.current_grade()))
 	ask.chosen.connect(func(id: String) -> void:
 		Save.model.mark_talked("ending_" + id)
+		Save.model.ending = id
 		Save.write()
 		var mem := (load("res://ui/memory/ending_%s.tscn" % id) as PackedScene).instantiate() as MemoryPlayer
 		mem.captions = text.lines.get("ending_" + id, [])

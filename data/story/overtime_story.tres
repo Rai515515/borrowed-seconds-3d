@@ -12,9 +12,10 @@ texts = {
 
 }
 lines = {
-"intro": [["MARA", "Overtime. Five waves a floor, no top floor. Your Chips are banked after each one."]],
-"bailiff": [["MARA", "Shield. HEAVY."]],
-"pinger": [["MARA", "Drone. Tick."]],
+"intro": [["MARA", "Overtime. They bet seconds on you down there. Five waves a floor, and your Chips are safe after each one."]],
+"winder": [["MARA", "Spinner."]],
+"bailiff": [["MARA", "Shield. {HEAVY}, or your fists."]],
+"pinger": [["MARA", "Drone."]],
 "debt_cap": [["COLLECTOR", "Put it on the tab."]]
 }
 objectives = {

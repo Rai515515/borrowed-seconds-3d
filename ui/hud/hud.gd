@@ -210,6 +210,7 @@ func _build_story() -> void:
 	boss_box.add_child(stagger_bar)
 
 func set_objective(text: String) -> void:
+	text = StoryData.with_keys(text)
 	if objective.text == text:
 		return
 	objective.text = text
@@ -311,7 +312,7 @@ func _update_story(delta: float) -> void:
 		if not blocked:
 			var line: Array = _lines[0]
 			sub_name.text = line[0]
-			sub_text.text = line[1]
+			sub_text.text = StoryData.with_keys(line[1])
 			_line_t += delta
 			sub_text.visible_characters = int(_line_t * CHARS_PER_S)
 			if _line_t > String(line[1]).length() / CHARS_PER_S + 1.8:
