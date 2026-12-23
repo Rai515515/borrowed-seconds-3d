@@ -1,15 +1,13 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/memory/memory_player.gd" id="1"]
-[ext_resource type="PackedScene" path="res://assets/models/vignettes/bs3d_env_vignette_hospital.glb" id="2"]
-[ext_resource type="Script" path="res://ui/memory/memory_m1_hands.gd" id="3"]
+[ext_resource type="Script" path="res://ui/memory/ending_table.gd" id="3"]
 
 [node name="Memory" type="CanvasLayer"]
 script = ExtResource("1")
-vignette = ExtResource("2")
 extras = ExtResource("3")
-duration_s = 28.0
-cam_from = Vector3(3.0, 2.2, 2.8)
-cam_to = Vector3(1.4, 1.5, 1.2)
-look_from = Vector3(0, 0.8, -0.2)
-look_to = Vector3(0, 0.9, -0.3)
+duration_s = 32.0
+cam_from = Vector3(1.2, 1.5, 3.4)
+cam_to = Vector3(0.2, 2.3, 5.6)
+look_from = Vector3(0.2, 1.2, -0.6)
+look_to = Vector3(0, 1.3, -1.0)

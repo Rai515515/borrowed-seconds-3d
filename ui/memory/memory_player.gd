@@ -65,6 +65,8 @@ func _build() -> void:
 		if extras != null:
 			var e := extras.new() as Node3D
 			set_node.add_child(e)
+	elif extras != null:
+		view.add_child(extras.new() as Node3D)
 	_cam = Camera3D.new()
 	_cam.fov = 45.0
 	view.add_child(_cam)

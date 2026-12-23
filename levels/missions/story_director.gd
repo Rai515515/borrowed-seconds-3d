@@ -274,5 +274,5 @@ func play_ending(after: Callable) -> void:
 		Save.write()
 		var mem := (load("res://ui/memory/ending_%s.tscn" % id) as PackedScene).instantiate() as MemoryPlayer
 		mem.captions = text.lines.get("ending_" + id, [])
-		mem.finished.connect(func(_skipped: bool) -> void: after.call())
+		mem.finished.connect(func(_skipped: bool) -> void: Credits.open(mc).finished.connect(func() -> void: after.call()))
 		mc.add_child(mem))

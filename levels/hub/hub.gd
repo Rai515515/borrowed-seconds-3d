@@ -262,6 +262,10 @@ func _play_title_card(title: String, next_scene: String) -> void:
 	tw.chain().tween_callback(func() -> void: get_tree().change_scene_to_file(next_scene))
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and not _busy and not _ui_open and not _beating:
+		get_viewport().set_input_as_handled()
+		PauseMenu.open(self)
+		return
 	if event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
 		_try_interact()

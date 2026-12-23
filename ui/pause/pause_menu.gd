@@ -82,7 +82,8 @@ func _ready() -> void:
 	touch_btn.pressed.connect(_open_touch_page)
 	main_box.add_child(touch_btn)
 	var back := Button.new()
-	back.text = "Return to the Night Market"
+	var in_town := get_tree().current_scene != null and "town_id" in get_tree().current_scene
+	back.text = "Save and go to the title screen" if in_town else "Leave the mission"
 	back.pressed.connect(_return_to_hub)
 	main_box.add_child(back)
 	resume.grab_focus()
@@ -179,7 +180,13 @@ func _apply_touch_live() -> void:
 func _return_to_hub() -> void:
 	close()
 	get_tree().root.set_meta("hub_spawn", "from_mission")
-	get_tree().change_scene_to_file("res://levels/hub/hub.tscn")
+	var here := get_tree().current_scene
+	if here != null and "town_id" in here:
+		Save.write()
+		get_tree().change_scene_to_file("res://ui/title/title.tscn")
+		return
+	var mc := here.get_node_or_null("MissionController") if here != null else null
+	get_tree().change_scene_to_file(Campaign.TOWNS[mc._home() if mc != null else "market"][1])
 
 func close() -> void:
 	Save.model.touch = TS.to_dict()

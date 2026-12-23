@@ -28,6 +28,13 @@ func reset() -> void:
 	model = SaveModel.new()
 	TS.reset()
 
+## New game: everything back to the start, except how the thumbs like their buttons.
+func new_game() -> void:
+	var keep := model.touch
+	model = SaveModel.new()
+	model.touch = keep
+	write()
+
 func buy(id: String) -> bool:
 	if not model.buy(id):
 		return false
