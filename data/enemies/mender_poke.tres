@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mender_poke"
+style_points = 0
+animation = &"U2_Zombie_Scratch"
+anim_hit_s = 0.6
+damage = 6.0
+startup_s = 0.6
+active_s = 0.2
+recovery_s = 0.9
+hitstop_s = 0.07
+knockback = Vector3(0, 0, -7)

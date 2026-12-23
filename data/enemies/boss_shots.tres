@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"boss_shots"
+style_points = 0
+animation = &"Spell_Simple_Shoot"
+damage = 8.0
+startup_s = 0.85
+active_s = 0.15
+recovery_s = 0.8
+hitstop_s = 0.07
+knockback = Vector3(0, 0, -3)
+shots = 5
+shot_spread = 0.3
+shot_speed = 14.0

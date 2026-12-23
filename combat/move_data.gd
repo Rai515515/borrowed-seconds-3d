@@ -23,6 +23,12 @@ extends Resource
 @export var radius: float = 0.0
 ## Enemy attacks: next hit of a flurry (wound up again after this one instead of recovering).
 @export var chain: MoveData
+@export_group("Draft 4: shots")
+## Enemy attacks: > 0 = fires this many straight shots instead of a blow; the floor shows their path while winding up.
+@export var shots: int = 0
+@export var shot_speed: float = 16.0
+@export var shot_spread: float = 0.22
+@export var shot_model: String = "clock_hand"
 @export_group("M1a extras (see DECISIONS D-03)")
 ## Forward speed (m/s) while the move is active (stinger dash).
 @export var lunge_speed: float = 0.0

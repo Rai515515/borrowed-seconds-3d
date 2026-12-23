@@ -93,6 +93,12 @@ func _ready() -> void:
 		for m in _meshes:
 			m.material_override = t
 
+## Stand-in outfit (GearKit) on top of the model; its glow parts join the attack telegraph.
+func wear(id: String) -> void:
+	for mi in GearKit.dress(skeleton, id):
+		_meshes.append(mi)
+	_setup_glow_materials()
+
 func _collect(n: Node) -> void:
 	if n is MeshInstance3D:
 		_meshes.append(n)

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"boss_charge"
+style_points = 0
+animation = &"U2_Sword_Dash_RM"
+damage = 14.0
+startup_s = 0.8
+active_s = 0.55
+recovery_s = 1.1
+hitstop_s = 0.1
+knockback = Vector3(0, 4, -7)
+lunge_speed = 17.0

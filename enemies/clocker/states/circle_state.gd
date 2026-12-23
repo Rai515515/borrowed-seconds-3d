@@ -64,5 +64,5 @@ func physics_update(dt: float) -> void:
 	if ask_in <= 0.0 and enemy.attack_cooldown <= 0.0 and enemy.warp_left <= 0.0 and dist <= data.token_range:
 		ask_in = 0.35
 		var d := enemy.director()
-		if d == null or d.request_token(enemy):
+		if d == null or (d.request_ranged(enemy) if data.ranged else d.request_token(enemy)):
 			enemy.change_state(&"approach")

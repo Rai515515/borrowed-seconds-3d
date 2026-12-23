@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://enemies/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/mender_poke.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"mender"
+swipe = ExtResource("2")
+max_hp = 95.0
+walk_speed = 2.9
+circle_min = 9.0
+circle_max = 13.0
+token_range = 3.5
+behaviour = 6
+chips = 18
+gear = "mender"
+telegraph_color = Color(0.3, 1, 0.6, 1)
+tint = Color(1.1, 1.15, 1.15, 1)

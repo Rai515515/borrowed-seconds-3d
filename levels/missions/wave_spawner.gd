@@ -148,6 +148,8 @@ func _spawn_types(types: Variant) -> void:
 
 ## Add one enemy of `type` to the current fight.
 func spawn_enemy(type: String, pos: Vector3, tracked: bool = true) -> Clocker:
+	var top := type.ends_with("+")
+	type = type.trim_suffix("+")
 	var scene: PackedScene = load(MissionWaves.SCENES[type]) if MissionWaves.SCENES.has(type) else enemy_scene
 	var c := scene.instantiate() as Clocker
 	enemy_root.add_child(c)
@@ -158,6 +160,9 @@ func spawn_enemy(type: String, pos: Vector3, tracked: bool = true) -> Clocker:
 	if waves != null and waves.hp_mult != 1.0:
 		c.health.max_health *= waves.hp_mult
 		c.health.heal_full()
+	if top:
+		c.make_elite()
+		c.dmg_mult *= 1.2
 	if tracked:
 		c.died.connect(_on_died)
 		alive.append(c)

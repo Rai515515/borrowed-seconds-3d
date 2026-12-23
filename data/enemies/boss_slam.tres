@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"boss_slam"
+style_points = 0
+animation = &"U2_OverhandThrow"
+damage = 18.0
+startup_s = 1.05
+active_s = 0.2
+recovery_s = 1.15
+hitstop_s = 0.1
+knockback = Vector3(0, 4, -8)

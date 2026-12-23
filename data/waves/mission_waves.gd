@@ -1,10 +1,15 @@
 class_name MissionWaves
 extends Resource
+## A "+" after a type ("clocker+") makes that one an elite.
 ## Waves per arena: arenas[i] = Array of waves, each a PackedStringArray of enemy type ids.
 const SCENES := {
 	"clocker": "res://enemies/clocker/clocker.tscn", "rusher": "res://enemies/clocker/rusher.tscn",
 	"winder": "res://enemies/clocker/winder.tscn", "bailiff": "res://enemies/bailiff/bailiff.tscn",
-	"pinger": "res://enemies/pinger/pinger.tscn"}
+	"pinger": "res://enemies/pinger/pinger.tscn",
+	"deckhand": "res://enemies/special/deckhand.tscn", "harpooner": "res://enemies/special/harpooner.tscn",
+	"ticker": "res://enemies/special/ticker.tscn", "mender": "res://enemies/special/mender.tscn",
+	"skipper": "res://enemies/special/skipper.tscn", "lancer": "res://enemies/special/lancer.tscn",
+	"cuckoo": "res://enemies/special/cuckoo.tscn"}
 @export var max_alive: int = 8
 @export var arenas: Array = []
 @export var hp_mult: float = 1.0           # tougher copies of the same enemies in later missions

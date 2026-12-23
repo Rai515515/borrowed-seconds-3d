@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/clocker/clocker.tscn" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/harpooner.tres" id="2"]
+[ext_resource type="PackedScene" path="res://assets/models/courier/bs3d_enemy_courier.glb" id="4"]
+
+[node name="Harpooner" instance=ExtResource("1")]
+data = ExtResource("2")
+model_override = ExtResource("4")

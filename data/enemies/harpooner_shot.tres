@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"harpooner_shot"
+style_points = 0
+animation = &"Spell_Simple_Shoot"
+anim_hit_s = 0.25
+damage = 12.0
+startup_s = 1.05
+active_s = 0.15
+recovery_s = 1.1
+hitstop_s = 0.09
+knockback = Vector3(0, 0, -6)
+shots = 1
+shot_speed = 22.0

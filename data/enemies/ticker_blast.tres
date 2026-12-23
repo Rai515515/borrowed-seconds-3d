@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ticker_blast"
+style_points = 0
+animation = &"U2_OverhandThrow"
+anim_hit_s = 0.37
+damage = 20.0
+startup_s = 1.0
+active_s = 0.1
+recovery_s = 0.2
+hitstop_s = 0.12
+knockback = Vector3(0, 6, -8)
+radius = 3.0

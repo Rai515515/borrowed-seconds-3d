@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://enemies/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/skipper_cut.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"skipper"
+swipe = ExtResource("2")
+max_hp = 90.0
+walk_speed = 3.2
+circle_min = 5.0
+circle_max = 8.0
+token_range = 9.0
+behaviour = 7
+chips = 14
+gear = "skipper"
+telegraph_color = Color(0.75, 0.4, 1, 1)
+tint = Color(0.8, 0.7, 1.15, 1)

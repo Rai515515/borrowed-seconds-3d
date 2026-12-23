@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://enemies/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"echo"
+max_hp = 1900.0
+jog_speed = 5.6
+turn_rate = 10.0
+body_scale = 1.12
+chips = 360
+gear = "echo"
+telegraph_color = Color(1, 0.8, 0.25, 1)

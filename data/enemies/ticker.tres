@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://enemies/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/ticker_blast.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"ticker"
+swipe = ExtResource("2")
+max_hp = 45.0
+jog_speed = 6.2
+circle_min = 0.6
+circle_max = 0.9
+token_range = 0.0
+behaviour = 1
+body_scale = 0.72
+launch_mult = 1.5
+chips = 5
+gear = "ticker"

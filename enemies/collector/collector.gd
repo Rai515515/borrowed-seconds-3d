@@ -25,6 +25,7 @@ var forced_attack: String = ""            # tests
 var gap: float = 1.6
 var summon_t: float = 8.0
 var summoned_bailiff: bool = false
+@export var summon_types: Array = []      # phase 2 helpers: a list of groups; empty = the Collector's own
 var wedges: Array[int] = []
 var wedge_i: int = 0
 var last_blink_behind: float = 0.0        # dot(player facing, player->boss) at the last Blink Cut
@@ -51,7 +52,9 @@ func _physics_process(delta: float) -> void:
 		summon_t -= delta * TimeDebt.world_scale
 		if summon_t <= 0.0:
 			summon_t = SUMMON_EVERY
-			if not summoned_bailiff and randf() < 0.4:
+			if not summon_types.is_empty():
+				summon_requested.emit(summon_types[randi() % summon_types.size()])
+			elif not summoned_bailiff and randf() < 0.4:
 				summoned_bailiff = true
 				summon_requested.emit(["bailiff"])
 			else:

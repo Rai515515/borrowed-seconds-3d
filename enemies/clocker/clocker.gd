@@ -13,11 +13,39 @@ signal died(who: Clocker)
 ## Model swap for the data-driven variants (Rusher, Winder): same skeleton + UAL clips, new glb (A2/A3).
 @export var model_override: PackedScene
 
+func _own() -> PackedScene:
+	return GearKit.own_model(String(data.id), "boss" if self is Collector else "enemy")
+
 func _enter_tree() -> void:
+	var own := _own() if data.gear != "" else null
+	if own != null:
+		model_override = own
 	if model_override != null:
 		var v := get_node_or_null("Pivot/Visual") as PlayerVisual
 		if v != null:
 			v.model = model_override
+
+var elite: bool = false
+var poise_hurt: float = 0.0
+var _poise_t: float = 0.0
+
+## A tougher copy with a golden glow: bigger, harder to stop, worth more. Call right after adding it to the tree.
+func make_elite() -> void:
+	elite = true
+	data = data.duplicate() as EnemyData
+	data.chips *= 3
+	data.poise = maxf(data.poise, 45.0)
+	data.body_scale *= 1.18
+	pivot.scale = Vector3.ONE * data.body_scale
+	health.max_health *= 2.0
+	health.heal_full()
+	visual.apply_tint(data.tint * Color(1.25, 1.05, 0.62))
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.8, 0.35)
+	l.light_energy = 1.2
+	l.omni_range = 3.0
+	pivot.add_child(l)
+	l.position.y = 1.4
 
 @onready var pivot: Node3D = $Pivot
 @onready var visual: PlayerVisual = $Pivot/Visual
@@ -46,6 +74,8 @@ var _nav_t: float = 0.0
 var _dead: bool = false
 
 func _ready() -> void:
+	if data.gear != "" and _own() == null:
+		visual.wear(data.gear)
 	if data.tint != Color(1, 1, 1, 1):
 		visual.apply_tint(data.tint)
 	visual.glow_color = data.telegraph_color
@@ -186,6 +216,13 @@ func make_info(move: MoveData, dir: Vector3 = Vector3.ZERO) -> HitInfo:
 	i.heavy = move.is_heavy_hit()
 	return i
 
+func can_see_player() -> bool:
+	var p := get_player()
+	if p == null:
+		return false
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.2, 0), p.global_position + Vector3(0, 1.0, 0), CombatConsts.L_WORLD)
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
 ## Walk direction toward `target`: nav path if one exists, else straight; then side-step walls, then spread from friends.
 func steer(target: Vector3) -> Vector3:
 	var direct := target - global_position
@@ -247,7 +284,7 @@ func receive_hit(info: HitInfo) -> bool:
 	if health.is_dead():
 		_die(info)
 		return true
-	if info.no_flinch:
+	if info.no_flinch or _shrugs_off(info):
 		# Tick: no stagger on the ground; in the air it keeps the enemy floating
 		if was_airborne:
 			juggle_left = CombatConsts.JUGGLE_TIME_S
@@ -269,6 +306,33 @@ func receive_hit(info: HitInfo) -> bool:
 	else:
 		change_state(&"hitstun", {"long": kb.length() >= 8.0})
 	return true
+
+## Brutes and elites keep walking through light hits; the damage still counts, and enough of it staggers them.
+func _shrugs_off(info: HitInfo) -> bool:
+	if data.poise <= 0.0 or not is_on_floor() or state_name in [&"hitstun", &"airborne"]:
+		return false
+	if clock - _poise_t > 2.5:
+		poise_hurt = 0.0
+	_poise_t = clock
+	poise_hurt += info.damage * (2.5 if info.heavy or info.launch_height > 0.0 else 1.0)
+	if poise_hurt < data.poise:
+		return true
+	poise_hurt = 0.0
+	return false
+
+## A spot 1.8 m behind the player that is not inside a wall (blinkers use it).
+func spot_behind_player(dist: float = 1.8) -> Vector3:
+	var p := get_player()
+	var at := p.global_position
+	for d in [-p.facing, p.facing, p.facing.rotated(Vector3.UP, PI / 2), p.facing.rotated(Vector3.UP, -PI / 2)]:
+		var spot: Vector3 = at + d * dist
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 1, 0), spot + Vector3(0, 1, 0) + d * 0.4, CombatConsts.L_WORLD)
+		var down := PhysicsRayQueryParameters3D.create(spot + Vector3(0, 1, 0), spot + Vector3(0, -1.5, 0), CombatConsts.L_WORLD)
+		var space := get_world_3d().direct_space_state
+		var floor_hit := space.intersect_ray(down)
+		if space.intersect_ray(q).is_empty() and not floor_hit.is_empty():
+			return floor_hit["position"]
+	return global_position
 
 ## Test/dev helper: a normal hit that kills.
 func debug_kill() -> void:

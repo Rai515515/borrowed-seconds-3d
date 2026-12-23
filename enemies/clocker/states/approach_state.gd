@@ -4,7 +4,7 @@ var want_lunge: bool = false
 
 func enter(_args: Dictionary = {}) -> void:
 	super.enter()
-	want_lunge = enemy.data.lunge != null and randf() < 0.45
+	want_lunge = enemy.data.lunge != null and randf() < enemy.data.lunge_chance
 	enemy.visual.play(&"Jog_Fwd")
 
 func physics_update(dt: float) -> void:
@@ -18,10 +18,17 @@ func physics_update(dt: float) -> void:
 	var to := enemy.flat_to_player()
 	var dist := to.length()
 	enemy.face(to)
-	if dist <= data.swipe_range:
+	if data.behaviour == 7 and data.swipe != null:
+		enemy.change_state(&"windup", {"move": data.swipe})   # the skipper steps through time (Skipper)
+		return
+	if data.behaviour == 4 and dist > data.swipe_range:
+		if enemy.can_see_player():
+			enemy.change_state(&"windup", {"move": data.lunge})
+			return
+	if dist <= data.swipe_range and data.swipe != null:
 		enemy.change_state(&"windup", {"move": data.swipe})
 		return
-	if want_lunge and dist >= data.lunge_min and dist <= data.lunge_max:
+	if want_lunge and data.behaviour != 4 and dist >= data.lunge_min and dist <= data.lunge_max:
 		enemy.change_state(&"windup", {"move": data.lunge})
 		return
 	if t > 5.0:

@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://enemies/clocker/clocker.tscn" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/skipper.tres" id="2"]
+[ext_resource type="Script" path="res://enemies/special/skipper.gd" id="3"]
+[ext_resource type="PackedScene" path="res://assets/models/rusher/bs3d_enemy_rusher.glb" id="4"]
+
+[node name="Skipper" instance=ExtResource("1")]
+script = ExtResource("3")
+data = ExtResource("2")
+model_override = ExtResource("4")

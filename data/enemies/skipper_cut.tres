@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"skipper_cut"
+style_points = 0
+animation = &"U2_Sword_Regular_A"
+anim_hit_s = 0.27
+damage = 13.0
+startup_s = 0.75
+active_s = 0.18
+recovery_s = 1.1
+hitstop_s = 0.08
+knockback = Vector3(0, 0, -5)
