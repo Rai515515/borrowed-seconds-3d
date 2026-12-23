@@ -22,7 +22,7 @@ var _chain_mesh: MeshInstance3D
 
 func _ready() -> void:
 	super()
-	stagger_mult = 1.7
+	stagger_mult = 1.35
 	for n in MINE:
 		_moves[n] = load("res://data/enemies/pawnbroker_%s.tres" % n)
 	var lamp := OmniLight3D.new()   # oxblood on a dark floor: he carries his own light
@@ -60,7 +60,7 @@ func _choose_attack(dist: float) -> void:
 func boss_enter(s: StringName) -> void:
 	super(s)
 	if s == &"circle":
-		gap *= 0.6          # less waiting than the Collector
+		gap *= 0.75         # less waiting than the Collector
 
 func _reset_attack() -> void:
 	super()

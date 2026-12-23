@@ -8,5 +8,5 @@ max_alive = 8
 arenas = [[]]
 hold_arena = -1
 hp_mult = 1.0
-dmg_mult = 1.1
+dmg_mult = 1.0
 ambushes = []
