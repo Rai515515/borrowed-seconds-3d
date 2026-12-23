@@ -160,9 +160,12 @@ Baseline (branch draft3 `5b5201c`, before BATCH 2):
 - [x] **P6.4** — Draft Mission 1 lines for Mara and Ito in `docs/STORY_LINES_M1.md`. Max 2 sentences each. Mara warm and dry; never hint she is his sister. Not in the game.
   - Evidence (cloud): docs/STORY_LINES_M1.md, 18 draft lines, max 2 sentences each, no sister hint. Not in the game.
 ### Part 7 — Finish
-- [ ] **P7.1** — All tests + bot 5 runs, compare with baseline. Hub and fight draw calls vs limit 80; if over, list top 5 causes, do not fix.
+- [x] **P7.1** — All tests + bot 5 runs, compare with baseline. Hub and fight draw calls vs limit 80; if over, list top 5 causes, do not fix.
+  - Evidence (cloud): all tests PASS; bot 5/5 clear; fights 126/117/98 draw calls vs limit 80 (draft3: 127/116/91), hub peak 76; top 5 causes in docs/REPORT_BATCH2.md, not fixed.
 - [ ] **P7.2** — Commit everything, build APK from that commit. Record path, build time, commit id.
-- [ ] **P7.3** — Write `docs/REPORT_BATCH2.md`, commit, push, STOP.
+  - Evidence (cloud): Skipped as asked: no APK built.
+- [x] **P7.3** — Write `docs/REPORT_BATCH2.md`, commit, push, STOP.
+  - Evidence (cloud): docs/REPORT_BATCH2.md; pushed to draft3-cloud. STOP.
 
 ## BATCH 3 (cloud, branch `draft3-cloud` from `origin/draft3`)
 Rules: as above, but commit + push to `draft3-cloud` only (never `draft3` / `main`); two failed fixes = BLOCKED, go to the next independent step. Part 5 skipped.
