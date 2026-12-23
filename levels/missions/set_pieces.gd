@@ -203,10 +203,17 @@ func _move_walls(delta: float) -> void:
 		if next != n.global_position and not _in_the_way(n, next):
 			n.global_position = next
 
-## The player stands where the wall wants to go: wait, never crush.
+## The player stands where the wall wants to go: wait, never crush. A wall that slides along or away from him keeps moving,
+## or leaning on it would hold it shut for ever.
 func _in_the_way(n: Node3D, next: Vector3) -> bool:
 	var d := mc.player.global_position - next
-	return absf(d.x) < 3.0 + 0.45 and absf(d.z) < 0.3 + 0.45 and d.y > -1.0 and d.y < 3.0
+	if d.y <= -1.0 or d.y >= 3.0:
+		return false
+	var gap := _gap(d)
+	return gap < 0.45 and gap < _gap(mc.player.global_position - n.global_position) - 0.0001
+
+func _gap(d: Vector3) -> float:
+	return Vector2(maxf(absf(d.x) - 3.0, 0.0), maxf(absf(d.z) - 0.3, 0.0)).length()
 
 # ---------- alley ambushes ----------
 func _check_ambush(p: Vector3) -> void:

@@ -94,6 +94,9 @@ func borrowed_total() -> float:
 	var sum := 0.0
 	for k in borrowed:
 		sum += float(borrowed[k])
+	for id in Campaign.ORDER:            # cleared on an old save, before anybody counted
+		if cleared(id) and not borrowed.has(id):
+			sum += 10.0
 	return sum
 
 func note_borrowed(mission: String, amount: float) -> void:

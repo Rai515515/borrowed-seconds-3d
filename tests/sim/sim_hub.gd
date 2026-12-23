@@ -87,14 +87,14 @@ func run() -> void:
 		if c is MissionBoard:
 			board = c
 	check(board != null and get_tree().paused, "board opens and pauses the world")
-	check(board.cards.size() == 5 and not board.cards[0].disabled and board.cards[4].disabled, "5 cards; Mission 1 playable, card 5 locked")
+	check(board.cards.size() == 7 and not board.cards[0].disabled and board.cards[4].disabled, "7 cards; Mission 1 playable, card 5 locked")
 	board.cards[0].pressed.emit()
 	await frames(2)
 	check(board.selected == 1 and not board.head_btn.disabled, "Mission 1 chosen -> Head out enabled")
 	var pos_before: Vector3 = player.global_position
 	board.head_btn.pressed.emit()
 	await frames(5)
-	check(not get_tree().paused and hub.objective == "Go through the south arch", "Head out sets objective and resumes the world")
+	check(not get_tree().paused and hub.objective == "Go through the arch", "Head out sets objective and resumes the world")
 	check(at(player.global_position, pos_before), "no teleport on Head out")
 	check(hub.arrow.visible and hub.arrow.global_transform.basis.y.dot((Vector3(0, 0, 22.5) - player.global_position).normalized()) > 0.95, "floor arrow points at mission_01_entry")
 	# ---- walk into mission_01_entry -> title card -> mission loads ----
@@ -107,7 +107,7 @@ func run() -> void:
 		for c in hub.get_children():
 			if c is CanvasLayer and c.layer == 50:
 				for l in c.find_children("*", "Label", true, false):
-					if (l as Label).text == "FIRST LOAN":
+					if (l as Label).text.ends_with("FIRST LOAN"):
 						card_seen = true
 	check(card_seen, "FIRST LOAN title card shows")
 	var mission: Node = get_tree().current_scene
@@ -120,7 +120,7 @@ func run() -> void:
 	await frames(6)
 	mc._on_end_entered(mc.player)
 	await frames(6)
-	check(hud.clear_panel.visible and hud.clear_button != null and hud.clear_button.text == "Return to the Night Market", "rank screen shows Return to the Night Market")
+	check(hud.clear_panel.visible and hud.clear_button != null and hud.clear_button.text == "Return to The Night Market", "rank screen shows Return to the Night Market")
 	check(Save.model.missions_cleared >= 1 and Save.model.best_rank_of("1") != "", "clear recorded in the save (clears %d, rank %s)" % [Save.model.missions_cleared, Save.model.best_rank_of("1")])
 	hud.clear_button.pressed.emit()
 	await frames(4)
@@ -193,6 +193,6 @@ func run() -> void:
 		get_tree().reload_current_scene()
 		await frames(6)
 		hub = get_tree().current_scene
-		check((hub.mara != null) == (e == "gift"), "Mara is %s after %s" % ["there" if e == "gift" else "gone", e])
+		check(hub.mara == null and (hub.people.npcs.has("old_man")) == (e == "gift"), "after %s the hologram is gone, and the old man is there only if you shared" % e)
 		check(queued(hub, story.lines["after_" + e][0][1]), "the market speaks about the %s ending" % e)
 	Save.reset()

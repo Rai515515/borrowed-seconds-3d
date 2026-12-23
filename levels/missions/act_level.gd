@@ -93,7 +93,7 @@ func finish_zones(cols: Array = ["cyan", "magenta", "amber"], boss_last: bool = 
 
 ## Move a spawn point off any solid thing that stands on it.
 func _clear_spot(x: float, y: float, q: Dictionary) -> Array:
-	for off in [[0, 0], [1.8, 0], [-1.8, 0], [0, -2.0], [2.6, -2.0], [-2.6, -2.0], [0, 2.0], [3.6, 0], [-3.6, 0]]:
+	for off in [[0, 0], [1.8, 0], [-1.8, 0], [0, -2.0], [2.6, -2.0], [-2.6, -2.0], [0, 2.0], [3.6, 0], [-3.6, 0], [5.0, 0], [-5.0, 0]]:
 		var px: float = clampf(x + off[0], -q["w"] * 0.5 + 1.8, q["w"] * 0.5 - 1.8)
 		var py: float = clampf(y + off[1], q["y0"] + 5.0, q["y1"] - 1.8)
 		var free := true

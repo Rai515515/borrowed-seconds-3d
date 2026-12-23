@@ -50,14 +50,14 @@ func job_of(who: String) -> String:
 		if j["giver"] == who and (j["town"] == town):
 			if Jobs.offered(id) or Jobs.state(id) in ["open", "ready"]:
 				return id
-		if j.get("to", "") == who and Jobs.state(id) == "open":
+		if j.get("to", "") == who.trim_suffix("_m") and Jobs.state(id) == "open":
 			return id
 	return ""
 
 func refresh() -> void:
 	for who in marks:
 		var id := job_of(who)
-		var show: bool = id != "" and (Jobs.offered(id) or Jobs.state(id) == "ready" or Jobs.ready_to_pay(id) or Jobs.LIST[id].get("to", "") == who)
+		var show: bool = id != "" and (Jobs.offered(id) or Jobs.state(id) == "ready" or Jobs.ready_to_pay(id) or Jobs.LIST[id].get("to", "") == who.trim_suffix("_m"))
 		(marks[who] as Label3D).visible = show
 
 func talk(who: String) -> void:
@@ -79,7 +79,7 @@ func _job(who: String) -> bool:
 	if id == "":
 		return false
 	var j: Dictionary = Jobs.LIST[id]
-	if j.get("to", "") == who:
+	if j.get("to", "") == who.trim_suffix("_m") and Jobs.state(id) == "open":
 		hub.hub_ui.say_now(j["got"])
 		Jobs.set_ready(id)
 		return true

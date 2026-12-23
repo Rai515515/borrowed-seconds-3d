@@ -4,6 +4,7 @@ extends Node
 ## walls that move with Debt, the Pawnbroker, the three endings, unlock order.
 ## Run: godot --headless --fixed-fps 60 res://tests/sim/sim_missions.tscn
 var fails := 0
+var max_lights := 14
 var m: Node
 var mc: MissionController
 var player: Player
@@ -54,7 +55,7 @@ func check_level(id: int, arenas: int, spawns: Array) -> void:
 	check(mc.arena_count == arenas and mc.gates.size() == 2 * arenas - 1, "M%d: %d arenas, %d gates" % [id, mc.arena_count, mc.gates.size()])
 	check(mc.level.has_node("zone_sky"), "M%d: sky" % id)
 	var lights := mc.level.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("light_")).size()
-	check(lights >= 9 and lights <= 14, "M%d: %d lights" % [id, lights])
+	check(lights >= 9 and lights <= max_lights, "M%d: %d lights" % [id, lights])
 	var lp := LevelPath.build(mc)
 	var start := marker("spawn_player")
 	for a in arenas:
@@ -123,6 +124,9 @@ func run() -> void:
 	seed(3)
 	Save.reset()
 	check(Save.model.unlocked(1) and not Save.model.unlocked(2), "only Mission 1 open on a fresh save")
+	Save.model.borrowed = {"1": 20.0}
+	check(Save.model.gift_open("D"), "hardly any borrowing opens the third way by itself")
+	Save.model.borrowed = {}
 	Save.model.record_clear("1", "B", 300.0)
 	check(Save.model.unlocked(2) and not Save.model.unlocked(3), "clearing 1 opens 2")
 
@@ -188,8 +192,9 @@ func run() -> void:
 	print("Mission 5")
 	for ending in ["pay", "break", "gift"]:
 		if ending == "gift":
-			for i in range(1, 6):
-				Save.model.best_rank[str(i)] = "SS"
+			for id in Campaign.ORDER:
+				Save.model.best_rank[id] = "S"
+		Save.model.borrowed = {"6": 200.0}      # far too much borrowed: only ranks can open the third way
 		await load_mission("res://levels/missions/mission_05.tscn")
 		check(mc.arena_count == 1, "M5: one arena")
 		player.global_position = marker("lift_centre") + Vector3(0, 0.1, 0)
@@ -213,7 +218,7 @@ func run() -> void:
 		check(ask != null and get_tree().paused, "the choice opens")
 		if ask == null:
 			continue
-		check(ask.buttons.has("gift") == (ending == "gift"), "Gift only with SS on everything")
+		check(ask.buttons.has("gift") == (ending == "gift"), "the third way opens with S on everything")
 		(ask.buttons[ending] as Button).pressed.emit()
 		for i in 4:
 			await get_tree().process_frame
@@ -226,6 +231,10 @@ func run() -> void:
 			mem.t = mem.duration_s - 0.05
 		for i in 30:
 			await get_tree().process_frame
+		for c in mc.get_children():
+			if c is Credits:
+				c._end()
+		await get_tree().process_frame
 		check(mc.hud.clear_panel.visible and not get_tree().paused and Save.model.talked("ending_" + ending), "%s ending leads to the rank screen" % ending)
 
 	print("Overtime")

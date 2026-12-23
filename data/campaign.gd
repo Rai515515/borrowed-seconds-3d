@@ -32,13 +32,17 @@ static func town_of(id: String) -> String:
 			return t
 	return "market"
 
+## The save, reached without the autoload name so plain script tests can load this file too.
+static func _save() -> SaveModel:
+	return (Engine.get_main_loop() as SceneTree).root.get_node("Save").model
+
 static func town_open(t: String) -> bool:
-	return TOWN_KEY[t] == "" or Save.model.cleared(TOWN_KEY[t])
+	return TOWN_KEY[t] == "" or _save().cleared(TOWN_KEY[t])
 
 ## The first mission without a clear; the last one once everything is done.
 static func next_mission() -> String:
 	for id in ORDER:
-		if not Save.model.cleared(id):
+		if not _save().cleared(id):
 			return id
 	return ORDER[-1]
 
