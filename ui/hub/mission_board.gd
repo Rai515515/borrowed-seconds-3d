@@ -1,16 +1,10 @@
 class_name MissionBoard
 extends CanvasLayer
-## Mission board screen (Draft 3 H9). Five cards: 1 FIRST LOAN is playable; 2-4 locked; 5 locked + next update.
+## Mission board screen (Draft 3 H9). Five cards; each mission opens when the one before it is cleared.
 signal closed
 signal head_out(mission: int)
 const HUB_TEXT: StoryData = preload("res://data/story/hub_story.tres")   # names: texts["mission_N"]
-const CARDS := [
-	{"n": 1, "locked": false},
-	{"n": 2, "locked": true},
-	{"n": 3, "locked": true},
-	{"n": 4, "locked": true},
-	{"n": 5, "locked": true, "next": true},
-]
+const COUNT := 5
 var panel: PanelContainer
 var cards: Array[Button] = []
 var head_btn: Button
@@ -50,20 +44,19 @@ func _ready() -> void:
 	title.add_theme_font_size_override("font_size", 30)
 	v.add_child(title)
 	var m: SaveModel = Save.model
-	var rank := m.best_rank_of("1")
-	var time_s := m.best_time_of("1")
-	for c in CARDS:
-		var n: int = c["n"]
+	for n in range(1, COUNT + 1):
 		var title_n: String = HUB_TEXT.texts["mission_%d" % n]
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(720, 52)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_size_override("font_size", 22)
-		if c["locked"]:
-			b.text = "%d   %s        %s" % [n, title_n, "[LOCKED] next update" if c.get("next", false) else "[LOCKED]"]
+		if not m.unlocked(n):
+			b.text = "%d   %s        [LOCKED] clear mission %d first" % [n, title_n, n - 1]
 			b.disabled = true
 			b.modulate = Color(1, 1, 1, 0.42)
 		else:
+			var rank := m.best_rank_of(str(n))
+			var time_s := m.best_time_of(str(n))
 			b.text = "%d   %s        Best rank: %s    Best time: %s" % [
 				n, title_n, rank if rank != "" else "-", fmt_time(time_s) if time_s > 0.0 else "-"]
 			b.pressed.connect(select.bind(n))
@@ -80,20 +73,22 @@ func _ready() -> void:
 	leave_btn.text = "Leave the board (Esc)"
 	leave_btn.pressed.connect(close)
 	v.add_child(leave_btn)
-	cards[0].grab_focus()
+	for k in range(COUNT, 0, -1):   # start on the newest open mission
+		if not cards[k - 1].disabled:
+			cards[k - 1].grab_focus()
+			break
 	(load("res://ui/touch/touch_controls.gd") as GDScript).fit(self)
 
 func select(n: int) -> void:
 	selected = n
-	head_btn.disabled = n != 1
-	if n == 1:
-		head_btn.grab_focus()
+	head_btn.disabled = false
+	head_btn.grab_focus()
 
 func _on_head_out() -> void:
-	if selected != 1:
+	if selected < 1:
 		return
 	close()
-	head_out.emit(1)
+	head_out.emit(selected)
 
 func close() -> void:
 	get_tree().call_group("hud", "pop_modal", self)

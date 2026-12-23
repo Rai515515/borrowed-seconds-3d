@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="StoryData" format=3]
+
+[ext_resource type="Script" path="res://data/story/story_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+provisional = true
+title = "THE PAWNBROKER"
+memory_scene = ""
+memory_lines = []
+texts = {
+"boss_name": "THE PAWNBROKER",
+"boss_retry": "RETRY - THE PAWNBROKER",
+"boss_down": "ACCOUNT CLOSED",
+"boss_cracked": "LOUPE CRACKED",
+"final_clear": "ACCOUNT CLOSED",
+"ending_ask": "The great clock waits. Every second in the district runs through it, hers and yours.",
+"ending_pay": "PAY - clear the debt. You live. She fades.",
+"ending_break": "BREAK - smash the clock. Everyone is free. So is she.",
+"ending_gift": "GIVE - turn it back. She gets your seconds, all of them."
+}
+lines = {
+"intro": [["MARA", "The Clock Tower. All these little lights are people."], ["MARA", "No guards. He wants us to come up."]],
+"lift": [["MARA", "It is a long way. I would talk, but I am a little thin tonight."], ["MARA", "Whatever he offers you up there, it is your choice. Not his, and not mine."]],
+"boss": [["PAWNBROKER", "Ah. My most reliable account. Do sit down."], ["MARA", "The chain is low. Jump it."]],
+"phase2": [["PAWNBROKER", "You think I am cruel. I kept her alive, which is more than you could."], ["MARA", "Do not borrow inside the blue circles. They burn double."]],
+"phase3": [["PAWNBROKER", "Then let us settle. In full."], ["MARA", "The dark slices. Same as before."]],
+"debt_cap": [["PAWNBROKER", "Over the limit. How disappointing."]],
+"boss_dead": [["PAWNBROKER", "Without me... every clock I hold... simply stops."], ["MARA", "The clock is yours now. Go and touch it."]],
+"ending_pay": [["", "You pay. The number on your wrist turns white, and stays."], ["MARA", "There. You are free, and you look terrible."], ["MARA", "Go and eat something. Ito keeps a bowl."], ["", "The light beside you gets thinner, and then it is only the street."], ["", "In the morning the noodle stall opens on time."]],
+"ending_break": [["", "You put the blade through the glass. Every clock in the district lets go at once."], ["", "On ten thousand wrists the numbers go out. Nobody owes anybody."], ["MARA", "Listen to that. They are cheering."], ["MARA", "It was a good loan. I would sign it again."], ["", "The tower is dark. The street, for the first time, is not."]],
+"ending_gift": [["", "You turn the clock the other way, and give her everything on it."], ["MARA", "No. No, you do not get to do that twice."], ["", "A hospital room. Rain on the window. A woman sits up, and breathes on her own."], ["", "In the empty chair, something flickers. White hair, a long coat."], ["MARA", "You are late again. You are always late."]]
+}
+objectives = {
+"intro": "Walk to the tower lift",
+"lift": "Ride up",
+"a1": "Face him",
+"boss": "Defeat the Pawnbroker",
+"end": "Touch the great clock"
+}

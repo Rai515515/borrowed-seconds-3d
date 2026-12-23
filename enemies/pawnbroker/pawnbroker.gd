@@ -1,0 +1,146 @@
+class_name Pawnbroker
+extends Collector
+## THE PAWNBROKER, final boss. Same three-phase body as the Collector (stagger, roar, stolen Seconds) with his own attacks:
+##  sweep  - chain at hip height, 6 m round him: jump it (or stand further out)
+##  coins  - three quick flicks, each a fan of three: dodge through or slash back
+##  slam   - stamp-hammer in front of him
+##  freeze - from phase 2: circles of stopped time stay on the floor; borrowing inside one burns Seconds twice as fast
+##  midnight - phase 3: the tower clock calls in the floor, four slices of twelve (stands in for moving floor pieces)
+## Phase 3 chains a second attack onto the first.
+const SWEEP_REACH := 6.0
+const SWEEP_JUMP := 0.55       # feet higher than this clear the chain
+const SLAM_AHEAD := 1.9
+const SLAM_RADIUS := 3.0
+const FREEZE_RADIUS := 2.8
+const FREEZE_S := 10.0
+const FLICKS := 3
+const MINE: Array[String] = ["sweep", "coins", "slam", "freeze"]
+var freezes: Array = []        # [centre, seconds left]
+var _flick: int = 0
+var _chained: bool = false
+var _chain_mesh: MeshInstance3D
+
+func _ready() -> void:
+	super()
+	for n in MINE:
+		_moves[n] = load("res://data/enemies/pawnbroker_%s.tres" % n)
+	_chain_mesh = MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.12, 0.12, SWEEP_REACH)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.8, 0.3)
+	bm.material = m
+	_chain_mesh.mesh = bm
+	_chain_mesh.visible = false
+	add_child(_chain_mesh)
+
+func _choose_attack(dist: float) -> void:
+	var pool: Array[String] = ["coins", "coins", "sweep"]
+	if dist <= 4.0:
+		pool = ["slam", "slam", "sweep"]
+	if phase >= 2 and freezes.is_empty():
+		pool.append_array(["freeze", "freeze"])
+	if phase >= 3:
+		pool.append_array(["midnight", "midnight"])
+	var pick: String = pool[randi() % pool.size()]
+	if pick == _last_attack:
+		pick = pool[randi() % pool.size()]
+	_chained = false
+	start_attack_named(forced_attack if forced_attack != "" else pick)
+
+func _reset_attack() -> void:
+	super()
+	_chain_mesh.visible = false
+
+func _begin_windup(root: Node) -> void:
+	if not MINE.has(attack_name):
+		super(root)
+		return
+	Sfx.play(root, "tele_heavy")
+	var c := data.telegraph_color
+	match attack_name:
+		"sweep":
+			visual.play(&"U2_Sword_Regular_B", clampf(0.27 / move.startup_s, 0.2, 2.0), 0.1)
+			FloorMark.circle(root, global_position, SWEEP_REACH, c, move.startup_s)
+		"coins":
+			visual.play(&"Spell_Simple_Shoot", clampf(0.25 / move.startup_s, 0.2, 2.0), 0.1)
+			for a in [0.0, 0.3, -0.3]:
+				FloorMark.line(root, global_position, facing().rotated(Vector3.UP, a), 12.0, 0.4, c, move.startup_s)
+		"slam":
+			visual.play(&"U2_OverhandThrow", clampf(0.4 / move.startup_s, 0.2, 2.0), 0.1)
+			FloorMark.circle(root, global_position + facing() * SLAM_AHEAD, SLAM_RADIUS, c, move.startup_s)
+		"freeze":
+			visual.play(&"Spell_Simple_Shoot", clampf(0.25 / move.startup_s, 0.2, 2.0), 0.1)
+
+func _begin_strike(root: Node) -> void:
+	if not MINE.has(attack_name):
+		super(root)
+		return
+	visual.set_telegraph(0.6)
+	var p := get_player()
+	var d := flat_to_player()
+	match attack_name:
+		"sweep":
+			_chain_mesh.visible = true
+			Events.camera_shake_requested.emit(0.1, 0.2)
+			if d.length() <= SWEEP_REACH + 0.3 and p.global_position.y - global_position.y < SWEEP_JUMP:
+				if p.receive_hit(make_info(move, d)):
+					on_player_hit()
+		"coins":
+			_flick = 0
+		"slam":
+			var at := global_position + facing() * SLAM_AHEAD
+			Events.camera_shake_requested.emit(0.22, 0.3)
+			HitSpark.spawn(root, at + Vector3(0, 0.3, 0), data.telegraph_color, 2.5)
+			if area_hit(move, at, SLAM_RADIUS):
+				on_player_hit()
+		"freeze":
+			for i in 3:
+				var a := randf() * TAU
+				var spot := centre + Vector3(cos(a), 0, sin(a)) * randf_range(3.0, 8.0) if i > 0 else Vector3(p.global_position.x, centre.y, p.global_position.z)
+				freezes.append([spot, FREEZE_S])
+				var f := FloorMark.circle(root, spot + Vector3(0, 0.02, 0), FREEZE_RADIUS, Color(0.3, 0.8, 1.0), FREEZE_S)
+				f.peak = 0.35
+
+func boss_update(s: StringName, t: float, d: float) -> void:
+	if s == &"windup" and MINE.has(attack_name) and t < move.startup_s - 0.25:
+		face(flat_to_player(), 8.0)
+	if s == &"strike" and attack_name == "coins":
+		while _flick < FLICKS and t >= _flick * 0.2:
+			_flick += 1
+			face(flat_to_player(), 60.0)
+			var from := global_position + Vector3(0, 1.1, 0) + facing() * 0.9
+			for a in [0.0, 0.3, -0.3]:
+				var o := Orb.spawn(get_tree().current_scene, from, facing().rotated(Vector3.UP, a), move, self)
+				o.speed = 12.0
+				o.homing = 0.0
+				o.set_model("coin")
+	if s == &"strike" and attack_name == "sweep":
+		var ang := lerpf(-1.7, 1.7, clampf(t / move.active_s, 0.0, 1.0)) + pivot.rotation.y
+		var dir := Vector3(-sin(ang), 0, -cos(ang))
+		_chain_mesh.global_position = global_position + dir * SWEEP_REACH * 0.5 + Vector3(0, 0.5, 0)
+		_chain_mesh.rotation.y = ang
+	elif _chain_mesh.visible:
+		_chain_mesh.visible = false
+	if s == &"recover" and phase == 3 and not _chained and MINE.has(attack_name) and t >= 0.3 and forced_attack == "":
+		_chained = true
+		if randf() < 0.6:
+			start_attack_named("slam" if flat_to_player().length() < 4.0 else "coins")
+			return
+	super(s, t, d)
+
+func _physics_process(delta: float) -> void:
+	var inside := false
+	var p := get_player()
+	for i in range(freezes.size() - 1, -1, -1):
+		freezes[i][1] -= delta * TimeDebt.world_scale
+		if freezes[i][1] <= 0.0:
+			freezes.remove_at(i)
+		elif p != null and Vector2(p.global_position.x - freezes[i][0].x, p.global_position.z - freezes[i][0].z).length() <= FREEZE_RADIUS:
+			inside = true
+	TimeDebt.drain_mult = 2.0 if inside and is_alive() else 1.0
+	super(delta)
+
+func _exit_tree() -> void:
+	TimeDebt.drain_mult = 1.0

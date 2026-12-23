@@ -11,19 +11,28 @@ texts = {
 "mission_3": "REPOSSESSION",
 "mission_4": "FORECLOSURE",
 "mission_5": "THE PAWNBROKER",
-"overtime_panel": "OVERTIME — endless floors, coming next update"
+"overtime_panel": "OVERTIME\nFive waves a floor, and no top floor. Chips are banked after every floor. You leave when you fall, or from the pause menu."
 }
 lines = {
 "first_visit": [["MARA", "You are awake, then. This is the Night Market; mind who you owe."], ["MARA", "Pawn & Seconds is at the north counter. The job board is on the east wall."]],
 "before_m1": [["MARA", "First Loan waits through the south arch. Your clock is running; try not to waste it."]],
-"after_first": [["MARA", "First Loan, cleared. The market remembers a paid debt."], ["MARA", "Spend your Chips at the counter. Overtime is open now, though its floors are not."]],
+"after_first": [["MARA", "First Loan, cleared. The market remembers a paid debt."], ["MARA", "Spend your Chips at the counter. Overtime is open now, if you like to be tired."]],
+"before_m2": [["MARA", "Interest Rates. Same arch, then up. His Courier talks to three relays on the roofs."]],
+"before_m3": [["MARA", "The Bailiffs have Ito's family. South arch, and quickly."]],
+"before_m4": [["MARA", "Something is wrong with the clocks out there. Go carefully, and borrow little."]],
+"before_m5": [["MARA", "The tower. I will come as far as I can."]],
+"after_m2": [["MARA", "You are quiet. If it is about the girl on the roof, eat first."], ["ITO", "Debtor! They took my wife. They took the little one. Please."]],
+"after_m3": [["MARA", "Ito's lights are on again. Listen to that kitchen."], ["MARA", "About the paper with your hand on it. Ask me later."]],
+"after_m4": [["MARA", "So now you know. You are doing the face you did at the hospital."], ["MARA", "One door left, and he is behind it."]],
+"after_m5": [["", "The market opens. Nobody looks at their wrist."]],
 "after_debt": [["MARA", "You finished with Debt left on the books. It does not sleep here either."]],
 "tip_telegraphs": [["MARA", "Watch for the glow before a hit. Step out, then answer."]],
 "tip_overclock": [["MARA", "Hold E to slow the room. It burns Seconds, so spend them carefully."]],
 "tip_shop": [["MARA", "The counter sells power for Chips. Keep it simple."]],
-"overtime_open": [["MARA", "Overtime is open. The endless floors come next update."]],
+"overtime_open": [["MARA", "Overtime is open. It has no top floor, I checked."]],
 "ito_hello": [["ITO", "Broth is hot. Sit, eat, keep your head down."], ["ITO", "You are the one with the clock on his arm. Mind the Bailiffs."]],
 "ito_thanks": [["ITO", "You saved my stall at the market square. I do not forget that."], ["ITO", "Take a Patch Kit. On the house."]],
+"ito_after_m3": [["ITO", "They are home. You do not pay here, not ever."], ["ITO", "That night, I found you in the rain and hid you under the stall. I should have said."]],
 "ito_after": [["ITO", "Good broth fixes most things. The rest needs Chips."]]
 }
 objectives = {

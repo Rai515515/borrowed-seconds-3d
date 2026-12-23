@@ -122,6 +122,13 @@ func run() -> void:
 	check(hud.clear_panel.visible and hud.clear_button != null and hud.clear_button.text == "Return to the Night Market", "rank screen shows Return to the Night Market")
 	check(Save.model.missions_cleared >= 1 and Save.model.best_rank_of("1") != "", "clear recorded in the save (clears %d, rank %s)" % [Save.model.missions_cleared, Save.model.best_rank_of("1")])
 	hud.clear_button.pressed.emit()
+	await frames(4)
+	var mem: MemoryPlayer = null
+	for c in mc.get_children():
+		if c is MemoryPlayer:
+			mem = c
+	check(mem != null and get_tree().paused, "the Mission 1 memory plays once on the way out")
+	mem.t = mem.duration_s - 0.1
 	await wait_until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.scene_file_path == "res://levels/hub/hub.tscn", 120)
 	hub = get_tree().current_scene
 	await frames(4)

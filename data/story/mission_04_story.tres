@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="StoryData" format=3]
+
+[ext_resource type="Script" path="res://data/story/story_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+provisional = true
+title = "FORECLOSURE"
+memory_scene = "res://ui/memory/memory_m4.tscn"
+memory_lines = [["", "The hospital bed again. This time the picture does not cut out."], ["", "The hand you are holding is your sister's. Her name is Mara."], ["MARA", "The doctors said a week. You said no."], ["MARA", "You sold him your years, and he runs me on them. A second at a time."], ["MARA", "Every time you borrow, it comes out of me. I did not know how to say it."]]
+texts = {
+"boss_name": "THE COLLECTOR",
+"boss_retry": "RETRY - THE COLLECTOR",
+"boss_down": "THE COLLECTOR RESTS",
+"boss_cracked": "MASK BROKEN",
+"final_clear": "PLAZA CLEAR"
+}
+lines = {
+"intro": [["MARA", "Every clock in the district just stopped. One minute to midnight, everywhere."], ["MARA", "He is calling in the whole street. Stay near me."]],
+"a1_start": [["MARA", "This is where we started. It was louder then."]],
+"a1_clear": [["MARA", "I am fine. Keep walking."]],
+"shift": [["MARA", "The walls moved. They follow your debt now, so owe him less."]],
+"a2_start": [["MARA", "This court is not standing still. Neither should you."]],
+"a2_clear": [["MARA", "When you borrow... no. Later."]],
+"a3_start": [["MARA", "Some of these walls are cracked through. A few good hits would do it."]],
+"a3_clear": [["MARA", "You are getting better at this. I wish it cost less."]],
+"timegate": [["MARA", "Dash into it."]],
+"a4_start": [["MARA", "Watch the canal. They like it down there."]],
+"a4_clear": [["MARA", "He is waiting in the plaza. Same place, same man."]],
+"a5_start": [["MARA", "Last street. Do not borrow more than you must. Please."]],
+"bailiff": [["MARA", "Shield. You know what to do."]],
+"pinger": [["MARA", "Drone."]],
+"boss": [["COLLECTOR", "You kept coming. So did I, once."], ["COLLECTOR", "Look at the mask, Debtor. Count the years on it."]],
+"phase2": [["COLLECTOR", "I had a coat like that. I had a name."]],
+"phase3": [["COLLECTOR", "One more payment. Then he lets me sleep."]],
+"debt_cap": [["COLLECTOR", "There it is. The number that made me."]],
+"boss_dead": [["COLLECTOR", "Ask her... whose seconds... she is spending."], ["MARA", "..."]]
+}
+objectives = {
+"intro": "Find out why the clocks stopped",
+"a1": "Clear Dead Clock Square",
+"alley1": "Keep moving",
+"a2": "Clear the Shifting Court (Debt moves the walls)",
+"alley2": "Keep moving",
+"a3": "Clear the Broken Arcade",
+"alley3": "Keep moving",
+"a4": "Clear the Drain Canal",
+"alley4": "Go to Pawn Plaza",
+"a5": "Clear the plaza",
+"boss": "Defeat The Collector",
+"end": "Go to the pawn shop door"
+}

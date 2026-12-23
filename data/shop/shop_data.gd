@@ -20,7 +20,7 @@ const CONSUMABLES := {
 	"patch": {"name": "Patch Kit", "effect": "Next run: +40 HP once when low", "price": 120},
 	"coffee": {"name": "Cold Coffee", "effect": "Next run: 5 s of free Overclock at the start", "price": 100},
 }
-const RANK_BONUS := {"D": 0, "C": 50, "B": 100, "A": 200, "S": 350}
+const RANK_BONUS := {"D": 0, "C": 50, "B": 100, "A": 200, "S": 350, "SS": 450, "SSS": 600}
 const COURIER_BONUS := 100
 const INTEREST_PER_SECOND := 0.10
 
@@ -31,7 +31,7 @@ static func grade(time_s: float, style_index: int, damage: float, debt_left: flo
 	score += style_index * 6.0
 	score += 20.0 if damage <= 120.0 else (14.0 if damage <= 250.0 else (8.0 if damage <= 400.0 else 2.0))
 	score += 9.0 if debt_left < 0.5 else (5.0 if debt_left <= 3.0 else 0.0)
-	for pair in [["S", 82.0], ["A", 66.0], ["B", 48.0], ["C", 30.0]]:
+	for pair in [["SSS", 97.0], ["SS", 90.0], ["S", 82.0], ["A", 66.0], ["B", 48.0], ["C", 30.0]]:
 		if score >= pair[1]:
 			return pair[0]
 	return "D"

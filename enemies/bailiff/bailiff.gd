@@ -3,7 +3,7 @@ extends Clocker
 ## Riot Bailiff: shield guard from the front. Heavy, Launcher, Helm Breaker or a 3-shot Tick burst break it
 ## (2.5 s stagger, then launchable). Hits from behind skip the guard. Attacks: shield bash, ground slam.
 const GUARD_MAX := 75.0
-const BREAKERS: Array[StringName] = [&"heavy", &"launcher", &"helm_breaker", &"round_trip", &"overtime", &"second_hand"]
+const BREAKERS: Array[StringName] = [&"heavy", &"launcher", &"helm_breaker", &"round_trip", &"overtime", &"second_hand", &"gaunt_3", &"gaunt_heavy"]
 const TICK_GUARD_DAMAGE := 25.0
 const GUARD_REFILL_S := 0.6   # Tick damage to the guard is forgotten after this long without a shot
 var guard: float = GUARD_MAX

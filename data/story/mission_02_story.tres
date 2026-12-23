@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="StoryData" format=3]
+
+[ext_resource type="Script" path="res://data/story/story_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+provisional = true
+title = "INTEREST RATES"
+memory_scene = "res://ui/memory/memory_m2.tscn"
+memory_lines = [["", "A rooftop. Summer. A girl with her feet over the edge, laughing."], ["THE GIRL", "You are late again. You are always late."], ["", "She says a name. It is yours."], ["MARA", "Stop the playback. Please."], ["MARA", "It is nothing. The picture was loud."]]
+texts = {
+"final_clear": "CHIP READ - go to the far edge of the roof"
+}
+lines = {
+"intro": [["MARA", "Rooftops. The Courier's signal hops between three relays up here."], ["MARA", "Break all three and he has nowhere to send your chip. Mind the gaps, I cannot catch you."]],
+"a1_start": [["MARA", "First relay is on the raised deck. Somebody has already hired help to watch it."]],
+"pinger": [["MARA", "Drones. They keep their distance, so be rude and shoot (K)."]],
+"relay_left": [["MARA", "They are down, but the relay is still talking. Hit it until it stops."]],
+"relay_1": [["MARA", "One. The signal just flinched."]],
+"relay_2": [["MARA", "Two. Somewhere a very rich man is tapping his watch."]],
+"relay_3": [["MARA", "Three. That is the last of them."]],
+"a1_clear": [["MARA", "There, the Courier! He uses the planks beside the gaps, and so can you."]],
+"courier": [["MARA", "Six tags with Tick, same as last time."]],
+"courier_got": [["MARA", "Got him. Your chip, and something else on it."]],
+"courier_lost": [["MARA", "He is quick. The relays matter more, keep going."]],
+"a2_start": [["MARA", "Water tanks. The relay is up on the far ring, take a ramp."]],
+"a2_clear": [["MARA", "The tower looks closer from here. I do not like that."]],
+"timegate": [["MARA", "That is a sheet of stopped time. You would need to move backwards to get through it."]],
+"a3_start": [["MARA", "Antenna field, last relay in the middle. Listen to it hum."]],
+"a3_clear": [["MARA", "I can read the chip from the helipad. It needs a clear sky and a quiet minute."]],
+"a4_start": [["MARA", "You will not get the quiet, so just get me the minute. Hold the roof."]],
+"bailiff": [["MARA", "Bailiff. Hit him HEAVY or get behind him."]],
+"debt_cap": [["COLLECTOR", "I can smell that debt from the street."]]
+}
+objectives = {
+"intro": "Cross to the first roof",
+"a1": "Clear the Laundry Roof and break the relay",
+"relay": "Destroy the ledger relay",
+"alley1": "Chase the Courier across the roofs (use the planks)",
+"a2": "Clear the tanks and break the relay on the far ring",
+"alley2": "Climb past the billboard",
+"a3": "Clear the field and break the last relay",
+"alley3": "Cross to the helipad",
+"a4": "Hold the roof while Mara reads the chip"
+}

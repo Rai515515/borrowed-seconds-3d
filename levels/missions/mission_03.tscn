@@ -1,0 +1,117 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/missions/grey_level.gd" id="1"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://camera/camera_rig.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://ui/hud/hud.tscn" id="4"]
+[ext_resource type="Script" path="res://enemies/enemy_director.gd" id="5"]
+[ext_resource type="Script" path="res://levels/missions/wave_spawner.gd" id="6"]
+[ext_resource type="Script" path="res://levels/missions/mission_controller.gd" id="7"]
+[ext_resource type="Resource" path="res://data/waves/mission_03.tres" id="8"]
+[ext_resource type="PackedScene" path="res://enemies/clocker/clocker.tscn" id="9"]
+[ext_resource type="Resource" path="res://data/story/mission_03_story.tres" id="story"]
+[ext_resource type="Environment" path="res://data/night_env.tres" id="10"]
+
+[sub_resource type="NavigationMesh" id="nav"]
+geometry_parsed_geometry_type = 1
+cell_size = 0.2
+cell_height = 0.1
+agent_height = 1.8
+agent_radius = 0.4
+agent_max_climb = 0.3
+
+[sub_resource type="Shader" id="Shader_5xvhu"]
+code = "
+shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;
+uniform float speed = 1.6;
+uniform float density = 90.0;
+uniform vec4 tint : source_color = vec4(0.55, 0.75, 1.0, 1.0);
+uniform float strength = 0.22;
+float h(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+void fragment() {
+	vec2 uv = UV;
+	float col = floor(uv.x * density);
+	float off = h(col) * 10.0;
+	float sp = speed * (0.7 + 0.6 * h(col + 3.1));
+	float y = fract(uv.y * 3.0 + TIME * sp + off);
+	float streak = smoothstep(0.0, 0.04, y) * (1.0 - smoothstep(0.04, 0.22, y));
+	float x = abs(fract(uv.x * density) - 0.5);
+	streak *= 1.0 - smoothstep(0.02, 0.08, x);
+	streak *= step(0.45, h(col + 7.7));
+	ALBEDO = tint.rgb;
+	ALPHA = 1.0;
+	EMISSION = vec3(0.0);
+	ALBEDO = tint.rgb * streak * strength;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_qsyci"]
+render_priority = 0
+shader = SubResource("Shader_5xvhu")
+shader_parameter/speed = null
+shader_parameter/density = null
+shader_parameter/tint = null
+shader_parameter/strength = null
+
+[sub_resource type="QuadMesh" id="QuadMesh_lgdh1"]
+size = Vector2(6.6, 4.2)
+
+[sub_resource type="QuadMesh" id="QuadMesh_qhb7e"]
+size = Vector2(15.4, 9.8)
+
+[node name="Mission03" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("10")
+
+[node name="Moon" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 20, 0)
+light_color = Color(0.55, 0.6, 1, 1)
+light_energy = 0.35
+
+[node name="NavRegion" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("nav")
+
+[node name="Level" type="Node3D" parent="NavRegion"]
+script = ExtResource("1")
+layout = "mission3"
+
+[node name="Enemies" type="Node3D" parent="."]
+
+[node name="Player" parent="." instance=ExtResource("2")]
+
+[node name="CameraRig" parent="." instance=ExtResource("3")]
+
+[node name="Rain0" type="MeshInstance3D" parent="CameraRig/Arm/Camera" index="0"]
+transform = Transform3D(0.99026805, -0.1391731, 0, 0.1391731, 0.99026805, 0, 0, 0, 1, 0, 0, -3)
+material_override = SubResource("ShaderMaterial_qsyci")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_lgdh1")
+
+[node name="Rain1" type="MeshInstance3D" parent="CameraRig/Arm/Camera" index="1"]
+transform = Transform3D(0.99026805, -0.1391731, 0, 0.1391731, 0.99026805, 0, 0, 0, 1, 0, 0, -7)
+material_override = SubResource("ShaderMaterial_qsyci")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_qhb7e")
+
+[node name="Hud" parent="." instance=ExtResource("4")]
+
+[node name="EnemyDirector" type="Node" parent="."]
+script = ExtResource("5")
+
+[node name="WaveSpawner" type="Node" parent="."]
+script = ExtResource("6")
+waves = ExtResource("8")
+enemy_scene = ExtResource("9")
+wave_gap_s = 1.6
+min_spawn_distance = 6.0
+
+[node name="MissionController" type="Node" parent="."]
+script = ExtResource("7")
+mission_id = "3"
+boss_enabled = false
+time_par = 1.4
+story_data = ExtResource("story")
+
+[editable path="CameraRig"]

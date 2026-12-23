@@ -6,6 +6,8 @@
 script = ExtResource("1")
 provisional = true
 title = "FIRST LOAN"
+memory_scene = "res://ui/memory/memory_m1.tscn"
+memory_lines = [["", "A hospital bed. A hand in yours, very light."], ["MARA", "A bed, a hand, and you not letting go. That is more than you knew this morning."]]
 texts = {
 "boss_name": "THE COLLECTOR",
 "boss_retry": "RETRY - THE COLLECTOR",

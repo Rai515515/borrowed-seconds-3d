@@ -7,6 +7,9 @@ const SCENES := {
 	"pinger": "res://enemies/pinger/pinger.tscn"}
 @export var max_alive: int = 8
 @export var arenas: Array = []
+@export var hp_mult: float = 1.0           # tougher copies of the same enemies in later missions
+## Alley ambushes: [metres forward that trigger it, [[type, x, y forward], ...]] (order-book axes).
+@export var ambushes: Array = []
 ## "Hold the court": this arena is a timer instead of waves.
 @export var hold_arena: int = 1
 @export var hold_s: float = 60.0

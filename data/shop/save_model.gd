@@ -11,6 +11,7 @@ var best_rank: Dictionary = {}    # mission id ("1") -> best rank letter (D..SSS
 var best_time: Dictionary = {}    # mission id ("1") -> best clear time in seconds
 var overtime_unlocked: bool = false
 var talked_flags: Dictionary = {} # talked_* flags: flag name -> true
+var best_floor: int = 0           # Overtime: highest floor cleared
 var touch: Dictionary = {}        # BATCH 2 P1.3: touch control settings (TouchSettings.to_dict())
 var _extra: Dictionary = {}       # keys from a newer save that this build does not know
 
@@ -72,6 +73,20 @@ func best_rank_of(mission: String) -> String:
 func best_time_of(mission: String) -> float:
 	return float(best_time.get(mission, 0.0))
 
+func cleared(mission: String) -> bool:
+	return best_rank_of(mission) != ""
+
+## Missions open in order; "1" always.
+func unlocked(mission: int) -> bool:
+	return mission <= 1 or cleared(str(mission - 1))
+
+## The hidden ending: SS or better on every mission. `last` = this run's grade for Mission 5.
+func gift_open(last: String) -> bool:
+	for i in range(1, 5):
+		if StyleMeter.RANKS.find(best_rank_of(str(i))) < 5:
+			return false
+	return StyleMeter.RANKS.find(last) >= 5 or StyleMeter.RANKS.find(best_rank_of("5")) >= 5
+
 func talked(flag: String) -> bool:
 	return bool(talked_flags.get(flag, false))
 
@@ -90,6 +105,7 @@ func to_dict() -> Dictionary:
 	d["overtime_unlocked"] = overtime_unlocked
 	d["talked"] = talked_flags
 	d["touch"] = touch
+	d["best_floor"] = best_floor
 	return d
 
 func from_dict(d: Dictionary) -> void:
@@ -102,9 +118,10 @@ func from_dict(d: Dictionary) -> void:
 	best_time = d.get("best_time", {}) if d.get("best_time") is Dictionary else {}
 	overtime_unlocked = bool(d.get("overtime_unlocked", false))
 	talked_flags = d.get("talked", {}) if d.get("talked") is Dictionary else {}
+	best_floor = int(d.get("best_floor", 0))
 	touch = d.get("touch", {}) if d.get("touch") is Dictionary else {}
 	_extra = {}
 	for k in d:
 		if not ["chips", "levels", "moves", "items", "missions_cleared", "best_rank", "best_time",
-				"overtime_unlocked", "talked", "touch"].has(k):
+				"overtime_unlocked", "talked", "touch", "best_floor"].has(k):
 			_extra[k] = d[k]

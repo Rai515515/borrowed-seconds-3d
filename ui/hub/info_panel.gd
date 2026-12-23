@@ -6,10 +6,13 @@ var message: String = ""
 var panel: PanelContainer
 var label: Label
 var close_btn: Button
+var action_text: String = ""        # set by open(): a second button that emits `accepted`
+signal accepted
 
-static func open(parent: Node, text: String) -> InfoPanel:
+static func open(parent: Node, text: String, action: String = "") -> InfoPanel:
 	var p := InfoPanel.new()
 	p.message = text
+	p.action_text = action
 	parent.add_child(p)
 	return p
 
@@ -39,12 +42,22 @@ func _ready() -> void:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size = Vector2(590, 0)
 	v.add_child(label)
+	var go_btn: Button = null
+	if action_text != "":
+		go_btn = Button.new()
+		go_btn.name = "Accept"
+		go_btn.text = action_text
+		go_btn.custom_minimum_size = Vector2(220, 44)
+		go_btn.pressed.connect(func() -> void:
+			close()
+			accepted.emit())
+		v.add_child(go_btn)
 	close_btn = Button.new()
 	close_btn.text = "Close (Esc)"
 	close_btn.custom_minimum_size = Vector2(220, 44)
 	close_btn.pressed.connect(close)
 	v.add_child(close_btn)
-	close_btn.grab_focus()
+	(go_btn if go_btn != null else close_btn).grab_focus()
 	(load("res://ui/touch/touch_controls.gd") as GDScript).fit(self)
 
 func close() -> void:

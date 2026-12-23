@@ -69,7 +69,10 @@ func _on_arena_started(a: int) -> void:
 func _on_arena_cleared(a: int) -> void:
 	if not first_mission:
 		say("a%d_clear" % (a + 1))
+		objective("alley%d" % (a + 1))
 		hud.set_timer(-1.0)
+		if mc.mission_id == "2" and a == 0:
+			_spawn_courier(Vector3(3, 0.05, -17), ROOF_PATH)
 		return
 	if a == 0:
 		say("a1_clear")
@@ -83,10 +86,15 @@ func _on_arena_cleared(a: int) -> void:
 		hud.set_timer(-1.0)
 		_flags["alley2_armed"] = true
 
-func _spawn_courier() -> void:
+## Mission 2: the Courier crosses the roofs by the plank bridges.
+const ROOF_PATH: Array[Vector3] = [Vector3(4, 0, -19), Vector3(4, 0.6, -24), Vector3(0, 0.6, -26), Vector3(4, 0.6, -28.5), Vector3(4, 1.2, -33), Vector3(0, 1.2, -36.5)]
+
+func _spawn_courier(at: Vector3 = Vector3(0, 0.05, -19.5), path: Array[Vector3] = []) -> void:
 	courier = (load("res://enemies/courier/courier.tscn") as PackedScene).instantiate()
+	if not path.is_empty():
+		courier.path = path
 	mc.spawner.enemy_root.add_child(courier)
-	courier.global_position = Vector3(0, 0.05, -19.5)
+	courier.global_position = at
 	courier.caught.connect(func() -> void:
 		courier_done = true
 		courier_caught = true
@@ -132,9 +140,13 @@ func start_boss() -> void:
 
 func _spawn_boss() -> void:
 	var zone := mc.level.get_node("arena_%02d_zone" % mc.arena_count) as Node3D
-	boss = (load("res://enemies/collector/collector.tscn") as PackedScene).instantiate()
+	var scene := mc.boss_scene if mc.boss_scene != null else load("res://enemies/collector/collector.tscn") as PackedScene
+	boss = scene.instantiate()
 	mc.spawner.enemy_root.add_child(boss)
-	boss.centre = Vector3(zone.global_position.x, 0, zone.global_position.z)
+	if mc.boss_hp_mult != 1.0:
+		boss.health.max_health *= mc.boss_hp_mult
+		boss.health.heal_full()
+	boss.centre = Vector3(zone.global_position.x, mc.floor_y(zone.global_position), zone.global_position.z)
 	boss.global_position = boss.centre + Vector3(0, 0.05, -6)
 	boss.warp_in(1.0)
 	boss.phase_changed.connect(func(p: int) -> void:
@@ -182,3 +194,32 @@ func _on_boss_defeated() -> void:
 	objective("end")
 	mc.state = &"final_clear"
 	hud.show_banner(_t("boss_down"), 3.0)
+
+# ---------- memories and the ending ----------
+## Plays this mission's memory the first time it is recovered. Returns false when there is nothing to play.
+func play_memory(after: Callable) -> bool:
+	var flag := "memory_%s" % mc.mission_id
+	if text.memory_scene == "" or Save.model.talked(flag):
+		return false
+	Save.model.mark_talked(flag)
+	Save.write()
+	var mem := (load(text.memory_scene) as PackedScene).instantiate() as MemoryPlayer
+	mem.captions = text.memory_lines
+	mem.finished.connect(func(_skipped: bool) -> void: after.call())
+	mc.add_child(mem)
+	return true
+
+func wants_ending() -> bool:
+	return text.texts.has("ending_pay")
+
+## The last choice. Gift only shows when every mission has been cleared at SS or better.
+func play_ending(after: Callable) -> void:
+	hud.hide_banner_now()
+	var ask := EndingChoice.open(mc, text, Save.model.gift_open(mc.current_grade()))
+	ask.chosen.connect(func(id: String) -> void:
+		Save.model.mark_talked("ending_" + id)
+		Save.write()
+		var mem := (load("res://ui/memory/ending_%s.tscn" % id) as PackedScene).instantiate() as MemoryPlayer
+		mem.captions = text.lines.get("ending_" + id, [])
+		mem.finished.connect(func(_skipped: bool) -> void: after.call())
+		mc.add_child(mem))

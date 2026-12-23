@@ -16,9 +16,10 @@ const BTN_GUN := &"gun"
 const BTN_LOCK := &"lock_on"
 const BTN_BORROW := &"borrow"
 const BTN_HEAL := &"heal"
-const BUTTONS: Array[StringName] = [BTN_ATTACK, BTN_DODGE, BTN_JUMP, BTN_PAUSE, BTN_GUN, BTN_LOCK, BTN_BORROW, BTN_HEAL]
+const BTN_SWITCH := &"weapon_switch"   # only once the Debt Gauntlets are owned
+const BUTTONS: Array[StringName] = [BTN_ATTACK, BTN_DODGE, BTN_JUMP, BTN_PAUSE, BTN_GUN, BTN_LOCK, BTN_BORROW, BTN_HEAL, BTN_SWITCH]
 const LABELS := {&"attack": "ATTACK", &"dodge": "DODGE", &"jump": "JUMP", &"pause": "II", &"gun": "GUN", &"lock_on": "LOCK",
-	&"borrow": "BORROW", &"heal": "HEAL"}
+	&"borrow": "BORROW", &"heal": "HEAL", &"weapon_switch": "SWITCH"}
 
 static var force: bool = false           # tests / `--touch` on a desktop
 static var dpi_override: float = 0.0     # tests: pretend to be a phone
@@ -91,6 +92,7 @@ static func layout(w: float, h: float, um: float, margin: float, with_pause: boo
 		d["pause"] = {"c": Vector2(w - TS.PAUSE_HUD_W - gap - rp, maxf(margin * 0.6, TS.BOTTOM_MIN_PX) + rp), "r": rp}
 		# combat only (no pause = hub): a second row above Lock and Gun, clear of the Interact pill
 		var row2 := dy - (2.0 * rb + gap)
+		d["weapon_switch"] = {"c": Vector2(dx, row2), "r": rb}
 		d["borrow"] = {"c": Vector2(d["lock_on"]["c"].x, row2), "r": rb}
 		d["heal"] = {"c": Vector2(d["gun"]["c"].x, row2), "r": rb}
 	# the hub's context (Interact) button: a wide pill just above Jump
@@ -116,6 +118,8 @@ func relayout() -> void:
 	u = px_per_mm(vp, get_window().size)
 	var hub: bool = player != null and bool(player.get("hub_mode"))
 	rects = layout(vp.x, vp.y, u, _safe_margin(vp), not hub)
+	if not _has_second_weapon():
+		rects.erase("weapon_switch")
 	if canvas != null:
 		canvas.queue_redraw()
 
@@ -142,6 +146,8 @@ func _process(_d: float) -> void:
 		_set_shown(want)
 	if shown and player != null and bool(player.get("hub_mode")) != (not rects.has("pause")):
 		relayout()
+	if shown and rects.has("pause") and rects.has("weapon_switch") != _has_second_weapon():
+		relayout()
 	if shown:
 		var dim := _unavailable()
 		if dim != _dimmed:
@@ -165,6 +171,9 @@ func _unavailable() -> Array[StringName]:
 	if p.health.current >= p.health.max_health or not TimeDebt.can_spend(Player.HEAL_COST):
 		out.append(BTN_HEAL)
 	return out
+
+func _has_second_weapon() -> bool:
+	return Save.model.owns("gauntlets")
 
 func is_dimmed(id: StringName) -> bool:
 	return _dimmed.has(id)

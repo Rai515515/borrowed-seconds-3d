@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gaunt_heavy"
+animation = &"U2_OverhandThrow"
+damage = 62.0
+startup_s = 0.6
+active_s = 0.14
+recovery_s = 0.5
+cancel_from_s = 0.8
+cancels_into = Array[StringName]([])
+hitstop_s = 0.16
+knockback = Vector3(0, 0, -9)
+launch_height = 0.0
+style_points = 52
+input_pattern = "hold:0.35"
+lunge_speed = 2.0

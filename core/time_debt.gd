@@ -16,6 +16,7 @@ var credit_line: float = 10.0
 var seconds: float = 10.0
 var debt: float = 0.0
 var overclock: bool = false
+var drain_mult: float = 1.0     # the Pawnbroker's freeze circles double the drain
 var no_drain: bool = false      # "Grace Period" pickup
 var noticed: bool = false       # the Collector has noticed this debt
 var _slow_left: float = 0.0
@@ -29,6 +30,7 @@ func reset_run(reserve: float = 10.0, credit: float = 10.0) -> void:
 	noticed = false
 	overclock = false
 	no_drain = false
+	drain_mult = 1.0
 	_slow_left = 0.0
 	_apply()
 	_changed()
@@ -85,7 +87,7 @@ func tick(delta: float) -> void:
 		if _slow_left <= 0.0:
 			_apply()
 	if overclock and not no_drain:
-		spend(DRAIN_PER_S * delta)
+		spend(DRAIN_PER_S * drain_mult * delta)
 		if not can_spend(0.001):
 			set_overclock(false)
 

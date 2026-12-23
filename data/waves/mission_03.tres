@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MissionWaves" format=3]
+
+[ext_resource type="Script" path="res://data/waves/mission_waves.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+max_alive = 8
+arenas = [[PackedStringArray("bailiff", "clocker"), PackedStringArray("bailiff", "rusher", "clocker")], [PackedStringArray("clocker", "clocker", "winder"), PackedStringArray("bailiff", "rusher", "rusher")], [PackedStringArray("bailiff", "bailiff"), PackedStringArray("winder", "winder", "rusher", "pinger")], [PackedStringArray("bailiff", "clocker", "clocker", "pinger"), PackedStringArray("rusher", "rusher", "winder", "pinger"), PackedStringArray("bailiff", "bailiff", "clocker", "clocker")]]
+hold_arena = -1
+hp_mult = 1.2
+ambushes = [[17.5, [["rusher", 0, 24.5]]], [51.5, [["bailiff", 0, 58]]]]

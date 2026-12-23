@@ -2,7 +2,8 @@ class_name MemoryPlayer
 extends CanvasLayer
 ## Plays one memory: a vignette set in its own dark world (greyscale props + its one neon accent), a slow camera
 ## push, fade in and out, 10-15 s. Tap or press any key / pad button to skip. Pauses the game while it runs and
-## puts the pause state back after. NOT connected to the game yet (BATCH 2 Part 6).
+## puts the pause state back after. Mission memories and the endings use it (StoryDirector).
+## `captions` = [speaker, line] pairs shown one after another in equal shares of the time.
 ## Skipping happens on RELEASE, so no button is still held when the game resumes.
 signal finished(skipped: bool)
 const FADE_S := 0.8
@@ -10,12 +11,14 @@ const SKIP_GUARD_S := 0.4
 
 @export var vignette: PackedScene
 @export var extras: Script                       # optional Node3D script that adds pieces (e.g. the hands)
-@export_range(10.0, 15.0) var duration_s: float = 12.0
+@export_range(10.0, 40.0) var duration_s: float = 12.0
 @export var cam_from: Vector3 = Vector3(2.6, 2.1, 2.4)
 @export var cam_to: Vector3 = Vector3(0.85, 1.42, 0.65)
 @export var look_from: Vector3 = Vector3(0.0, 0.8, -0.2)
 @export var look_to: Vector3 = Vector3(0.24, 0.80, -0.05)
 
+var captions: Array = []
+var _cap: Label
 var t := 0.0
 var running := false
 var _pressed: Dictionary = {}     # presses seen while playing, so a key held from before cannot skip
@@ -71,6 +74,18 @@ func _build() -> void:
 	_fade.color = Color.BLACK
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_fade)
+	_cap = Label.new()
+	_cap.add_theme_font_size_override("font_size", 24)
+	_cap.add_theme_constant_override("outline_size", 8)
+	_cap.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_cap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_cap.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_cap.offset_left = 160
+	_cap.offset_right = -160
+	_cap.offset_bottom = -64
+	add_child(_cap)
 	var hint := Label.new()
 	hint.text = "tap or press any key to skip"
 	hint.add_theme_font_size_override("font_size", 16)
@@ -94,6 +109,9 @@ func _process(delta: float) -> void:
 func _update() -> void:
 	var k := smoothstep(0.0, 1.0, t / duration_s)
 	_cam.look_at_from_position(cam_from.lerp(cam_to, k), look_from.lerp(look_to, k), Vector3.UP)
+	if not captions.is_empty():
+		var line: Array = captions[mini(int(t / duration_s * captions.size()), captions.size() - 1)]
+		_cap.text = line[1] if line[0] == "" else "%s:  %s" % [line[0], line[1]]
 	_fade.color.a = 1.0 - clampf(minf(t, duration_s - t) / FADE_S, 0.0, 1.0)
 
 func _input(event: InputEvent) -> void:

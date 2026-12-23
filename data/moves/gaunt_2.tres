@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gaunt_2"
+animation = &"Punch_Jab"
+damage = 22.0
+startup_s = 0.2
+active_s = 0.1
+recovery_s = 0.3
+cancel_from_s = 0.34
+cancels_into = Array[StringName]([&"gaunt_3"])
+hitstop_s = 0.08
+knockback = Vector3(0, 0, -2)
+launch_height = 0.0
+style_points = 18
+input_pattern = "A,A"
+lunge_speed = 3.0

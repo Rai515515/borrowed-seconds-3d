@@ -21,6 +21,11 @@ func setup(h: Node) -> void:
 	if not Save.model.talked("hub_after_first"):
 		_speak("after_first")
 		Save.model.mark_talked("hub_after_first")
+	for n in range(5, 1, -1):   # newest story beat first; one per visit
+		if Save.model.cleared(str(n)) and not Save.model.talked("hub_after_m%d" % n):
+			_speak("after_m%d" % n)
+			Save.model.mark_talked("hub_after_m%d" % n)
+			break
 	if TimeDebt.debt > 0.01 and not Save.model.talked("hub_after_debt"):
 		_speak("after_debt")
 		Save.model.mark_talked("hub_after_debt")
@@ -35,12 +40,13 @@ func tick(delta: float) -> void:
 		_tip_t = 0.0
 		_say_tip()
 
-## "Head out" / walking into the exit street: the before-Mission-1 line, once.
-func say_before_m1() -> void:
-	if Save.model.talked("hub_before_m1"):
+## "Head out" / walking into the exit street: that mission's line, once.
+func say_before(mission: int) -> void:
+	var flag := "hub_before_m%d" % mission
+	if Save.model.talked(flag):
 		return
-	_speak("before_m1")
-	Save.model.mark_talked("hub_before_m1")
+	_speak("before_m%d" % mission)
+	Save.model.mark_talked(flag)
 	Save.write()
 
 ## Player interacts with Mara: story line first, then rotating tips.
@@ -68,7 +74,7 @@ func on_ito_talk() -> void:
 			Save.model.mark_talked("ito_thanks")
 			Save.write()
 			return
-		_speak("ito_after")
+		_speak("ito_after_m3" if Save.model.cleared("3") else "ito_after")
 		return
 	_speak("ito_hello")
 

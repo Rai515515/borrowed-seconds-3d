@@ -38,6 +38,8 @@ var tempo: float = 1.0:
 		if anim != null and not _frozen:
 			anim.speed_scale = v
 var trail: SlashTrail
+var weapon_node: Node3D
+var _fists: Array[BoneAttachment3D] = []
 var _lean_tw: Tween
 var _warned: Dictionary = {}
 var skeleton: Skeleton3D
@@ -72,6 +74,7 @@ func _ready() -> void:
 		w.position = weapon_pos
 		w.rotation_degrees = weapon_rot_deg
 		ba.add_child(w)
+		weapon_node = w
 		_collect(w)
 		_setup_glow_materials()
 		trail = SlashTrail.new()
@@ -198,6 +201,39 @@ func play_move(clip: StringName, hit_s: float, startup: float, speed: float, rec
 	anim.seek(from, false)
 	if rec != &"" and has_clip(rec):
 		anim.queue(_key(rec))
+
+## Debt Gauntlets: big closed fists on both hands instead of the blade. Stand-in boxes until order 5.3 is delivered.
+func show_fists(on: bool) -> void:
+	if skeleton == null:
+		return
+	if on and _fists.is_empty():
+		for b in ["DEF-hand.R", "DEF-hand.L"]:
+			var ba := BoneAttachment3D.new()
+			skeleton.add_child(ba)
+			ba.bone_name = b
+			for part in [[Vector3(0.24, 0.26, 0.24), 0.1, Color(0.42, 0.36, 0.24), 0.0], [Vector3(0.14, 0.06, 0.26), 0.12, Color(1.0, 0.7, 0.2), 2.5], [Vector3(0.18, 0.2, 0.18), -0.14, Color(0.3, 0.32, 0.38), 0.0]]:
+				var mi := MeshInstance3D.new()
+				var bm := BoxMesh.new()
+				bm.size = part[0]
+				var m := StandardMaterial3D.new()
+				m.albedo_color = part[2]
+				m.metallic = 0.4
+				m.roughness = 0.4
+				if part[3] > 0.0:
+					m.emission_enabled = true
+					m.emission = part[2]
+					m.emission_energy_multiplier = part[3]
+				bm.material = m
+				mi.mesh = bm
+				mi.position.y = part[1]
+				ba.add_child(mi)
+			_fists.append(ba)
+	for f in _fists:
+		f.visible = on
+	if weapon_node != null:
+		weapon_node.visible = not on
+	if trail != null:
+		trail.visible = not on
 
 ## Play once, then drop back into a looping clip.
 func play_then(clip: StringName, speed: float, next: StringName) -> void:

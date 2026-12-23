@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gaunt_3"
+animation = &"U2_Melee_Hook"
+damage = 38.0
+startup_s = 0.4
+active_s = 0.12
+recovery_s = 0.43
+cancel_from_s = 0.6
+cancels_into = Array[StringName]([])
+hitstop_s = 0.13
+knockback = Vector3(0, 0, -6)
+launch_height = 1.6
+style_points = 42
+input_pattern = "A,A,A"
+lunge_speed = 4.0

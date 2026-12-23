@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="StoryData" format=3]
+
+[ext_resource type="Script" path="res://data/story/story_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+provisional = true
+title = "OVERTIME"
+memory_scene = ""
+memory_lines = []
+texts = {
+
+}
+lines = {
+"intro": [["MARA", "Overtime. Five waves a floor, no top floor. Your Chips are banked after each one."]],
+"bailiff": [["MARA", "Shield. HEAVY."]],
+"pinger": [["MARA", "Drone. Tick."]],
+"debt_cap": [["COLLECTOR", "Put it on the tab."]]
+}
+objectives = {
+"intro": "Step into the pit",
+"a1": "Clear five waves to finish the floor"
+}

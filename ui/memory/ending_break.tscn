@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/memory/memory_player.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/vignettes/bs3d_env_vignette_rooftop.glb" id="2"]
+
+[node name="Memory" type="CanvasLayer"]
+script = ExtResource("1")
+vignette = ExtResource("2")
+duration_s = 24.0
+cam_from = Vector3(2.2, 1.7, 2.4)
+cam_to = Vector3(5.5, 3.6, 6.0)
+look_from = Vector3(0, 0.9, 0)
+look_to = Vector3(0, 1.4, 0)

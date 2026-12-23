@@ -14,13 +14,13 @@ const AIR_ACCEL := 22.0
 const JUMP_VELOCITY := 9.5
 const MOVE_IDS: Array[StringName] = [&"ground_1", &"ground_2", &"ground_3", &"ground_4", &"rush_3", &"heavy",
 	&"launcher", &"stinger", &"air_1", &"air_2", &"air_3", &"helm_breaker",
-	&"second_hand", &"round_trip", &"overtime"]
+	&"second_hand", &"round_trip", &"overtime", &"gaunt_1", &"gaunt_2", &"gaunt_3", &"gaunt_heavy"]
 ## Tick pistol
 const TICK_DAMAGE := 6.0
 const TICK_INTERVAL := 0.12
 const TICK_RANGE := 30.0
 const TICK_STYLE := 3
-const SPECIALS: Array[StringName] = [&"launcher", &"stinger", &"helm_breaker", &"heavy"]
+const SPECIALS: Array[StringName] = [&"launcher", &"stinger", &"helm_breaker", &"heavy", &"gaunt_heavy"]
 const TICK_RELOAD_S := 0.6
 const HEAL_HOLD_S := 1.0
 const HEAL_COST := 3.0
@@ -74,6 +74,7 @@ var _second_used: bool = false
 var _heavy_used: bool = false
 var _gun_held_t: float = 0.0
 var _tethered: bool = false
+var weapon: StringName = &"blade"   # or &"gauntlets" (from Mission 3)
 var hub_mode: bool = false     # Night Market hub: no lock-on, Overclock, Tick or heal
 
 func _ready() -> void:
@@ -140,12 +141,14 @@ func _poll_time(delta: float) -> void:
 func _poll_moves(delta: float) -> void:
 	if hub_mode:
 		return
+	if input.just_pressed(&"weapon_switch") and state_name != &"attack":
+		set_weapon(&"blade" if weapon == &"gauntlets" else &"gauntlets")
 	# Heavy: keep holding J and the first swing turns into the guard breaker
 	if not input.held(&"attack"):
 		_heavy_used = false
 	elif not _heavy_used and attack_held_t >= CombatConsts.HEAVY_HOLD_S and is_on_floor() and _can_turn_heavy():
 		_heavy_used = true
-		start_attack(moves[&"heavy"])
+		start_attack(moves[&"gaunt_heavy" if weapon == &"gauntlets" else &"heavy"])
 	# Second Hand: keep holding J after a ground string
 	if not input.held(&"attack"):
 		_second_used = false
@@ -165,10 +168,20 @@ func _poll_moves(delta: float) -> void:
 		_tethered = true
 		collect_call(lock_target as Clocker)
 
+## Swap between the Chrono Blade and the Debt Gauntlets (slow, heavy, break guards on the third hit).
+func set_weapon(w: StringName) -> void:
+	if w == weapon or (w == &"gauntlets" and not owns("gauntlets")):
+		return
+	weapon = w
+	last_move = null
+	visual.show_fists(w == &"gauntlets")
+	if is_inside_tree():
+		PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.3, 0), "GAUNTLETS" if w == &"gauntlets" else "CHRONO BLADE", Color(1.0, 0.75, 0.3) if w == &"gauntlets" else Color(0.3, 1.0, 1.0))
+
 func _can_turn_heavy() -> bool:
 	if state_name == &"attack":
-		return current_move_id == &"ground_1"
-	return state_name in [&"idle", &"run"] and current_move_id == &"ground_1" and clock - last_move_end_clock < 0.25
+		return current_move_id in [&"ground_1", &"gaunt_1"]
+	return state_name in [&"idle", &"run"] and current_move_id in [&"ground_1", &"gaunt_1"] and clock - last_move_end_clock < 0.25
 
 ## Light enemies come to you; you go to the heavy ones.
 func collect_call(e: Clocker) -> void:
@@ -446,7 +459,7 @@ func plan_attack(prev: MoveData, t: float) -> MoveData:
 	var airborne := not is_on_floor()
 	if prev != null and prev.id == &"stinger" and owns("round_trip") and not airborne and t >= prev.active_end_s():
 		return moves[&"round_trip"]
-	if owns("overtime") and TimeDebt.overclock and not overtime_used and not airborne and lock_target != null \
+	if owns("overtime") and TimeDebt.overclock and not overtime_used and not airborne and lock_target is Clocker \
 			and _target_ok(lock_target) and global_position.distance_to(lock_target.global_position) < 4.0 \
 			and TimeDebt.can_spend(OVERTIME_COST):
 		return moves[&"overtime"]
@@ -470,8 +483,10 @@ func plan_attack(prev: MoveData, t: float) -> MoveData:
 			id = &"launcher"
 		elif fwd:
 			id = &"stinger"
-		elif attack_held_t >= CombatConsts.HEAVY_HOLD_S and (prev == null or prev.id == &"ground_1"):
-			id = &"heavy"
+		elif attack_held_t >= CombatConsts.HEAVY_HOLD_S and (prev == null or prev.id in [&"ground_1", &"gaunt_1"]):
+			id = &"gaunt_heavy" if weapon == &"gauntlets" else &"heavy"
+		elif weapon == &"gauntlets":
+			id = prev.cancels_into[0] if prev != null and prev.id in [&"gaunt_1", &"gaunt_2"] else &"gaunt_1"
 		elif prev != null and (prev.id == &"ground_1" or prev.id == &"ground_3"):
 			id = prev.cancels_into[0]
 		elif prev != null and prev.id == &"ground_2":

@@ -7,7 +7,8 @@ extends Node3D
 ## H13: Ito at the noodle stall (idle, talk lines, one free Patch Kit after the first clear).
 ## H14: crowd (citizen_a/b at npc_crowd_01..06, idle variety + tints; two walkers; not hittable).
 ## No enemies, no Seconds drain, no lock-on / Overclock / Tick here (player.hub_mode).
-const MISSION_SCENE := "res://levels/missions/mission_01.tscn"
+const MISSION_SCENE := "res://levels/missions/mission_%02d.tscn"
+const OVERTIME_SCENE := "res://levels/overtime/overtime.tscn"
 const TRAINING_SCENE := "res://levels/test/arena_m1.tscn"
 const CARD_HOLD := 1.1          # seconds the FIRST LOAN title card stays before the mission loads
 const DOOR_RADIUS := 1.6        # metres (x/z) in front of training_door that starts the training arena
@@ -35,6 +36,7 @@ var player: Player
 var rig: CameraRig
 var _entry: Node3D
 var _door: Node3D
+var mission: int = 1           # what the south arch leads to: the pick from the board, else the first uncleared one
 var _busy: bool = false        # leaving the hub (title card / scene change in flight)
 var interact_targets: Array = []      # [{id, label, node, height}] from add_interact()
 var prompt: Label3D
@@ -76,6 +78,7 @@ func _ready() -> void:
 	player.hub_mode = true
 	rig.target = player
 	rig.global_position = player.global_position + Vector3(0, rig.pivot_height, 0)
+	mission = next_mission()
 	_make_prompt()
 	_register_interacts()
 	_make_shop_blocker()
@@ -120,18 +123,25 @@ func _physics_process(_delta: float) -> void:
 	story.tick(_delta)
 	var p := player.global_position
 	# walking into the exit street (before Mission 1): Mara's line, once
-	if p.z >= 15.0 and not Save.model.talked("hub_before_m1"):
-		story.say_before_m1()
+	if p.z >= 15.0 and not Save.model.talked("hub_before_m%d" % mission):
+		story.say_before(mission)
 	# mission_01_entry is a cube marker: its scale is the half size (3.5 x 1.5 x 1.5)
 	if _entry != null:
 		var d := p - _entry.global_position
 		if absf(d.x) <= _entry.scale.x and absf(d.z) <= _entry.scale.z:
-			_play_title_card(HUB_TEXT.texts["mission_1"], MISSION_SCENE)
+			_play_title_card(HUB_TEXT.texts["mission_%d" % mission], MISSION_SCENE % mission)
 			return
 	if _door != null:
 		var dd := p - _door.global_position
 		if Vector2(dd.x, dd.z).length() <= DOOR_RADIUS:
 			_leave(TRAINING_SCENE)
+
+## The first open mission without a clear (the last one once everything is cleared).
+static func next_mission() -> int:
+	for n in range(1, 6):
+		if not Save.model.cleared(str(n)):
+			return n
+	return 5
 
 func _leave(next_scene: String) -> void:
 	if _busy:
@@ -385,14 +395,13 @@ func _open_board() -> void:
 	board.closed.connect(_end_ui)
 	board.head_out.connect(_on_head_out)
 
-## Mission 1 "Head out": objective + floor arrow toward the exit street; no teleport.
-func _on_head_out(mission: int) -> void:
-	if mission != 1:
-		return
+## "Head out": objective + floor arrow toward the exit street; no teleport.
+func _on_head_out(picked: int) -> void:
+	mission = picked
 	objective = HUB_TEXT.objectives["head_out"]
 	hub_ui.set_objective(objective)
 	_set_prompt({})
-	story.say_before_m1()
+	story.say_before(mission)
 	if arrow != null:
 		arrow.visible = true
 	_update_arrow()
@@ -408,13 +417,13 @@ func _make_board_labels() -> void:
 		level.add_child(l)
 		l.global_position = slot.global_position + slot.global_transform.basis.z * 0.04
 		l.global_rotation = slot.global_rotation
-		var rank := m.best_rank_of("1") if i == 1 else ""
+		var rank := m.best_rank_of(str(i))
 		l.text = "%d\n%s" % [i, rank if rank != "" else "--"]
 		l.font_size = 48
 		l.pixel_size = 0.004
 		l.outline_size = 12
 		l.outline_modulate = Color(0, 0, 0, 0.95)
-		l.modulate = Color(1.0, 0.85, 0.35) if i == 1 else Color(0.62, 0.62, 0.72)
+		l.modulate = Color(1.0, 0.85, 0.35) if m.unlocked(i) else Color(0.62, 0.62, 0.72)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		board_labels.append(l)
 
@@ -483,7 +492,7 @@ func _set_gate_open_instant() -> void:
 	if gate_body != null:
 		gate_body.collision_layer = 0
 
-## Best-floor counter over the gate (0: the endless floors are not in this update).
+## Best-floor counter over the gate.
 func _make_overtime_counter() -> void:
 	var m := level.get_node_or_null("overtime_counter") as Node3D
 	if m == null:
@@ -493,7 +502,7 @@ func _make_overtime_counter() -> void:
 	level.add_child(l)
 	l.global_position = m.global_position + m.global_transform.basis.z * 0.04
 	l.global_rotation = m.global_rotation
-	l.text = "BEST FLOOR\n0"
+	l.text = "BEST FLOOR\n%d" % Save.model.best_floor
 	l.font_size = 48
 	l.pixel_size = 0.004
 	l.outline_size = 12
@@ -540,8 +549,9 @@ func _open_overtime() -> void:
 	if _ui_open:
 		return
 	_begin_ui()
-	var info := InfoPanel.open(self, HUB_TEXT.texts["overtime_panel"])
+	var info := InfoPanel.open(self, HUB_TEXT.texts["overtime_panel"], "Enter the pit")
 	info.closed.connect(_end_ui)
+	info.accepted.connect(func() -> void: _play_title_card("OVERTIME", OVERTIME_SCENE))
 
 # ---------- Debt clock tower display (H11) ----------
 ## SubViewport 256x384 Control -> texture on the `hub_display` material (albedo + emission) of debt_display.

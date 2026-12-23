@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="StoryData" format=3]
+
+[ext_resource type="Script" path="res://data/story/story_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+provisional = true
+title = "REPOSSESSION"
+memory_scene = "res://ui/memory/memory_m3.tscn"
+memory_lines = [["", "A desk. Good paper. A pen that costs more than a month."], ["PAWNBROKER", "Take your time. While you still have it."], ["", "A hand signs. You know that scar. It is your hand."], ["MARA", "Nobody forced you."], ["MARA", "I wanted you to hear it from someone who is not him."]]
+texts = {
+"final_clear": "THE GATE IS OPEN - walk out"
+}
+lines = {
+"intro": [["ITO", "They came for my family. They read out a number and took them."], ["MARA", "Bailiffs. The depot is behind these blocks, and we are going through it."]],
+"a1_start": [["MARA", "Shields first. HEAVY, or a trick, or his back."]],
+"a1_clear": [["MARA", "These people pay rent in years. Look at the furniture, nobody packed."]],
+"a2_start": [["MARA", "The two lit cells at the back. Ito's wife and his grandchild are inside."]],
+"pod_left": [["MARA", "Yard is quiet. Break the cells open, they are only locked from greed."]],
+"pod_1": [["ITO'S WIFE", "Get the other one! Leave me, get the other one!"]],
+"pod_2": [["ITO'S WIFE", "You are the one from the stall. Ito said you had bad manners and good timing."], ["MARA", "He is not wrong about either."]],
+"a2_clear": [["MARA", "They know the way home. We are not finished here."]],
+"timegate": [["MARA", "Stopped time again. There has to be a trick to it."]],
+"a3_start": [["MARA", "Every clock on these shelves was somebody's. Keep moving."]],
+"a3_clear": [["MARA", "The vault is open. That is either luck or a trap, and I do not believe in luck."]],
+"gauntlets": [["MARA", "Debt Gauntlets, slow and very persuasive. Swap weapons with R or SWITCH."], ["MARA", "And a Rewind Dash: dodge INTO stopped time and you come out the other side."]],
+"a4_start": [["MARA", "Depot gate. They brought every shield they own, so try the fists."]],
+"pinger": [["MARA", "Drone up high. Tick (K)."]],
+"debt_cap": [["COLLECTOR", "You free two and owe for ten. I will collect."]]
+}
+objectives = {
+"intro": "Find the Bailiffs' depot",
+"a1": "Break through Tenement Court",
+"alley1": "Follow Eviction Lane",
+"a2": "Clear the yard and free Ito's family",
+"pod": "Break the repossession cells open",
+"alley2": "Go through the conveyor lane",
+"a3": "Clear the Sorting Hall",
+"alley3": "Look in the vault",
+"a4": "Break out through the depot gate"
+}

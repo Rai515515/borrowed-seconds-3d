@@ -38,6 +38,11 @@ var end_area: Area3D
 var state: StringName = &"start"    # start, between, arena, final_clear, done
 var story: StoryDirector
 @export var boss_enabled: bool = true
+@export var boss_scene: PackedScene        # empty = the Collector
+@export var boss_hp_mult: float = 1.0
+@export var time_par: float = 1.0           # longer missions get longer rank times (1 = Mission 1)
+var pieces: SetPieces
+var _gate_y: Dictionary = {}       # closed height of each gate (rooftop gates do not stand at 0)
 var loot: Loot
 var current_arena: int = -1
 var next_arena: int = 0
@@ -72,6 +77,7 @@ func _ready() -> void:
 	for i in range(1, arena_count * 2):
 		gates[i] = level.get_node("gate_%02d" % i)
 		gate_open[i] = false
+		_gate_y[i] = (gates[i] as Node3D).position.y
 	CameraRig.setup_level_layers(level)
 	CameraRig.setup_level_fade(level)
 	_make_zones()
@@ -100,8 +106,12 @@ func _ready() -> void:
 	loot.name = "Loot"
 	add_child(loot)
 	loot.setup(self)
+	pieces = SetPieces.new()
+	pieces.name = "SetPieces"
+	add_child(pieces)
+	pieces.setup(self)
 	TimeDebt.collector_noticed.connect(_on_collector_noticed)
-	GameState.set_state(&"mission_1")
+	GameState.set_state(StringName("mission_" + mission_id))
 	hud.show_banner("MISSION %s: %s" % [mission_id, title if title != "" else story.text.title], 3.0)
 	state = &"between"
 	set_gate(1, true)
@@ -110,6 +120,7 @@ var _frames: int = 0
 
 func _physics_process(_delta: float) -> void:
 	_frames += 1
+	_catch_fall()
 	# re-check every frame: body_entered fires at the box edge, before the player's origin is inside
 	if state == &"between" and next_arena < zones.size() and _frames >= 3:
 		var a := zones[next_arena]
@@ -214,6 +225,18 @@ func _make_lights() -> void:
 		level.add_child(l)
 		l.global_position = (n as Node3D).global_position
 
+## Height of the level floor under `from` (0 if nothing is below).
+func floor_y(from: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 20.0, CombatConsts.L_WORLD)
+	var hit := level.get_world_3d().direct_space_state.intersect_ray(q)
+	return (hit["position"] as Vector3).y if not hit.is_empty() else 0.0
+
+## Safety net: there is no fall death, so a player who somehow leaves the level is put back at the checkpoint.
+func _catch_fall() -> void:
+	if player.global_position.y < player.spawn_transform.origin.y - 12.0:
+		player.global_transform = player.spawn_transform
+		player.velocity = Vector3.ZERO
+
 # ---------- gates ----------
 func set_gate(i: int, open: bool, instant: bool = false) -> void:
 	if i <= 0 or gate_open[i] == open:
@@ -221,7 +244,7 @@ func set_gate(i: int, open: bool, instant: bool = false) -> void:
 	gate_open[i] = open
 	var g := gates[i] as MeshInstance3D
 	var body := g.get_child(0) as StaticBody3D
-	var y := GATE_RISE if open else 0.0
+	var y: float = _gate_y[i] + (GATE_RISE if open else 0.0)
 	if instant:
 		g.position.y = y
 		body.collision_layer = 0 if open else CombatConsts.L_WORLD | CameraRig.CAMERA_BLOCK
@@ -278,7 +301,9 @@ func start_arena(arena: int, first_wave: int = 0) -> void:
 	set_gate(entry_gate(arena), false)
 	set_gate(exit_gate(arena), false)
 	var gp := (gates[entry_gate(arena)] as Node3D).global_position
-	player.spawn_transform = Transform3D(Basis.IDENTITY, Vector3(gp.x, 0.05, gp.z - 2.5))
+	player.spawn_transform = Transform3D(Basis.IDENTITY, Vector3(gp.x, floor_y(Vector3(gp.x, zones[arena].global_position.y, gp.z - 2.5)) + 0.05, gp.z - 2.5))
+	if level.has_node("respawn_%02d" % (arena + 1)):
+		player.spawn_transform = Transform3D(Basis.IDENTITY, (level.get_node("respawn_%02d" % (arena + 1)) as Node3D).global_position + Vector3(0, 0.05, 0))
 	hud.show_banner("ARENA %d" % (arena + 1), 2.0)
 	arena_started.emit(arena)
 	spawner.start_arena(arena, first_wave)
@@ -295,6 +320,10 @@ func _on_wave_cleared(_arena: int, _wave: int) -> void:
 	hud.set_wave_text("")
 
 func _on_arena_finished(arena: int) -> void:
+	if pieces.pending(arena) != null:   # the fight is won, but the relay / pod still stands
+		hud.set_wave_text("")
+		pieces.show_pending(arena)
+		return
 	arena_cleared.emit(arena)
 	hud.set_wave_text("")
 	if arena >= arena_count - 1:
@@ -314,7 +343,16 @@ func _on_end_entered(body: Node3D) -> void:
 	if body != player or state != &"final_clear" or _frames < 3:
 		return
 	state = &"done"
-	var grade := ShopData.grade(elapsed, StyleMeter.best_rank_index, damage_taken, TimeDebt.debt)
+	if story.wants_ending():
+		story.play_ending(_finish)
+	else:
+		_finish()
+
+func current_grade() -> String:
+	return ShopData.grade(elapsed / time_par, StyleMeter.best_rank_index, damage_taken, TimeDebt.debt)
+
+func _finish() -> void:
+	var grade := current_grade()
 	var pay := ShopData.payout(loot.earned, grade, TimeDebt.debt)
 	Save.model.chips += pay["total"]
 	Save.model.record_clear(mission_id, grade, elapsed)
@@ -328,7 +366,13 @@ func _on_end_entered(body: Node3D) -> void:
 	hud.add_clear_button("Return to the Night Market", _return_to_hub)
 	mission_cleared.emit(stats)
 
+## The recovered memory plays once, on the way out of the mission.
 func _return_to_hub() -> void:
+	if story.play_memory(_go_hub):
+		return
+	_go_hub()
+
+func _go_hub() -> void:
 	get_tree().paused = false
 	get_tree().root.set_meta("hub_spawn", "from_mission")
 	get_tree().change_scene_to_file(HUB_SCENE)
