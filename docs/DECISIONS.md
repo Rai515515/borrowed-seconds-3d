@@ -59,3 +59,9 @@ Every step is small, tested, committed and pushed to `draft3`. The ledger and gi
 
 ## 2026-12-22 — Realistic human-scale stat values (Rahul's ask, U3)
 Scale: 100 HP = healthy adult. Player sword: light 12-14, heavy 40, launcher 16, stinger 20, air 12-18, helm breaker 34, rush 30, second hand 28, round trip 22; Tick pistol 6 per round. Enemy HP: Clocker 100, Rusher 80, Winder 140, Pinger 50, Bailiff 260, Collector 1000. Bailiff shield (guard) 75; each Tick round strips 25 (still 3 rounds to break). Shop attributes: Vitality max HP 100/125/150/200; Edge sword damage +10/20/30 %; Reserve, Tick Mag and Credit Line unchanged (already human-scale). Enemy attack damage, timings and AI unchanged. Time-to-kill is about the same as before (verified with the bot, see the ledger).
+
+## 2026-12-23 — Whole game in grey before the hand test (Rahul's call)
+Missions 2-5 and Overtime are built now with stand-in shapes; Rahul tests the full game and feel changes are made everywhere at once. Combat numbers stay in shared data files so one change reaches every mission.
+
+## 2026-12-23 — Ranks SS and SSS exist
+The hidden Gift ending needs SS on all five missions, but grades stopped at S. SS from 90 points, SSS from 97. Longer missions get longer rank times (`time_par`).

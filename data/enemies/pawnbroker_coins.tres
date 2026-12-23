@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"pawnbroker_coins"
 animation = &"Spell_Simple_Shoot"
-damage = 6.0
+damage = 9.0
 startup_s = 0.7
 active_s = 0.6
 recovery_s = 0.8

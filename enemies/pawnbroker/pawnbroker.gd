@@ -24,6 +24,13 @@ func _ready() -> void:
 	super()
 	for n in MINE:
 		_moves[n] = load("res://data/enemies/pawnbroker_%s.tres" % n)
+	var lamp := OmniLight3D.new()   # oxblood on a dark floor: he carries his own light
+	lamp.light_color = Color(1.0, 0.85, 0.6)
+	lamp.light_energy = 2.2
+	lamp.omni_range = 5.5
+	lamp.shadow_enabled = false
+	pivot.add_child(lamp)
+	lamp.position = Vector3(0, 2.0, -1.6)
 	_chain_mesh = MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(0.12, 0.12, SWEEP_REACH)
@@ -48,6 +55,11 @@ func _choose_attack(dist: float) -> void:
 		pick = pool[randi() % pool.size()]
 	_chained = false
 	start_attack_named(forced_attack if forced_attack != "" else pick)
+
+func boss_enter(s: StringName) -> void:
+	super(s)
+	if s == &"circle":
+		gap *= 0.6          # less waiting than the Collector
 
 func _reset_attack() -> void:
 	super()

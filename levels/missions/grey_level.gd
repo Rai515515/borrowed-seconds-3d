@@ -326,6 +326,8 @@ func _build_mission2() -> void:
 		block(-5, 5, gy, gy + 3, gz - DEEP - 0.6, gz - 2.5, gz - 2.5, "env_paving")
 		block(3, 5, gy, gy + 3, gz - 2.6, gz, gz + 0.6, "env_paving")
 		block(-2.5, 3, gy, gy + 3, gz - 2.6, gz - 2.5, gz, "env_paving", false, "x")
+		glow(-5, 3, gy - 0.15, gy, gz, gz + 0.03)                # lit lips, so the gap is seen before it is felt
+		glow(-5, 3, gy + 3, gy + 3.15, gz + 0.6, gz + 0.63)
 	kerb(-5, 14, 38, 0, 1.2)
 	kerb(5, 14, 38, 0, 1.2)
 	end_wall(14, 11.4, 0)

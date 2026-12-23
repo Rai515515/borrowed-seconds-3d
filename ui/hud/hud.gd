@@ -201,6 +201,8 @@ func _build_story() -> void:
 	top.add_child(boss_box)
 	boss_name = _label("", 20)
 	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_name.add_theme_constant_override("outline_size", 6)
+	boss_name.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	boss_box.add_child(boss_name)
 	boss_bar = _bar(Vector2(520, 16), Color(1.0, 0.25, 0.6))
 	boss_box.add_child(boss_bar)

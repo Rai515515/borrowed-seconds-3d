@@ -21,3 +21,10 @@
 ## Video review (23 Dec)
 - The dark Debtor gets lost in crowded fights (Arenas 2 and 3): needs Rahul's eye on the phone before changing the look again.
 - The time crate is still a plain orange box and pickups are plain shapes: waiting for Art Pack 5.
+
+## Whole game in grey (23 Dec)
+- Stand-ins waiting for art: relay, pod, cracked wall, time gate, cache, Gauntlets (boxes), Ito's wife and grandchild (citizens), Pawnbroker and tower (Art Pack 4b), memory hands, ending scenes (reuse the memory sets).
+- Pawnbroker phase 3 uses the Midnight clock-face attack; moving floor pieces wait for order 6.3.
+- The bot rarely dies to the Pawnbroker: judge his difficulty by hand.
+- Not built: Debt "glitch zones" where enemies move faster (GDD), hub changes after each mission (order 7.6), Tick pistol model, real sound and music.
+- SWITCH touch button sits above Dodge once the Gauntlets are owned: thumb test needed.

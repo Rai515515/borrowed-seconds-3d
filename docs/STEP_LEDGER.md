@@ -181,3 +181,12 @@ Rules: as above, but commit + push to `draft3-cloud` only (never `draft3` / `mai
 - [x] **V3** — Boss title card shows alone 1.6 s, then the boss bar (at once if he is hit). Banner always sits below the top-centre bars. `sim_hud` +4 checks.
 - [x] **V4** — Pop words that would overlap start above each other. `sim_hud` +1 check.
   - Evidence: `tools/run_tests.sh` -> ALL TESTS PASSED (OCC occluded=0.9% arm_pulled_in=1.3%); bot 5/5, times/deaths/grades same as BATCH 2; pictures `docs/screens/draft3/fixes/{before,after}.jpg` (viewed, gl_compatibility, staged by `tools/shot/shot_fixes.tscn`). Not tested on a phone.
+
+## WHOLE GAME IN GREY (cloud, 23 Dec, branch `draft3-cloud`)
+Rahul's call: build the rest of the game now, do the hand test on the whole thing, then fix feel everywhere at once.
+- [x] **G1** Batch 2 art in: lighter Mission 1, time crate, 5 pickups, orb / clock hand / coin, Courier. NOT in: memory hands (redo). Ledger chip, key and currency chip stored, not used yet.
+- [x] **G2** Missions 2-5 + Overtime as walkable grey levels: `levels/missions/grey_level.gd` builds them from the order-book numbers with the final node names. To put in a real level: replace the `Level` node in `mission_0N.tscn` with the .glb.
+- [x] **G3** `set_pieces.gd` (relays, pods, cracked walls, time gates, caches, Gauntlets pedestal, Debt walls, ambushes, lift), waves in `data/waves/`, text in `data/story/mission_0N_story.tres` (PROVISIONAL).
+- [x] **G4** Debt Gauntlets (R / SWITCH), Rewind Dash, Pawnbroker (`enemies/pawnbroker/`), choice + 3 endings, memories after Missions 1-4, ranks SS / SSS.
+- [x] **G5** Hub: missions open in order, board, story lines per mission, Overtime gate leads somewhere, best floor saved.
+  - Evidence: `tools/run_tests.sh` -> ALL TESTS PASSED (21 sims; new `sim_missions` walks 2-5, all endings and 2 Overtime floors). Bot, 5 runs each: M1 5/5, M2 5/5, M3 5/5, M5 5/5; M4 4/4 (the fifth run was cut off by a time limit). Pictures `docs/screens/draft3/missions/grey_levels.jpg` (viewed). NOT tested: by hand, on a phone.

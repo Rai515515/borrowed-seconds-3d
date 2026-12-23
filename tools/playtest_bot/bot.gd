@@ -16,6 +16,7 @@ var inp: PlayerInput
 var hud: Hud
 var frame: int = 0
 var tsec: float = 0.0
+var lp: LevelPath             # missions 2-5: walk paths round gaps and pits
 var script_q: Array = []      # [frame_at, callable]
 var busy_until: int = 0
 var dodged_windups: Dictionary = {}
@@ -59,7 +60,10 @@ func _ready() -> void:
 	seed(seed_value)
 	process_physics_priority = -200
 	process_priority = -200
-	m = (load("res://levels/missions/mission_01.tscn") as PackedScene).instantiate()
+	var which := OS.get_environment("BOT_MISSION") if OS.get_environment("BOT_MISSION") != "" else "1"
+	if which != "1":
+		_loadout(int(which))
+	m = (load("res://levels/missions/mission_%02d.tscn" % int(which)) as PackedScene).instantiate()
 	add_child(m)
 	mc = m.get_node("MissionController")
 	sp = m.get_node("WaveSpawner")
@@ -67,6 +71,8 @@ func _ready() -> void:
 	hud = m.get_node("Hud")
 	inp = player.input
 	inp.simulated = true
+	if which != "1":
+		lp = LevelPath.build(mc)
 	_last_pos = player.global_position
 	Events.perfect_dodge.connect(func() -> void:
 		rep["perfect_dodges"] += 1
@@ -123,6 +129,18 @@ func _on_hit(src: Node, target: Node, dmg: float) -> void:
 			air_hits_this_launch += 1
 			rep["max_air_hits"] = maxi(rep["max_air_hits"], air_hits_this_launch)
 
+## What a player who bought about two shop items per mission would own by then.
+func _loadout(mission: int) -> void:
+	Save.reset()
+	var buys := ["vitality", "edge", "reserve", "vitality", "edge", "tickmag", "vitality", "edge", "reserve"]
+	for i in mini((mission - 1) * 2, buys.size()):
+		Save.model.chips = 9999
+		Save.model.buy(buys[i])
+	Save.model.chips = 0
+	if mission > 3:
+		Save.model.moves["gauntlets"] = true
+		Save.model.moves["rewind_dash"] = true
+
 # ---------------- input helpers ----------------
 func world_to_stick(d: Vector3) -> Vector2:
 	d.y = 0
@@ -169,6 +187,10 @@ func flat_dist(a: Vector3, b: Vector3) -> float:
 func _physics_process(_d: float) -> void:
 	frame += 1
 	tsec = frame * DT
+	if mc.mission_id == "5" and mc.state == &"final_clear" and not rep["mission_clear"]:   # the ending choice is a menu: stop here
+		rep["mission_clear"] = true
+		rep["clear_stats"] = {"grade": mc.current_grade(), "debt": TimeDebt.debt, "chips": mc.loot.earned}
+		mc.state = &"done"
 	if tsec > max_time_s or mc.state == &"done":
 		if mc.state == &"done" and not rep.has("_end_frame"):
 			rep["_end_frame"] = frame
@@ -198,6 +220,8 @@ func _physics_process(_d: float) -> void:
 	var fight := (mc.state == &"arena" and not cs.is_empty()) or (mc.state == &"between" and not close.is_empty())
 	if fight:
 		_fight(cs)
+	elif mc.state == &"arena" and mc.pieces.pending(mc.current_arena) != null:
+		_smash(mc.pieces.pending(mc.current_arena))
 	else:
 		_travel()
 
@@ -274,12 +298,14 @@ func _maybe_dodge() -> bool:
 			continue
 		var st = c.state
 		var mv := _move_of(c)
-		if mv == null or c is Pinger or mv.id == &"collector_midnight" or mv.id == &"collector_tally":
+		if mv == null or c is Pinger or mv.id == &"collector_midnight" or mv.id in [&"collector_tally", &"pawnbroker_coins", &"pawnbroker_freeze"]:
 			continue
 		var key := "%d_%d" % [c.get_instance_id(), c.attacks_started]
 		if dodged_windups.has(key) or ignored_windups.has(key):
 			continue
 		var reach := maxf(3.2, mv.radius + 1.0) if mv.lunge_speed <= 0.0 else 8.5
+		if c is Pawnbroker:
+			reach = 6.3 if mv.id == &"pawnbroker_sweep" else 5.0
 		if flat_dist(c.global_position, player.global_position) > reach:
 			continue
 		if not planned_dodge.has(key):
@@ -291,6 +317,9 @@ func _maybe_dodge() -> bool:
 		var to_hit_real: float = (mv.startup_s - float(st.get("t"))) / maxf(ws, 0.01)
 		if to_hit_real <= float(planned_dodge[key]):
 			dodged_windups[key] = true
+			if mv.id == &"pawnbroker_sweep":
+				inp.tap(&"jump")
+				return true
 			_dodge(player.global_position - c.global_position)
 			if not demo_done["dodge"]:
 				demo_done["dodge"] = true
@@ -339,8 +368,29 @@ func _chase_courier() -> bool:
 	if player.lock_target != c:
 		player.set_lock(c)
 	inp.press(&"gun")
-	inp.sim_move = world_to_stick(avoid(c.global_position - player.global_position))
+	inp.sim_move = world_to_stick(_along(c.global_position) if lp != null else avoid(c.global_position - player.global_position))
 	return true
+
+## Walk to a relay / pod and hit it.
+func _smash(t: MissionTarget) -> void:
+	inp.release(&"gun")
+	if flat_dist(t.global_position, player.global_position) > 2.0:
+		inp.sim_move = world_to_stick(_along(t.global_position))
+		return
+	if player.lock_target != t:
+		player.set_lock(t)
+	inp.sim_move = Vector2.ZERO
+	for i in 4:
+		at(i * 12, func() -> void: inp.tap(&"attack"))
+	busy_until = frame + 60
+
+## Direction of the next corner on the walk path to `goal`.
+func _along(goal: Vector3) -> Vector3:
+	var path := lp.path(player.global_position, goal)
+	for q in path:
+		if flat_dist(q, player.global_position) > 0.45:
+			return q - player.global_position
+	return goal - player.global_position
 
 # ---------------- travel between arenas ----------------
 func _travel() -> void:
@@ -360,6 +410,15 @@ func _travel() -> void:
 			if flat_dist(goal, player.global_position) < 3.0:
 				inp.sim_move = Vector2.ZERO
 				return
+	if lp != null:
+		if mc.level.has_node("lift_centre") and mc.pieces.lift_state < 2:
+			goal = (mc.level.get_node("lift_centre") as Node3D).global_position
+		if _stuck_t > 0.6:
+			escape_until = frame + 30
+			escape_dir = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
+			_stuck_t = 0.0
+		inp.sim_move = world_to_stick(escape_dir if frame < escape_until else _along(goal))
+		return
 	# hug x = 0 through the alleys (the level is a straight line along -Z)
 	var p := player.global_position
 	var dir := Vector3(goal.x - p.x, 0, goal.z - p.z)
@@ -438,7 +497,7 @@ func _fight(cs: Array[Clocker]) -> void:
 		if frame < escape_until:
 			inp.sim_move = world_to_stick(escape_dir)
 			return
-		inp.sim_move = world_to_stick(avoid(to))
+		inp.sim_move = world_to_stick(_along(tgt.global_position) if lp != null and d > 4.0 else avoid(to))
 		return
 	inp.sim_move = Vector2.ZERO
 	combo_n += 1
