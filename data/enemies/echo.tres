@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"echo"
 max_hp = 1900.0
+tint = Color(0.34, 0.3, 0.24, 1)
 jog_speed = 5.6
 turn_rate = 10.0
 body_scale = 1.12

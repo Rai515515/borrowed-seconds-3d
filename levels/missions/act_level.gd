@@ -133,7 +133,10 @@ func water(y0: float, y1: float, level: float) -> void:
 	add_child(mi)
 	mi.position = v(0, (y0 + y1) * 0.5, level)
 
+var refuges: Array[Vector3] = []      # tops of the platforms: dry when the tide is in
+
 func platform(x: float, y: float, w: float, d: float, base: float, h: float = 0.62) -> void:
+	refuges.append(v(x, y, base + h))
 	box(x - w * 0.5, x + w * 0.5, y - d * 0.5, y + d * 0.5, base - 0.5, base + h, "env_props")
 	block(x - w * 0.5, x + w * 0.5, y - d * 0.5 - 1.7, y - d * 0.5, base - 0.5, base, base + h, "env_props")
 	block(x - w * 0.5, x + w * 0.5, y + d * 0.5, y + d * 0.5 + 1.7, base - 0.5, base + h, base, "env_props")

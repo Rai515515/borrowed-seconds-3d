@@ -62,7 +62,7 @@ func _ready() -> void:
 	process_priority = -200
 	var which := OS.get_environment("BOT_MISSION") if OS.get_environment("BOT_MISSION") != "" else "1"
 	if which != "1" or OS.get_environment("BOT_SAVE") != "":
-		_loadout(int(which))
+		_loadout(Campaign.number(which))
 	m = (load("res://levels/missions/mission_%02d.tscn" % int(which)) as PackedScene).instantiate()
 	add_child(m)
 	mc = m.get_node("MissionController")
@@ -285,6 +285,13 @@ func _maybe_dodge() -> bool:
 	# incoming shots
 	for n in get_tree().get_nodes_in_group("orbs"):
 		var o := n as Orb
+		if o == null:
+			var bomb := n as CuckooBomb
+			if bomb != null and bomb.t > 0.35 and flat_dist(bomb.to, player.global_position) < bomb.radius + 0.3 and not dodged_windups.has(bomb):
+				dodged_windups[bomb] = true
+				_dodge(player.global_position - bomb.to)
+				return true
+			continue
 		var id := "orb_%d" % o.get_instance_id()
 		if ignored_windups.has(id) or dodged_windups.has(id):
 			continue
@@ -301,7 +308,7 @@ func _maybe_dodge() -> bool:
 			continue
 		var st = c.state
 		var mv := _move_of(c)
-		if mv == null or c is Pinger or mv.id == &"collector_midnight" or mv.id in [&"collector_tally", &"pawnbroker_coins", &"pawnbroker_freeze"]:
+		if mv == null or c is Pinger or mv.id == &"collector_midnight" or mv.id in [&"collector_tally", &"pawnbroker_coins", &"pawnbroker_freeze", &"boss_quake", &"boss_wave", &"boss_shots"]:
 			continue
 		var key := "%d_%d" % [c.get_instance_id(), c.attacks_started]
 		if dodged_windups.has(key) or ignored_windups.has(key):
@@ -309,6 +316,8 @@ func _maybe_dodge() -> bool:
 		var reach := maxf(3.2, mv.radius + 1.0) if mv.lunge_speed <= 0.0 else 8.5
 		if c is Pawnbroker:
 			reach = 6.3 if mv.id == &"pawnbroker_sweep" else 5.0
+		if mv.id == &"boss_sweep":
+			reach = 6.0
 		if flat_dist(c.global_position, player.global_position) > reach:
 			continue
 		if not planned_dodge.has(key):
@@ -320,7 +329,7 @@ func _maybe_dodge() -> bool:
 		var to_hit_real: float = (mv.startup_s - float(st.get("t"))) / maxf(ws, 0.01)
 		if to_hit_real <= float(planned_dodge[key]):
 			dodged_windups[key] = true
-			if mv.id == &"pawnbroker_sweep":
+			if mv.id in [&"pawnbroker_sweep", &"boss_sweep"]:
 				inp.tap(&"jump")
 				return true
 			_dodge(player.global_position - c.global_position)
@@ -333,7 +342,28 @@ func _maybe_dodge() -> bool:
 # ---------------- special fights ----------------
 ## Midnight: read the lit wedges on the floor and walk to the nearest dark one.
 func _boss_floor() -> bool:
+	if _tide():
+		return true
 	var b := mc.story.boss
+	if is_instance_valid(b) and b is ActBoss and b.state_name in [&"windup", &"strike"] and skill_dodge_chance > 0.4:
+		var r0 := flat_dist(player.global_position, b.global_position)
+		var tt: float = b.state.get("t")
+		if b.attack_name == "quake":
+			var idx := 0 if r0 < 4.5 else (1 if r0 < 9.0 else 2)
+			var left := (b.move.startup_s - tt if b.state_name == &"windup" else -tt) + idx * ActBoss.QUAKE_STEP
+			if left < 0.17 and left > 0.05 and player.is_on_floor():
+				inp.tap(&"jump")
+				return true
+		elif b.attack_name == "wave" and b.state_name == &"windup":
+			var rel0 := player.global_position - b.global_position
+			var side: Vector3 = (b as ActBoss)._aim.cross(Vector3.UP)
+			var x := rel0.dot(side)
+			var gap := 2.2 * signf(x if absf(x) > 0.1 else 1.0)
+			if absf(x) < 4.0 and absf(x - gap) > 0.35:
+				inp.release(&"attack")
+				script_q.clear()
+				inp.sim_move = world_to_stick(side * (gap - x))
+				return true
 	if b == null or not is_instance_valid(b) or b.attack_name != "midnight" or b.state_name not in [&"windup", &"strike"]:
 		return false
 	var rel := player.global_position - b.global_position
@@ -351,6 +381,21 @@ func _boss_floor() -> bool:
 	inp.release(&"gun")
 	script_q.clear()
 	inp.sim_move = world_to_stick(goal - player.global_position) if flat_dist(goal, player.global_position) > 0.4 else Vector2.ZERO
+	return true
+
+## The bank floods: get on the nearest desk and stay there.
+func _tide() -> bool:
+	if mc.hazards == null or mc.hazards.phase == &"calm" or skill_dodge_chance < 0.3 or not mc.level is ActLevel:
+		return false
+	var best := Vector3.INF
+	for q in (mc.level as ActLevel).refuges:
+		if best == Vector3.INF or flat_dist(q, player.global_position) < flat_dist(best, player.global_position):
+			best = q
+	if best == Vector3.INF or flat_dist(best, player.global_position) < 1.3:
+		return false
+	inp.release(&"attack")
+	script_q.clear()
+	inp.sim_move = world_to_stick(_along(best) if lp != null else best - player.global_position)
 	return true
 
 func _heal() -> bool:
@@ -475,6 +520,10 @@ func _fight(cs: Array[Clocker]) -> void:
 		return
 	var to := tgt.global_position - player.global_position
 	var d := flat_dist(tgt.global_position, player.global_position)
+	if tgt is Ticker and d > 2.4 and tgt.state_name != &"windup":
+		inp.sim_move = world_to_stick(-to) if d < 5.0 else Vector2.ZERO
+		inp.press(&"gun")
+		return
 	if tgt is Pinger and tgt.state_name != &"knockdown" and tgt.state_name != &"down":
 		# shoot the drone down
 		inp.sim_move = world_to_stick(to) if d > 10.0 else Vector2.ZERO
@@ -592,7 +641,7 @@ func _campaign_save() -> void:
 	if FileAccess.file_exists(path):
 		Save.model.from_dict(JSON.parse_string(FileAccess.get_file_as_string(path)))
 	var got: Array = []
-	for id in ["vitality", "edge", "rewind_step", "vitality", "edge", "reserve", "second_hand", "tickmag", "vitality", "edge", "reserve"]:
+	for id in ["vitality", "edge", "rewind_step", "vitality", "edge", "reserve", "second_hand", "tickmag", "vitality", "edge", "reserve", "mend", "mend", "tickmag", "round_trip", "weight", "credit"]:
 		var target := 1
 		if ShopData.ATTRIBUTES.has(id):
 			target = got.count(id) + 1
@@ -613,6 +662,7 @@ func finish() -> void:
 		var sf := FileAccess.open(OS.get_environment("BOT_SAVE"), FileAccess.WRITE)
 		sf.store_string(JSON.stringify(Save.model.to_dict()))
 		sf.close()
+	rep["borrowed"] = snappedf(TimeDebt.borrowed, 0.1)
 	rep["bank"] = Save.model.chips
 	rep["time_s"] = snappedf(tsec, 0.1)
 	rep["frames"] = frame
