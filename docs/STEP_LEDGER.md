@@ -151,7 +151,8 @@ Baseline (branch draft3 `5b5201c`, before BATCH 2):
 - [ ] **P5.3** — Swap Collector v2 into Mission 1 ONLY if <= current draw calls. Hitboxes and AI unchanged. Bot 5 runs; if clear rate drops, git revert.
 - [ ] **P5.4** — `tests/scenes/pawnbroker_arena_test.tscn`: tower arena with Pawnbroker at scale 1.6, idle. Record draw calls. Not in any mission.
 ### Part 6 — Mission 1 story pieces (build only, do NOT connect)
-- [ ] **P6.1** — List all story text in the game and where it lives. Move hard-coded story text into `data/story/*.tres`, wording unchanged.
+- [x] **P6.1** — List all story text in the game and where it lives. Move hard-coded story text into `data/story/*.tres`, wording unchanged.
+  - Evidence (cloud): docs/STORY_TEXT.md; boss banners, mission title/names, hub lines now read from data/story, wording unchanged; sim_hub, sim_mission, sim_hud, sim_collector pass.
 - [ ] **P6.2** — Memory scene player: one vignette 10-15 s, greyscale + one neon colour, skippable by tap or key.
 - [ ] **P6.3** — Test scene playing the Mission 1 memory (hospital bed, a hand holding his) with imported vignette models. Test: finishes, skips, leaves no input stuck.
 - [ ] **P6.4** — Draft Mission 1 lines for Mara and Ito in `docs/STORY_LINES_M1.md`. Max 2 sentences each. Mara warm and dry; never hint she is his sister. Not in the game.

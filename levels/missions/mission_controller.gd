@@ -94,7 +94,7 @@ func _ready() -> void:
 	loot.setup(self)
 	TimeDebt.collector_noticed.connect(_on_collector_noticed)
 	GameState.set_state(&"mission_1")
-	hud.show_banner("MISSION 1: FIRST LOAN", 3.0)
+	hud.show_banner("MISSION %s: %s" % [MISSION_ID, story.text.title], 3.0)
 	state = &"between"
 	set_gate(1, true)
 
@@ -281,7 +281,7 @@ func _on_arena_finished(arena: int) -> void:
 			story.start_boss()
 			return
 		state = &"final_clear"
-		hud.show_banner("ARENA CLEAR - head for the pawn shop", 4.0)
+		hud.show_banner(story.text.texts["final_clear"], 4.0)
 		return
 	state = &"between"
 	next_arena = arena + 1

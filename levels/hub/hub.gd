@@ -15,7 +15,7 @@ const INTERACT_RANGE := 1.8     # metres: prompt shows only within this distance
 const INTERACT_ARC_DEG := 70.0  # player must face the target within this half-angle
 const GATE_RISE := 3.8          # metres the Overtime shutter rises when it unlocks
 const GATE_TIME := 0.9          # seconds of the rise
-const OVERTIME_LINE := "Overtime is open. The endless floors come next update."
+const HUB_TEXT: StoryData = preload("res://data/story/hub_story.tres")
 const CROWD_KINDS: Array[String] = ["citizen_a", "citizen_b", "citizen_a", "citizen_b", "citizen_b", "citizen_a"]
 const CROWD_TINTS: Array[Color] = [Color(1.0, 0.92, 0.84), Color(0.74, 0.8, 0.95), Color(0.86, 1.0, 0.88),
 	Color(1.0, 0.82, 0.9), Color(0.92, 0.92, 0.92), Color(0.76, 0.74, 0.82)]
@@ -126,7 +126,7 @@ func _physics_process(_delta: float) -> void:
 	if _entry != null:
 		var d := p - _entry.global_position
 		if absf(d.x) <= _entry.scale.x and absf(d.z) <= _entry.scale.z:
-			_play_title_card("FIRST LOAN", MISSION_SCENE)
+			_play_title_card(HUB_TEXT.texts["mission_1"], MISSION_SCENE)
 			return
 	if _door != null:
 		var dd := p - _door.global_position
@@ -389,7 +389,7 @@ func _open_board() -> void:
 func _on_head_out(mission: int) -> void:
 	if mission != 1:
 		return
-	objective = "Go through the south arch"
+	objective = HUB_TEXT.objectives["head_out"]
 	hub_ui.set_objective(objective)
 	_set_prompt({})
 	story.say_before_m1()
@@ -514,7 +514,7 @@ func _play_overtime_rise() -> void:
 	add_child(cam)
 	cam.look_at_from_position(Vector3(-7.5, 1.9, 0.0), Vector3(-14.0, 1.7, 0.0), Vector3.UP)
 	cam.current = true
-	hub_ui.say([["MARA", OVERTIME_LINE]])
+	hub_ui.say(HUB_TEXT.lines["overtime_open"])
 	var tw := create_tween()
 	tw.tween_interval(0.3)
 	tw.tween_property(gate, "position:y", GATE_RISE, GATE_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -540,7 +540,7 @@ func _open_overtime() -> void:
 	if _ui_open:
 		return
 	_begin_ui()
-	var info := InfoPanel.open(self, "OVERTIME — endless floors, coming next update")
+	var info := InfoPanel.open(self, HUB_TEXT.texts["overtime_panel"])
 	info.closed.connect(_end_ui)
 
 # ---------- Debt clock tower display (H11) ----------

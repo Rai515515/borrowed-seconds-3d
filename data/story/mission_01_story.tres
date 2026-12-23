@@ -5,6 +5,14 @@
 [resource]
 script = ExtResource("1")
 provisional = true
+title = "FIRST LOAN"
+texts = {
+"boss_name": "THE COLLECTOR",
+"boss_retry": "RETRY - THE COLLECTOR",
+"boss_down": "THE COLLECTOR IS DOWN",
+"boss_cracked": "MASK CRACKED",
+"final_clear": "ARENA CLEAR - head for the pawn shop"
+}
 lines = {
 "intro": [["MARA", "Your clock is running, Debtor. Ten borrowed seconds. Spend them well."], ["MARA", "Market square is ahead. Someone there needs help."]],
 "a1_start": [["ITO", "Please! They want the stall or my time!"], ["MARA", "Shakedown. Break it up."]],

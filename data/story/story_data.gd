@@ -5,3 +5,5 @@ extends Resource
 @export var provisional: bool = true
 @export var lines: Dictionary = {}
 @export var objectives: Dictionary = {}
+@export var title: String = ""             # mission name
+@export var texts: Dictionary = {}         # one-off story strings (banners, names, panels): id -> text

@@ -36,6 +36,7 @@ var boss_box: VBoxContainer
 var boss_bar: ProgressBar
 var stagger_bar: ProgressBar
 var boss: Node3D
+var boss_name: Label          # text set by the mission's story director
 const CHARS_PER_S := 40.0
 var sec_bar: ProgressBar
 var sec_label: Label
@@ -194,9 +195,9 @@ func _build_story() -> void:
 	boss_box = VBoxContainer.new()
 	boss_box.visible = false
 	top.add_child(boss_box)
-	var bn := _label("THE COLLECTOR", 20)
-	bn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	boss_box.add_child(bn)
+	boss_name = _label("", 20)
+	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_box.add_child(boss_name)
 	boss_bar = _bar(Vector2(520, 16), Color(1.0, 0.25, 0.6))
 	boss_box.add_child(boss_bar)
 	stagger_bar = _bar(Vector2(520, 7), Color(1.0, 0.85, 0.3))

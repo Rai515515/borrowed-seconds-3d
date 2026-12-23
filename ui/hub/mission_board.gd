@@ -3,12 +3,13 @@ extends CanvasLayer
 ## Mission board screen (Draft 3 H9). Five cards: 1 FIRST LOAN is playable; 2-4 locked; 5 locked + next update.
 signal closed
 signal head_out(mission: int)
+const HUB_TEXT: StoryData = preload("res://data/story/hub_story.tres")   # names: texts["mission_N"]
 const CARDS := [
-	{"n": 1, "name": "FIRST LOAN", "locked": false},
-	{"n": 2, "name": "INTEREST RATES", "locked": true},
-	{"n": 3, "name": "REPOSSESSION", "locked": true},
-	{"n": 4, "name": "FORECLOSURE", "locked": true},
-	{"n": 5, "name": "THE PAWNBROKER", "locked": true, "next": true},
+	{"n": 1, "locked": false},
+	{"n": 2, "locked": true},
+	{"n": 3, "locked": true},
+	{"n": 4, "locked": true},
+	{"n": 5, "locked": true, "next": true},
 ]
 var panel: PanelContainer
 var cards: Array[Button] = []
@@ -53,17 +54,18 @@ func _ready() -> void:
 	var time_s := m.best_time_of("1")
 	for c in CARDS:
 		var n: int = c["n"]
+		var title_n: String = HUB_TEXT.texts["mission_%d" % n]
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(720, 52)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_size_override("font_size", 22)
 		if c["locked"]:
-			b.text = "%d   %s        %s" % [n, c["name"], "[LOCKED] next update" if c.get("next", false) else "[LOCKED]"]
+			b.text = "%d   %s        %s" % [n, title_n, "[LOCKED] next update" if c.get("next", false) else "[LOCKED]"]
 			b.disabled = true
 			b.modulate = Color(1, 1, 1, 0.42)
 		else:
 			b.text = "%d   %s        Best rank: %s    Best time: %s" % [
-				n, c["name"], rank if rank != "" else "-", fmt_time(time_s) if time_s > 0.0 else "-"]
+				n, title_n, rank if rank != "" else "-", fmt_time(time_s) if time_s > 0.0 else "-"]
 			b.pressed.connect(select.bind(n))
 		cards.append(b)
 		v.add_child(b)

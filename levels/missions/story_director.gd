@@ -112,7 +112,7 @@ func start_boss() -> void:
 	say("boss")
 	objective("boss")
 	hud.set_wave_text("")
-	hud.show_banner("THE COLLECTOR", 2.5)
+	hud.show_banner(text.texts["boss_name"], 2.5)
 	_spawn_boss()
 
 func _spawn_boss() -> void:
@@ -131,6 +131,7 @@ func _spawn_boss() -> void:
 				minions.append(mc.spawner.spawn_enemy(types[i], boss.centre + Vector3(-7.0 + 14.0 * i, 0, 3), false)))
 	boss.defeated.connect(_on_boss_defeated)
 	hud.set_boss(boss)
+	hud.boss_name.text = text.texts["boss_name"]
 
 func _clear_fight() -> void:
 	for m in minions:
@@ -150,7 +151,7 @@ func restart_boss() -> void:
 	TimeDebt.debt = 0.0
 	TimeDebt.noticed = false
 	TimeDebt.set_overclock(false)
-	hud.show_banner("RETRY - THE COLLECTOR", 2.0)
+	hud.show_banner(text.texts["boss_retry"], 2.0)
 	_spawn_boss()
 
 func _on_boss_defeated() -> void:
@@ -161,8 +162,8 @@ func _on_boss_defeated() -> void:
 	for i in 4:
 		HitSpark.spawn(get_tree().current_scene, boss.global_position + Vector3(0, 2.4, 0), Color(0.95, 0.95, 1.0), 2.5)
 	Sfx.play(get_tree().current_scene, "break")
-	PopText.spawn(get_tree().current_scene, boss.global_position + Vector3(0, 3.2, 0), "MASK CRACKED", Color(1.0, 1.0, 1.0))
+	PopText.spawn(get_tree().current_scene, boss.global_position + Vector3(0, 3.2, 0), text.texts["boss_cracked"], Color(1.0, 1.0, 1.0))
 	say("boss_dead")
 	objective("end")
 	mc.state = &"final_clear"
-	hud.show_banner("THE COLLECTOR IS DOWN", 3.0)
+	hud.show_banner(text.texts["boss_down"], 3.0)
