@@ -56,7 +56,15 @@ func _on_arena_started(a: int) -> void:
 	var z := mc.level.get_node("arena_%02d_zone" % (a + 1)) as Node3D
 	_capsule = TimeCapsule.new()
 	mc.level.add_child(_capsule)
-	_capsule.global_position = Vector3(-4.0 if a != 1 else -6.0, 0, z.global_position.z - 3.0)
+	var at := Vector3(-4.0 if a != 1 else -6.0, z.global_position.y + 0.5, z.global_position.z - 3.0)
+	at.y = _floor_y(at)
+	_capsule.global_position = at
+
+## Height of the level floor under `from` (0 if nothing is below).
+func _floor_y(from: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 20.0, CombatConsts.L_WORLD)
+	var hit := mc.level.get_world_3d().direct_space_state.intersect_ray(q)
+	return (hit["position"] as Vector3).y if not hit.is_empty() else 0.0
 
 func grace() -> void:
 	if not grace_given:

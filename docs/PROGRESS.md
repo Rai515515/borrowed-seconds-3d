@@ -547,3 +547,6 @@ ALL TESTS PASSED
 
 ## BATCH 3: P6.4: draft Mission 1 lines for Mara and Ito
 `tools/run_tests.sh` -> ALL TESTS PASSED (18 sims; OCC FINAL occluded=0.9% arm_pulled_in=1.3%).
+
+## BATCH 3: C4: missions with 1-5 arenas
+`tools/run_tests.sh` -> ALL TESTS PASSED (19 sims; OCC FINAL occluded=0.9% arm_pulled_in=1.3%).

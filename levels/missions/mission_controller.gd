@@ -1,24 +1,27 @@
 class_name MissionController
 extends Node
-## Mission 1 "First Loan" flow (DRAFT framework; M3 hardens it). Plain node inside the level scene.
+## Mission flow (DRAFT framework; M3 hardens it). Plain node inside the level scene. Missions have 1-5 arenas, counted
+## from the level's arena_0N_zone nodes; a level needs gate_01..gate_(2N-1). Id, title, waves and boss are settings below.
 ## Arena rule (GDD): player enters arena_0N_zone -> that arena's gates close -> waves -> exit gate opens.
-## Gates: A1 = gate_01 in / gate_02 out, A2 = gate_03 / gate_04, A3 = gate_05 / none. Exit gates also open the next
-## arena's entry gate, so the alley is one walk.
+## Gates of arena N: gate_(2N-1) in / gate_(2N) out, none out of the last. Exit gates also open the next arena's entry
+## gate, so the alley is one walk.
 signal arena_started(arena: int)
 signal arena_cleared(arena: int)
 signal mission_cleared(stats: Dictionary)
 const GATE_RISE := 3.8
 const GATE_TIME := 0.6
-const ENTRY_GATE: Array[int] = [1, 3, 5]
-const EXIT_GATE: Array[int] = [2, 4, 0]
+const MAX_ARENAS := 5
 const LIGHT_COLORS := {
 	"cyan": Color(0.0, 0.85, 1.0), "magenta": Color(1.0, 0.15, 0.7),
 	"amber": Color(1.0, 0.6, 0.2), "green": Color(0.3, 1.0, 0.4)}
-## Zone streaming: only the zone you are in and its neighbours are drawn (collision stays on everywhere).
-const ZONE_ORDER: Array[String] = ["zone_start", "zone_a1", "zone_alley1", "zone_a2", "zone_alley2", "zone_a3"]
 const TRAINING_SCENE := "res://levels/test/arena_m1.tscn"
 const HUB_SCENE := "res://levels/hub/hub.tscn"
-const MISSION_ID := "1"   # save key for best_rank / best_time (H7)
+
+@export var mission_id: String = "1"          # save key for best_rank / best_time (H7); "1" also plays Mission 1's set pieces
+@export var title: String = ""                # empty = the title in the story file
+@export var waves: MissionWaves               # empty = the WaveSpawner's own
+@export var story_data: StoryData             # empty = Mission 1's story file
+var arena_count: int = 0
 
 ## Found by name among our siblings in mission_01.tscn (node-typed exports did not resolve from the .tscn in 4.7).
 var player: Player
@@ -34,7 +37,7 @@ var zones: Array[Area3D] = []
 var end_area: Area3D
 var state: StringName = &"start"    # start, between, arena, final_clear, done
 var story: StoryDirector
-var boss_enabled: bool = true
+@export var boss_enabled: bool = true
 var loot: Loot
 var current_arena: int = -1
 var next_arena: int = 0
@@ -61,7 +64,12 @@ func _ready() -> void:
 	if nav_region != null:
 		nav_region.bake_navigation_mesh(false)
 		nav_bake_ms = Time.get_ticks_msec() - t0
-	for i in range(1, 6):
+	arena_count = 0
+	while arena_count < MAX_ARENAS and level.has_node("arena_%02d_zone" % (arena_count + 1)):
+		arena_count += 1
+	if waves != null:
+		spawner.waves = waves
+	for i in range(1, arena_count * 2):
 		gates[i] = level.get_node("gate_%02d" % i)
 		gate_open[i] = false
 	CameraRig.setup_level_layers(level)
@@ -94,7 +102,7 @@ func _ready() -> void:
 	loot.setup(self)
 	TimeDebt.collector_noticed.connect(_on_collector_noticed)
 	GameState.set_state(&"mission_1")
-	hud.show_banner("MISSION %s: %s" % [MISSION_ID, story.text.title], 3.0)
+	hud.show_banner("MISSION %s: %s" % [mission_id, title if title != "" else story.text.title], 3.0)
 	state = &"between"
 	set_gate(1, true)
 
@@ -118,7 +126,13 @@ func _process(delta: float) -> void:
 	_stream()
 
 func _setup_streaming() -> void:
-	for zn in ZONE_ORDER:
+	# only the zone you are in and its neighbours are drawn (collision stays on everywhere)
+	var order: Array[String] = ["zone_start"]
+	for i in arena_count:
+		if i > 0:
+			order.append("zone_alley%d" % i)
+		order.append("zone_a%d" % (i + 1))
+	for zn in order:
 		var mi := level.get_node(zn) as MeshInstance3D
 		var box := mi.global_transform * mi.get_aabb()
 		_zone_z.append(Vector2(box.position.z, box.end.z))
@@ -156,7 +170,7 @@ func _stream() -> void:
 
 # ---------- level markers ----------
 func _make_zones() -> void:
-	for i in 3:
+	for i in arena_count:
 		var m := level.get_node("arena_%02d_zone" % (i + 1)) as Node3D
 		var a := Area3D.new()
 		a.name = "ZoneArea%d" % (i + 1)
@@ -230,7 +244,7 @@ func _on_collector_noticed() -> void:
 	if state != &"arena" or story.boss_active:
 		return
 	story.say("debt_cap", false)
-	if current_arena == 2 and boss_enabled and not story.boss_beaten:
+	if current_arena == arena_count - 1 and boss_enabled and not story.boss_beaten:
 		spawner.stop()
 		spawner.clear_all()
 		story.start_boss()
@@ -251,12 +265,19 @@ func _on_zone_entered(body: Node3D, arena: int) -> void:
 		return
 	start_arena(arena)
 
+func entry_gate(arena: int) -> int:
+	return arena * 2 + 1
+
+## 0 = no exit gate (last arena).
+func exit_gate(arena: int) -> int:
+	return arena * 2 + 2 if arena < arena_count - 1 else 0
+
 func start_arena(arena: int, first_wave: int = 0) -> void:
 	current_arena = arena
 	state = &"arena"
-	set_gate(ENTRY_GATE[arena], false)
-	set_gate(EXIT_GATE[arena], false)
-	var gp := (gates[ENTRY_GATE[arena]] as Node3D).global_position
+	set_gate(entry_gate(arena), false)
+	set_gate(exit_gate(arena), false)
+	var gp := (gates[entry_gate(arena)] as Node3D).global_position
 	player.spawn_transform = Transform3D(Basis.IDENTITY, Vector3(gp.x, 0.05, gp.z - 2.5))
 	hud.show_banner("ARENA %d" % (arena + 1), 2.0)
 	arena_started.emit(arena)
@@ -276,18 +297,18 @@ func _on_wave_cleared(_arena: int, _wave: int) -> void:
 func _on_arena_finished(arena: int) -> void:
 	arena_cleared.emit(arena)
 	hud.set_wave_text("")
-	if arena >= 2:
+	if arena >= arena_count - 1:
 		if boss_enabled and story.boss_beaten == false:
 			story.start_boss()
 			return
 		state = &"final_clear"
-		hud.show_banner(story.text.texts["final_clear"], 4.0)
+		hud.show_banner(story.text.texts.get("final_clear", "ARENA CLEAR"), 4.0)
 		return
 	state = &"between"
 	next_arena = arena + 1
 	hud.show_banner("ARENA CLEAR - GO", 3.0)
-	set_gate(EXIT_GATE[arena], true)
-	set_gate(ENTRY_GATE[arena + 1], true)
+	set_gate(exit_gate(arena), true)
+	set_gate(entry_gate(arena + 1), true)
 
 func _on_end_entered(body: Node3D) -> void:
 	if body != player or state != &"final_clear" or _frames < 3:
@@ -296,7 +317,7 @@ func _on_end_entered(body: Node3D) -> void:
 	var grade := ShopData.grade(elapsed, StyleMeter.best_rank_index, damage_taken, TimeDebt.debt)
 	var pay := ShopData.payout(loot.earned, grade, TimeDebt.debt)
 	Save.model.chips += pay["total"]
-	Save.model.record_clear(MISSION_ID, grade, elapsed)
+	Save.model.record_clear(mission_id, grade, elapsed)
 	Save.write()
 	stats = {"time": elapsed, "rank": StyleMeter.RANKS[StyleMeter.best_rank_index], "damage": damage_taken,
 		"grade": grade, "debt": TimeDebt.debt, "chips": pay["total"], "interest": pay["interest"]}

@@ -1,9 +1,12 @@
 class_name StoryDirector
 extends Node
-## Mission 1 beats: subtitle lines, objective line, the noodle-stall owner, the Courier chase, alley encounters,
-## the hold timer and the Collector. Text lives in data/story/mission_01_story.tres. Child of MissionController.
+## Mission beats: subtitle lines, objective line, hold timer and the Collector. Text lives in the story file (default
+## data/story/mission_01_story.tres; a missing line or objective is just not shown). The noodle-stall owner, the
+## Courier chase and the alley encounters are Mission 1 set pieces and only play when mission_id is "1".
+## Child of MissionController.
 const ITO_POS := Vector3(-8.2, 0.0, -4.0)
 var mc: MissionController
+var first_mission: bool = true
 var hud: Hud
 var text: StoryData = preload("res://data/story/mission_01_story.tres")
 var ito: PlayerVisual
@@ -21,10 +24,14 @@ var _flags: Dictionary = {}
 func setup(controller: MissionController) -> void:
 	mc = controller
 	hud = mc.hud
+	first_mission = mc.mission_id == "1"
+	if mc.story_data != null:
+		text = mc.story_data
 	mc.arena_started.connect(_on_arena_started)
 	mc.arena_cleared.connect(_on_arena_cleared)
 	mc.spawner.wave_started.connect(_on_wave)
-	_make_ito()
+	if first_mission:
+		_make_ito()
 	say("intro")
 	objective("intro")
 
@@ -55,10 +62,14 @@ func _on_wave(_arena: int, _wave: int, _count: int) -> void:
 			say("bailiff")
 
 func _on_arena_started(a: int) -> void:
-	say(["a1_start", "a2_start", "a3_start"][a])
-	objective(["a1", "a2", "a3"][a])
+	say("a%d_start" % (a + 1))
+	objective("a%d" % (a + 1))
 
 func _on_arena_cleared(a: int) -> void:
+	if not first_mission:
+		say("a%d_clear" % (a + 1))
+		hud.set_timer(-1.0)
+		return
 	if a == 0:
 		say("a1_clear")
 		objective("courier")
@@ -102,21 +113,24 @@ func _process(_delta: float) -> void:
 	if _flags.get("alley2_armed", false) and z < -50.5:
 		_flags["alley2_armed"] = false
 		_spawn_extras([["bailiff", Vector3(0, 0, -57)], ["pinger", Vector3(0, 0, -61)]])
-	if courier_done and mc.state == &"between" and mc.next_arena == 1 and hud.objective.text == text.objectives["courier"]:
+	if first_mission and courier_done and mc.state == &"between" and mc.next_arena == 1 and hud.objective.text == text.objectives["courier"]:
 		objective("alley1")
 
 # ---------- boss ----------
+func _t(key: String) -> String:
+	return text.texts.get(key, "")
+
 func start_boss() -> void:
 	boss_active = true
 	mc.state = &"arena"
 	say("boss")
 	objective("boss")
 	hud.set_wave_text("")
-	hud.show_banner(text.texts["boss_name"], 2.5)
+	hud.show_banner(_t("boss_name"), 2.5)
 	_spawn_boss()
 
 func _spawn_boss() -> void:
-	var zone := mc.level.get_node("arena_03_zone") as Node3D
+	var zone := mc.level.get_node("arena_%02d_zone" % mc.arena_count) as Node3D
 	boss = (load("res://enemies/collector/collector.tscn") as PackedScene).instantiate()
 	mc.spawner.enemy_root.add_child(boss)
 	boss.centre = Vector3(zone.global_position.x, 0, zone.global_position.z)
@@ -131,7 +145,7 @@ func _spawn_boss() -> void:
 				minions.append(mc.spawner.spawn_enemy(types[i], boss.centre + Vector3(-7.0 + 14.0 * i, 0, 3), false)))
 	boss.defeated.connect(_on_boss_defeated)
 	hud.set_boss(boss)
-	hud.boss_name.text = text.texts["boss_name"]
+	hud.boss_name.text = _t("boss_name")
 
 func _clear_fight() -> void:
 	for m in minions:
@@ -151,7 +165,7 @@ func restart_boss() -> void:
 	TimeDebt.debt = 0.0
 	TimeDebt.noticed = false
 	TimeDebt.set_overclock(false)
-	hud.show_banner(text.texts["boss_retry"], 2.0)
+	hud.show_banner(_t("boss_retry"), 2.0)
 	_spawn_boss()
 
 func _on_boss_defeated() -> void:
@@ -162,8 +176,8 @@ func _on_boss_defeated() -> void:
 	for i in 4:
 		HitSpark.spawn(get_tree().current_scene, boss.global_position + Vector3(0, 2.4, 0), Color(0.95, 0.95, 1.0), 2.5)
 	Sfx.play(get_tree().current_scene, "break")
-	PopText.spawn(get_tree().current_scene, boss.global_position + Vector3(0, 3.2, 0), text.texts["boss_cracked"], Color(1.0, 1.0, 1.0))
+	PopText.spawn(get_tree().current_scene, boss.global_position + Vector3(0, 3.2, 0), _t("boss_cracked"), Color(1.0, 1.0, 1.0))
 	say("boss_dead")
 	objective("end")
 	mc.state = &"final_clear"
-	hud.show_banner(text.texts["boss_down"], 3.0)
+	hud.show_banner(_t("boss_down"), 3.0)
