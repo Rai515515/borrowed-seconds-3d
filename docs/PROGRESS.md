@@ -477,3 +477,52 @@ SIM PASS
   OCC FINAL occluded=0.2% arm_pulled_in=5.5% frames=8971
 ALL TESTS PASSED
 ```
+
+## BATCH 3 C1 (cloud, Godot 4.7.2 Linux)
+```
+== unit tests/unit/test_style_meter.gd
+== unit tests/unit/test_time_debt.gd
+== sim tests/sim/sim_bailiff.tscn
+SIM PASS
+== sim tests/sim/sim_clocker.tscn
+SIM PASS
+== sim tests/sim/sim_collector.tscn
+SIM PASS
+== sim tests/sim/sim_combat.tscn
+SIM PASS
+== sim tests/sim/sim_economy.tscn
+SIM PASS
+== sim tests/sim/sim_floor.tscn
+SIM PASS
+== sim tests/sim/sim_hub.tscn
+SIM PASS
+== sim tests/sim/sim_hud.tscn
+SIM PASS
+== sim tests/sim/sim_input_timing.tscn
+SIM PASS
+== sim tests/sim/sim_mission.tscn
+SIM PASS
+== sim tests/sim/sim_mission_smoke.tscn
+SIM PASS
+== sim tests/sim/sim_pinger.tscn
+SIM PASS
+== sim tests/sim/sim_rank_fit.tscn
+SIM PASS
+== sim tests/sim/sim_touch.tscn
+SIM PASS
+== sim tests/sim/sim_walk_in.tscn
+SIM PASS
+== camera meter
+  OCC FINAL occluded=0.9% arm_pulled_in=1.3% frames=8971
+== camscan hub
+  SCAN hub views=5496 blocked=0.9%
+  SCAN exitst views=504 blocked=1.0%
+== camscan mission 1
+  SCAN start views=360 blocked=1.9%
+  SCAN a1 views=4056 blocked=2.1%
+  SCAN alley1 views=552 blocked=2.5%
+  SCAN a2 views=2864 blocked=1.9%
+  SCAN alley2 views=552 blocked=1.3%
+  SCAN a3 views=5568 blocked=0.7%
+ALL TESTS PASSED
+```

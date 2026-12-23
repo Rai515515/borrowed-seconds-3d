@@ -17,7 +17,8 @@ static func spawn(parent: Node, pos: Vector3, color: Color = Color(1.0, 0.9, 0.5
 	var pool: Array = parent.get_meta("spark_pool", [])
 	if pool.is_empty():
 		parent.set_meta("spark_pool", pool)
-	var now := Time.get_ticks_msec()
+	# game clock, not wall clock: each new or restarted emitter draws from the global RNG, so reuse must not depend on machine speed
+	var now := Engine.get_physics_frames() * 1000 / Engine.physics_ticks_per_second
 	var free: GPUParticles3D = null
 	for p in pool:
 		var busy: int = p.get_meta("busy_until", 0)

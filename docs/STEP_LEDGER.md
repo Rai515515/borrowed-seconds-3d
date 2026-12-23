@@ -149,3 +149,8 @@ Baseline (branch draft3 `5b5201c`, before BATCH 2):
 - [ ] **P7.1** — All tests + bot 5 runs, compare with baseline. Hub and fight draw calls vs limit 80; if over, list top 5 causes, do not fix.
 - [ ] **P7.2** — Commit everything, build APK from that commit. Record path, build time, commit id.
 - [ ] **P7.3** — Write `docs/REPORT_BATCH2.md`, commit, push, STOP.
+
+## BATCH 3 (cloud, branch `draft3-cloud` from `origin/draft3`)
+Rules: as above, but commit + push to `draft3-cloud` only (never `draft3` / `main`); two failed fixes = BLOCKED, go to the next independent step. Part 5 skipped.
+- [x] **C1** — Camera meter gives the same score on the same code
+  - Cause: `combat/hit_spark.gd` reused emitters by wall clock; each new/restarted GPUParticles3D draws from the global RNG the bot seeds, so enemy random timings drifted with machine speed. Fix: pool uses the physics-frame clock. 4 traced runs identical for 9001 frames; 12 parallel runs all `occluded=0.9% arm_pulled_in=1.3%`. Limits unchanged. `tools/run_tests.sh` -> ALL TESTS PASSED.
