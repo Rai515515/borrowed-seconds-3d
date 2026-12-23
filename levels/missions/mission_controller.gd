@@ -42,6 +42,7 @@ var story: StoryDirector
 @export var boss_hp_mult: float = 1.0
 @export var time_par: float = 1.0           # longer missions get longer rank times (1 = Mission 1)
 var pieces: SetPieces
+var fair: FairPlay
 var _gate_y: Dictionary = {}       # closed height of each gate (rooftop gates do not stand at 0)
 var loot: Loot
 var current_arena: int = -1
@@ -110,6 +111,10 @@ func _ready() -> void:
 	pieces.name = "SetPieces"
 	add_child(pieces)
 	pieces.setup(self)
+	fair = FairPlay.new()
+	fair.name = "FairPlay"
+	add_child(fair)
+	fair.setup(self)
 	TimeDebt.collector_noticed.connect(_on_collector_noticed)
 	GameState.set_state(StringName("mission_" + mission_id))
 	hud.show_banner("MISSION %s: %s" % [mission_id, title if title != "" else story.text.title], 3.0)
@@ -272,9 +277,11 @@ func _on_collector_noticed() -> void:
 		spawner.clear_all()
 		story.start_boss()
 		return
-	var p := player.global_position
-	for i in 2:
-		spawner.spawn_enemy("clocker", p + Vector3(-3.0 + 6.0 * i, 0, -4.0))
+	var ms := spawner.markers_for(current_arena)   # spawn points are always open floor; "beside the player" can be a wall
+	ms.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return absf(a.global_position.distance_to(player.global_position) - 6.0) < absf(b.global_position.distance_to(player.global_position) - 6.0))
+	for i in mini(2, ms.size()):
+		spawner.spawn_enemy("clocker", ms[i].global_position)
 
 # ---------- flow ----------
 func _on_zone_entered(body: Node3D, arena: int) -> void:
@@ -296,6 +303,7 @@ func exit_gate(arena: int) -> int:
 	return arena * 2 + 2 if arena < arena_count - 1 else 0
 
 func start_arena(arena: int, first_wave: int = 0) -> void:
+	story.clear_extras()   # alley enemies you ran past do not follow through a shut gate
 	current_arena = arena
 	state = &"arena"
 	set_gate(entry_gate(arena), false)

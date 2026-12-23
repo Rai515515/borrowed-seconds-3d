@@ -7,6 +7,7 @@ const H := 3.6
 var body: StaticBody3D
 var film: MeshInstance3D
 var player: Player
+var locked: bool = false       # a fight is running: no hiding behind the film
 var passed: bool = false
 var _hint_t: float = 0.0
 var _t: float = 0.0
@@ -42,7 +43,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var p := to_local(player.global_position)
 	var near := absf(p.x) < W * 0.5 + 0.5 and absf(p.z) < 4.0 and p.y > -0.5 and p.y < H
-	var through: bool = near and player.owns("rewind_dash") and player.state_name == &"dodge"
+	var through: bool = near and not locked and player.owns("rewind_dash") and player.state_name == &"dodge"
 	var inside: bool = near and absf(p.z) < 0.6 and body.collision_layer == 0   # never shut on the player
 	body.collision_layer = 0 if through or inside else CombatConsts.L_WORLD
 	if inside:

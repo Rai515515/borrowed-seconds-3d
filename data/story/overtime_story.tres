@@ -16,6 +16,7 @@ lines = {
 "winder": [["MARA", "Spinner."]],
 "bailiff": [["MARA", "Shield. {HEAVY}, or your fists."]],
 "pinger": [["MARA", "Drone."]],
+"perch": [["MARA", "Up there you are only a better target."]],
 "debt_cap": [["COLLECTOR", "Put it on the tab."]]
 }
 objectives = {

@@ -13,6 +13,7 @@ var homing: float = HOMING
 var move: MoveData
 var source: Node3D
 var returned: bool = false
+var lobbed: bool = false      # thrown at somebody on a ledge: starts under the edge, so walls near the thrower do not count
 var t: float = 0.0
 var spin: bool = true
 var _mi: MeshInstance3D
@@ -88,7 +89,14 @@ func _physics_process(delta: float) -> void:
 		var ang := dir.angle_to(want)
 		if ang > 0.001:
 			dir = dir.slerp(want, minf(homing * dt / ang, 1.0)).normalized()
-	global_position += dir * speed * dt
+	var next := global_position + dir * speed * dt
+	if not lobbed or t > 0.6:
+		var wall := PhysicsRayQueryParameters3D.create(global_position, next, CombatConsts.L_WORLD)
+		if not get_world_3d().direct_space_state.intersect_ray(wall).is_empty():
+			HitSpark.spawn(get_tree().current_scene, global_position, Color(1.0, 0.5, 0.4))
+			queue_free()
+			return
+	global_position = next
 	to = chest - global_position
 	var flat := Vector3(to.x, 0, to.z)
 	if player.state_name == &"attack" and player.hitbox.active and to.length() <= RETURN_REACH and player.facing.dot(-flat.normalized()) > 0.2:

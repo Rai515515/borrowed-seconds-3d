@@ -101,6 +101,9 @@ func _ready() -> void:
 		ps.player = self
 		states[StringName(String(s.name).to_lower())] = ps
 	add_to_group("player")
+	for c in get_children():
+		if c is BlobShadow:
+			c.crowd_ring = true
 	hitbox.hit.connect(_on_hitbox_hit)
 	health.died.connect(_on_died)
 	spawn_transform = global_transform

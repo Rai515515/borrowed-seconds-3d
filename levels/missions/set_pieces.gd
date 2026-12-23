@@ -160,6 +160,8 @@ func _physics_process(delta: float) -> void:
 			break
 	if pedestal != null and (Vector2(p.x - pedestal.global_position.x, p.z - pedestal.global_position.z).length() < 2.4 or p.z < pedestal.global_position.z - 5.0):
 		take_gauntlets()   # walking past also counts: Mission 4 must not start without them
+	for g in gates:
+		g.locked = mc.state == &"arena"
 	_move_walls(delta)
 	_check_ambush(p)
 	_ride(delta, p)
@@ -176,7 +178,14 @@ func _move_walls(delta: float) -> void:
 		shifted = false
 	for s in shift:
 		var n := s[0] as Node3D
-		n.global_position = n.global_position.move_toward(s[2] if shifted else s[1], SHIFT_SPEED * delta)
+		var next := n.global_position.move_toward(s[2] if shifted else s[1], SHIFT_SPEED * delta)
+		if next != n.global_position and not _in_the_way(n, next):
+			n.global_position = next
+
+## The player stands where the wall wants to go: wait, never crush.
+func _in_the_way(n: Node3D, next: Vector3) -> bool:
+	var d := mc.player.global_position - next
+	return absf(d.x) < 3.0 + 0.45 and absf(d.z) < 0.3 + 0.45 and d.y > -1.0 and d.y < 3.0
 
 # ---------- alley ambushes ----------
 func _check_ambush(p: Vector3) -> void:

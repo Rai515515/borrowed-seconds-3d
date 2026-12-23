@@ -33,6 +33,7 @@ lines = {
 "boss": [["COLLECTOR", "I told you. He always winds me up again."], ["COLLECTOR", "I climbed that tower too, once. With a sword, and somebody's name in my mouth."]],
 "phase2": [["COLLECTOR", "I paid for her until there was no her. Then I kept paying."]],
 "phase3": [["COLLECTOR", "What was her name? Somebody must know."], ["MARA", "When the floor lights up, stand in the dark slices."]],
+"perch": [["MARA", "Up there you are only a better target."]],
 "debt_cap": [["COLLECTOR", "There it is. The number that made me."]],
 "boss_dead": [["COLLECTOR", "Ask yours... whose seconds... she spends."], ["MARA", "Take the memory. Go on. It is time."]]
 }

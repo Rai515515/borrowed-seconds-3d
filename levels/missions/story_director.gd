@@ -125,6 +125,12 @@ func _spawn_extras(list: Array) -> void:
 	for e in list:
 		extras.append(mc.spawner.spawn_enemy(e[0], e[1], false))
 
+func clear_extras() -> void:
+	for e in extras:
+		if is_instance_valid(e):
+			e.queue_free()
+	extras.clear()
+
 func _process(_delta: float) -> void:
 	if mc == null:
 		return

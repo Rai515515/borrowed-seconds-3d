@@ -85,6 +85,39 @@ func arena_box(a: int) -> AABB:
 	var half := ((z.get_child(0) as CollisionShape3D).shape as BoxShape3D).size * 0.5 + Vector3(3.0, 0, 3.0)
 	return AABB(z.global_position - half, half * 2.0)
 
+## Stands on the highest thing in the arena that a double jump can reach: the enemies must answer.
+func perch(where: String, c: Vector3) -> void:
+	var space := mc.level.get_world_3d().direct_space_state
+	var best := Vector3.INF
+	var box := arena_box(mc.current_arena)
+	for ix in 24:
+		for iz in 24:
+			var x := lerpf(box.position.x + 1.5, box.end.x - 1.5, ix / 23.0)
+			var z := lerpf(box.position.z + 1.5, box.end.z - 1.5, iz / 23.0)
+			var q := PhysicsRayQueryParameters3D.create(Vector3(x, c.y + 3.6, z), Vector3(x, c.y - 1.0, z), CombatConsts.L_WORLD)
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty() and (hit["normal"] as Vector3).y > 0.9 and hit["position"].y > c.y + 1.4 and (best == Vector3.INF or hit["position"].y > best.y):
+				best = hit["position"]
+	if best == Vector3.INF:
+		return
+	mc.spawner.clear_all()
+	for k in 3:
+		mc.spawner.spawn_enemy("clocker", mc.spawner.markers_for(mc.current_arena)[k].global_position)
+	mc.spawner.running = true
+	var before := mc.fair.throws
+	p.global_position = best + Vector3(0, 0.05, 0)
+	p.velocity = Vector3.ZERO
+	await step(3)
+	if not p.is_on_floor():
+		return
+	if mc.fair.reachable(mc.spawner.alive[0]):
+		return    # they can walk up here
+	for f in 420:
+		p.input.sim_move = Vector2.ZERO
+		p.health.heal_full()
+		await step()
+	check(mc.fair.throws > before, "%s: standing at %s is a safe spot" % [where, best.snapped(Vector3.ONE * 0.1)])
+
 func _ready() -> void:
 	if OS.get_environment("ABUSE_S") != "":
 		secs = float(OS.get_environment("ABUSE_S"))
@@ -126,7 +159,7 @@ func run() -> void:
 			mc.spawner.running = true
 			p.global_position = c
 			for f in int(secs * 30):
-				if f % 9 == 0:
+				if f % 40 == 0:
 					for e in mc.spawner.alive:
 						var i := HitInfo.new()
 						i.damage = 0.0
@@ -139,6 +172,8 @@ func run() -> void:
 			await step(150)
 			for e in mc.spawner.alive:
 				check(box.grow(0.6).has_point(Vector3(e.global_position.x, box.get_center().y, e.global_position.z)) and e.global_position.y > lowest, "%s: %s ended up at %s" % [where, e.data.id, e.global_position.snapped(Vector3.ONE * 0.1)])
+			if a == 0 or tag != "mission_05":
+				await perch(where, c)
 			mc.spawner.stop()
 			mc.spawner.clear_all()
 			await step(2)

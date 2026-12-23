@@ -32,6 +32,7 @@ lines = {
 "a4_start": [["MARA", "Fifty seconds and it is whole. Hold the roof for me."]],
 "debt_half": [["MARA", "I felt that one. Never mind. Keep going."]],
 "debt_paid": [["MARA", "There. I can hear myself again."]],
+"perch": [["MARA", "Up there you are only a better target."]],
 "debt_cap": [["COLLECTOR", "I can smell that debt from the street."]]
 }
 objectives = {

@@ -57,8 +57,24 @@ func _on_arena_started(a: int) -> void:
 	_capsule = TimeCapsule.new()
 	mc.level.add_child(_capsule)
 	var at := Vector3(-4.0 if a != 1 else -6.0, z.global_position.y + 0.5, z.global_position.z - 3.0)
+	for off in [Vector3.ZERO, Vector3(8, 0, 0), Vector3(0, 0, 5), Vector3(8, 0, 5), Vector3(4, 0, 2)]:
+		if _free(at + off):
+			at += off
+			break
 	at.y = mc.floor_y(at)
 	_capsule.global_position = at
+
+## Room for the crate here (not inside a stall, a wall or cover)?
+func _free(at: Vector3) -> bool:
+	var y := mc.floor_y(Vector3(at.x, at.y + 3.0, at.z))
+	var z := mc.zones[clampi(mc.current_arena, 0, mc.zones.size() - 1)].global_position.y - 1.5
+	var q := PhysicsShapeQueryParameters3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(0.9, 0.8, 0.9)
+	q.shape = bs
+	q.transform.origin = Vector3(at.x, y + 0.5, at.z)
+	q.collision_mask = CombatConsts.L_WORLD
+	return absf(y - z) < 0.7 and mc.level.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 func grace() -> void:
 	if not grace_given:

@@ -264,6 +264,9 @@ func _begin_windup(root: Node) -> void:
 			var q := PhysicsRayQueryParameters3D.create(p.global_position + Vector3(0, 1, 0), spot + Vector3(0, 1, 0), CombatConsts.L_WORLD)
 			if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 				spot = p.global_position - back * 1.8
+				q = PhysicsRayQueryParameters3D.create(p.global_position + Vector3(0, 1, 0), spot + Vector3(0, 1, 0), CombatConsts.L_WORLD)
+				if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():   # cornered: come from the open side
+					spot = p.global_position + (centre - p.global_position).normalized() * 1.8
 			global_position = Vector3(spot.x, p.global_position.y if p.is_on_floor() else global_position.y, spot.z)
 			var d := p.global_position - global_position
 			last_blink_behind = p.facing.dot(-Vector3(d.x, 0, d.z).normalized())

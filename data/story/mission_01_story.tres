@@ -31,6 +31,7 @@ lines = {
 "debt_half": [["MARA", "Careful. Those last few did not come off your wrist."]],
 "debt_paid": [["MARA", "Paid back. That is... better. Thank you."]],
 "debt_cap": [["COLLECTOR", "That much debt? I will collect early."]],
+"perch": [["MARA", "They throw things, you know. Come down."]],
 "boss_dead": [["COLLECTOR", "He will wind me up again. He always does."], ["MARA", "He dropped your memory, and a key. Pawn shop door."]]
 }
 objectives = {

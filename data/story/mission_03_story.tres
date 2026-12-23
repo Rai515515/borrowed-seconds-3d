@@ -29,6 +29,7 @@ lines = {
 "pinger": [["MARA", "Drone, up high."]],
 "debt_half": [["MARA", "Borrow if you must. I am only... tired."]],
 "debt_paid": [["MARA", "Thank you. You did not have to do that so fast."]],
+"perch": [["MARA", "Up there you are only a better target."]],
 "debt_cap": [["COLLECTOR", "You free two and owe for ten. I will collect."]]
 }
 objectives = {
