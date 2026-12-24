@@ -1,62 +1,67 @@
-# BORROWED SECONDS 3D — Story Bible v2 "The Last Hour" (23 Dec 2026)
+# BORROWED SECONDS 3D: Story Bible v4 (23 Dec 2026)
 
-Same story Rahul chose on 17 Dec, same cast, same five missions, same three endings. v2 closes the plot holes of v1.
+Replaces v2. **Spoilers for everything.** All of this is in the game now. The text lives in `data/story/*.tres` and `data/townsfolk.gd`.
 
 ## One line
-A man with no memory fights through a city where life is counted in seconds, and learns that every second he borrows is being paid by his sister.
+Dex wakes up with ten seconds and no memory, and climbs back to the man who robbed his city, who turns out to be himself, forty years older.
 
-## What really happened (the player learns this backwards)
-1. Mara falls ill. The doctors give her a week.
-2. The Debtor signs his whole life over to the Pawnbroker, "in trust". The Pawnbroker drips it into Mara, a second at a time, for as long as the Debtor works for him. Her body sleeps in hospital; her mind rides along as the light in his wrist.
-3. Years pass and the debt never gets smaller. He climbs the tower to ask why.
-4. The Pawnbroker empties his wrist and his head and throws him off. Ito, a noodle seller, hides him under the stall for four nights.
-5. Mara wakes him by giving him **ten of her own seconds**. That is where the game starts.
+## What really happened
+1. Dex, his sister Mara and their friend Orin build the **Dial** (the clock on every wrist) in a back room, so people can GIVE each other time. The first one is a present for their mum. She gets one more afternoon in the sun.
+2. An old man with good manners buys the design. He turns giving into lending.
+3. The old man is Dex himself, 40 years on. He had all the time in the world and nobody left to be late for, so he came back for more.
+4. Dex climbs the tower to switch the Dials off. The old man cannot kill him, or he would never exist. He cuts Dex's memory into five pieces and throws him out. Then he winds him back every time he falls.
+5. Mara hides in Winder's Row and talks to Dex through his wrist. Orin is caught, masked, and made into the Collector.
 
-**The lie at the bottom of it:** Mara could wake. It takes one whole life at once, not a drip. The Pawnbroker never said so, because the Debtor would have paid and gone.
-
-## The mechanic IS the story
-| Mechanic | Story meaning | Where the player notices |
+## The rules of the game are the story
+| What you do | What it means | Where you notice |
 |---|---|---|
-| 10 Seconds | Mara's own, given to wake him | Mission 4 memory |
-| Borrowing past zero (Debt) | It comes out of Mara | She reacts at half the limit, differently in every mission |
-| Debt at the limit | Mara goes silent; the Collector comes | Her lines stop until you pay some back |
-| Paying it back | She steadies and thanks you | Line when Debt returns to zero |
-| Stolen memories | What he took from your head | One per mission |
-| Rank SS on everything | You wasted so little time that one whole life is left | Opens the Gift ending |
+| Borrow past zero | It comes off the end of your own life, so off the Pawnbroker | He coughs, takes to his bed, begs you to stop |
+| Fall and come back | He winds you back, because he must | Mara asks who is doing it; he tells you the count in the last fight |
+| Lose your memory | He cut it into five | Missions 1, 2, 3, 8 and 11 |
+| Borrow little, or play very well | There is enough time left to share | Opens the best ending |
 
-## Cause and effect (each mission causes the next)
-| # | Mission | Why it happens | Memory | Turn |
-|---|---|---|---|---|
-| 1 | First Loan | A Courier moves your stolen memory through the market; he hands it to the Collector | A hospital bed, a hand | Who is the patient? |
-| 2 | Interest Rates | Scared, they send the next one by air through three relays; each relay you break is a piece | A girl on a roof says your name | Mara stops the playback |
-| 3 | Repossession | Ito hid you, so his family is taken. The vault holds what they took off you: Gauntlets, Rewind Dash, a memory | Your own hand signing. "For whom?" | You did this yourself |
-| 4 | Foreclosure | You robbed the vault, so he calls in every loan in the district | Mara is your sister; the ten seconds were hers | The reveal |
-| 5 | The Pawnbroker | You finish the climb you started | - | She could have woken all along |
+## The twists, in order
+| # | When | Twist | Clues before it |
+|---|---|---|---|
+| 1 | End of Mission 2 | Ito gave up your route | "They were already waiting" |
+| 2 | Memory 2 | Mara is your sister, and real | "when we were late home" |
+| 3 | Memory 3 | **You built the Dial** | "I did not design it. Well." |
+| 4 | End of Mission 6 | **The Mara on your wrist was a fake for two missions** | She says "Debtor", never "Dex". She tells you to borrow. Oru and Lio both notice two voices |
+| 5 | Memory 4 (Mission 8) | The Collector is Orin | "You were quicker, before. We both were" |
+| 6 | Memory 5 (Mission 11) | **The Pawnbroker is you** | The cough, "my boy", left hand, soup burn, 40-year-old ink, the account named D, "no marks on the face" |
+| 7 | The lift | Every borrowed second was his | All of the above |
 
-## Cast
-| Who | Want | Secret |
+## The three endings
+Nobody the player loves dies in any of them.
+
+| Ending | What happens | How it feels |
 |---|---|---|
-| The Debtor | His memory | Signed his life away for Mara |
-| Mara | Keep him alive | His sister. Hides it because he would stop borrowing and die |
-| Ito | His family | Saw the Pawnbroker throw him off the tower, and was afraid to say |
-| The Courier | Get paid | Nothing. He is having a bad week |
-| The Collector | To stop | The Debtor before you. He paid for someone until she was gone, and kept paying. Wound up again after every defeat |
-| The Pawnbroker | To own all time, politely | Keeps Mara asleep on purpose |
+| **SETTLE UP** | You give back what you borrowed. The old man has his first evening off in 40 years. A note: "Two eggs, no onion. Do not be late." | Quiet, warm |
+| **BREAK THE CLOCK** | Every stolen second goes home. He laughs as he goes: now he never has to become him | Free, funny |
+| **SHARE IT OUT** (best) | You open the Dial the way you first built it. Five bowls at Ito's. Nobody is late | The happy one |
 
-## Endings
-| Ending | Condition | What happens |
-|---|---|---|
-| Pay (take your years back) | Choice | You live; the drip stops; Mara fades. The Collector's coat hangs there in your size |
-| Break | Choice | Every stolen second goes home; the district is free; hers run out |
-| Gift (hidden) | SS or better on all five missions | One whole life at once: she wakes, you become the light |
-After an ending the Night Market shows it: no Mara (Pay, Break), or Mara awake and you as a hologram (Gift). Missions can still be replayed from the board as "Ledger Replay".
+**SHARE IT OUT opens on either road:** S rank or better on every mission, **or** 30 seconds or less borrowed in the whole game (best run of each mission).
 
-## Clue trail (fair, never spelled out before Mission 4)
-"I felt that one" when you borrow · she knows you used to pass through stopped time · she stops the roof memory · Ito: "that light on your wrist talks in its sleep" · the Pawnbroker's voice is familiar to her · "For whom shall I make it out?"
+## People
+| Who | Where | Wants | Hides |
+|---|---|---|---|
+| **Dex** | You | His memory | Nothing. He does not know |
+| **Mara** | Your wrist, then Winder's Row, then the market | Her brother back | That he built the Dial |
+| **Orin** | The Collector, then the market | To remember three stools | Himself, behind the mask |
+| **The Pawnbroker** | The tower | Not to be alone | His face |
+| **Ito, Wen, Nilo** | Night Market | Each other | Ito sold your route to get them back |
+| **Pip** | Every town | To get home to his daughter | Nothing. He becomes your ride |
+| **Old Sefa** | Night Market | A quiet cellar | She sold her Sundays |
+| **Captain Oru** | Low Tide | Her crew and her tea | Nothing |
+| **Marrow** | Low Tide, guns | A note from Ilse | He still sends her lenses |
+| **Bosun Kaz, Bram, Lio, Net-mender** | Low Tide | The port open | Lio knows about the two voices |
+| **Ilse** | Winder's Row, workshop | Her three pupils safe | A man with her key came the year Dex was born |
+| **Tansy, Fenn, Clockmaker, Gardener** | Winder's Row | An honest day | Fenn knows the account is called D |
+| **Harbourmaster** | Drowned Bank | Correct forms | Nothing. He files an apology |
+| **Foreman** | Old Workshop | Production | His order: no marks on your face |
+| **Echo** | The Board | You, to stop | It is your own last memory |
 
-## Rules
-- Neon noir. At most 2 sentences and 150 letters per text box. Mara warm and dry, quieter as the truth gets near.
-- Nobody says "sister" before the Mission 4 memory.
-- Memories are 12-24 s, skippable, greyscale and one neon colour.
-- Button names are written as {GUN}, {BORROW}, {HEAVY}, {SWITCH}; the game shows the phone or keyboard name.
-- All text lives in `data/story/*.tres`.
+## How people talk
+- About people first: soup, umbrellas, kites, being late.
+- One idea per line. Short words. Jokes come from character, not from the plot.
+- Mara always says "Dex". If she does not, it is not Mara.

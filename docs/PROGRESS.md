@@ -622,3 +622,110 @@ SIM PASS
   SCAN a3 views=5568 blocked=0.7%
 ALL TESTS PASSED
 ```
+
+## Draft 4: the enlarged game (23-24 Dec, branch `draft3-cloud`)
+What runs now: 4 acts, 12 missions, 3 towns, 6 stores, 9 side jobs, 7 new enemies + gold elites, 3 new bosses, title screen, credits, 3 new endings. Stand-in bodies for the new enemies, bosses and town people until Duet delivers.
+
+Bots on one save, all 12 missions:
+| Bot | Cleared | Falls | Borrowed in total |
+|---|---|---|---|
+| Middle skill | 11 of 12. The Paper Trail run got stuck behind a sliding bookcase: real bug, fixed | 0-2 a mission | 0.3 s |
+| Careless (after the fix) | 12 of 12 | 0-3 a mission | 40.4 s |
+
+Not tested: by hand, on a phone.
+
+`tools/run_tests.sh`:
+```
+== load levels/hub/hub.tscn
+== load levels/missions/job.tscn
+== load levels/missions/mission_01.tscn
+== load levels/missions/mission_02.tscn
+== load levels/missions/mission_03.tscn
+== load levels/missions/mission_04.tscn
+== load levels/missions/mission_05.tscn
+== load levels/missions/mission_06.tscn
+== load levels/missions/mission_07.tscn
+== load levels/missions/mission_08.tscn
+== load levels/missions/mission_09.tscn
+== load levels/missions/mission_10.tscn
+== load levels/missions/mission_11.tscn
+== load levels/missions/mission_12.tscn
+== load levels/overtime/overtime.tscn
+== load levels/test/arena_m1.tscn
+== load levels/towns/low_tide.tscn
+== load levels/towns/winders_row.tscn
+== load tests/perf/perf_arena.tscn
+== unit tests/unit/test_hit_registry.gd
+== unit tests/unit/test_input_buffer.gd
+== unit tests/unit/test_mara_state.gd
+== unit tests/unit/test_move_data.gd
+== unit tests/unit/test_save.gd
+== unit tests/unit/test_shop.gd
+== unit tests/unit/test_style_meter.gd
+== unit tests/unit/test_time_debt.gd
+== sim tests/sim/sim_abuse.tscn
+SIM PASS
+== sim tests/sim/sim_acts.tscn
+SIM PASS
+== sim tests/sim/sim_arenas.tscn
+SIM PASS
+== sim tests/sim/sim_awkward.tscn
+SIM PASS
+== sim tests/sim/sim_bailiff.tscn
+SIM PASS
+== sim tests/sim/sim_camera_walls.tscn
+SIM PASS
+== sim tests/sim/sim_clocker.tscn
+SIM PASS
+== sim tests/sim/sim_collector.tscn
+SIM PASS
+== sim tests/sim/sim_combat.tscn
+SIM PASS
+== sim tests/sim/sim_debtor.tscn
+SIM PASS
+== sim tests/sim/sim_economy.tscn
+SIM PASS
+== sim tests/sim/sim_floor.tscn
+SIM PASS
+== sim tests/sim/sim_fluid.tscn
+SIM PASS
+== sim tests/sim/sim_foes.tscn
+SIM PASS
+== sim tests/sim/sim_hub.tscn
+SIM PASS
+== sim tests/sim/sim_hud.tscn
+SIM PASS
+== sim tests/sim/sim_input_timing.tscn
+SIM PASS
+== sim tests/sim/sim_memory.tscn
+SIM PASS memory
+== sim tests/sim/sim_mission.tscn
+SIM PASS
+== sim tests/sim/sim_mission_smoke.tscn
+SIM PASS
+== sim tests/sim/sim_missions.tscn
+SIM PASS
+== sim tests/sim/sim_pinger.tscn
+SIM PASS
+== sim tests/sim/sim_rank_fit.tscn
+SIM PASS
+== sim tests/sim/sim_touch.tscn
+SIM PASS
+== sim tests/sim/sim_towns.tscn
+SIM PASS
+== sim tests/sim/sim_walk_in.tscn
+SIM PASS
+== camera meter
+  OCC FINAL occluded=1.2% arm_pulled_in=2.4% frames=8971
+== camscan hub
+  SCAN hub views=5496 blocked=0.9%
+  SCAN exitst views=504 blocked=1.0%
+== camscan mission 1
+  SCAN start views=360 blocked=1.9%
+  SCAN a1 views=4056 blocked=2.1%
+  SCAN alley1 views=552 blocked=2.5%
+  SCAN a2 views=2864 blocked=2.0%
+  SCAN alley2 views=552 blocked=1.3%
+  SCAN a3 views=5568 blocked=0.7%
+ALL TESTS PASSED
+```

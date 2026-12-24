@@ -198,3 +198,12 @@ Rahul's call: build the rest of the game now, do the hand test on the whole thin
 - [x] **P1** Pacing: one new enemy per mission (M1 Clocker, Rusher, Pinger; M2 Winder; M3 Bailiff; M4 all), Collector has two phases in M1 and three in M4, enemies hit 0.85 / 1.0 / 1.1 / 1.2 / 1.1, falls cost rank, Pawnbroker harder to stun. `tools/playtest_bot/campaign.sh` plays all five on one save.
 - [x] **V2** Playthrough pictures every 5 s for all missions looked at (`tools/shot/shot_play.tscn`); fixed: rain in the lift, blinding panels, black ghost of pop words, lines dropped when arenas start fast. Video review item 2 (hero lost in crowds): bright floor ring when 3+ enemies are near.
 - [x] **P2** Boss rebalanced with realistic upgrades: 2600 HP, stun 1.35x harder than the Collector; bot 0-4 falls over 6 runs (was up to 17). Mission 3 last arena eased.
+
+## DRAFT 4: ENLARGED GAME (cloud, 23-24 Dec, branch `draft3-cloud`)
+- [x] **A1** Duet Batch 3 enemies in (Clocker, Rusher, Winder, Bailiff, Pinger, Collector).
+- [x] **E1** 7 new enemies, gold elites, 3 act bosses (`enemies/special/`, `enemies/bosses/`), stand-in outfits (`enemies/gear_kit.gd`). `sim_foes`.
+- [x] **W1** Story v4, missions 6-12 (`levels/missions/act_level.gd`, `hazards.gd`), Low Tide and Winder's Row (`levels/towns/`), people, stores, side jobs, travel. `sim_acts`, `sim_towns`.
+- [x] **T1** Title screen, credits, new endings.
+- [x] **B1** Bot plays all 12 missions (`tools/playtest_bot/campaign.sh`).
+- [x] **F1** Bookcases no longer freeze when leaned on; pause menu fits again; best-ending limit 30 borrowed seconds.
+- [ ] **A2** Put in Duet's Art Order Book 2 models when `bs3d_art_c*` appear in Drive.

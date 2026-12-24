@@ -17,7 +17,7 @@ const TOWN_ORDER: Array[String] = ["market", "tide", "row"]
 const TOWN_KEY := {"market": "", "tide": "3", "row": "8"}
 ## The best ending opens on EITHER road: S or better everywhere, or hardly anything borrowed in the whole game.
 const GOOD_RANK := 4                 # index in StyleMeter.RANKS: S
-const GOOD_BORROWED := 60.0          # seconds past zero, best run of each mission added up
+const GOOD_BORROWED := 30.0          # seconds past zero, best run of each mission added up
 
 static func number(id: String) -> int:
 	return ORDER.find(id) + 1

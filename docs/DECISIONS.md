@@ -65,3 +65,6 @@ Missions 2-5 and Overtime are built now with stand-in shapes; Rahul tests the fu
 
 ## 2026-12-23 — Ranks SS and SSS exist
 The hidden Gift ending needs SS on all five missions, but grades stopped at S. SS from 90 points, SSS from 97. Longer missions get longer rank times (`time_par`).
+
+## 2026-12-23 — Draft 4: 4 acts, 12 missions, 3 towns (Rahul's ask)
+Rahul: a different main twist, either road (play very well OR borrow little) opens the best ending, nothing too sad, the hero is Dex, more acts, towns, stores, missions and enemies. New story in `docs/STORY.md`, plan in `docs/GAME_PLAN.md`. Mission file numbers and save keys did not change; the order the player sees is `Campaign.ORDER`. The game now starts at a title screen (`ui/title/title.tscn`).

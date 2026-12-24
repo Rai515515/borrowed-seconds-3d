@@ -32,3 +32,10 @@
 ## After story / flow / pacing pass (23 Dec)
 - Feel of the new movement (gap closing, roll into sprint, hop vs jump) needs Rahul's thumb. All numbers are constants at the top of `player/player.gd` and `player/states/dodge_state.gd`.
 - `smooth_position` is only for hero and enemies; hub walkers and shots still move at 60 steps a second.
+
+## Draft 4: the enlarged game (23 Dec)
+- Waiting for Duet (Art Order Book 2, files `bs3d_art_c*`): 7 enemies, 3 bosses, town people, town and level pieces. Stand-ins are swapped automatically once `assets/models/<id>/bs3d_enemy|boss|npc_<id>.glb` exists.
+- The limit for the best ending (30 borrowed seconds, `Campaign.GOOD_BORROWED`) comes from bots: careful 0.3, careless 40. A human may borrow far more: check after the first hand play.
+- Vault pillars in The Drowned Bank can stand between camera and hero for a moment (they fade, but not fully).
+- Hand test, phone test and speed on the phone for Missions 4 to 12 and both new towns.
+- Real sounds and music: waiting for Rahul's style.

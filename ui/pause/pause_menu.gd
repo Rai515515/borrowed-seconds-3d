@@ -55,8 +55,11 @@ func _ready() -> void:
 	var m: SaveModel = Save.model
 	_line(main_box, "PAUSED", false, 30)
 	_line(main_box, "Chips: %d" % m.chips)
+	var levels: Array[String] = []        # four to a line: one each made the last button leave the screen
 	for id in ShopData.ATTRIBUTES:
-		_line(main_box, "%s   level %d/3" % [ShopData.ATTRIBUTES[id]["name"], m.level(id)])
+		levels.append("%s %d/3" % [ShopData.ATTRIBUTES[id]["name"], m.level(id)])
+	for i in range(0, levels.size(), 4):
+		_line(main_box, " · ".join(levels.slice(i, i + 4)))
 	_line(main_box, "")
 	var touch_ui: bool = TouchRef.wanted()
 	if touch_ui:   # BATCH 2 P1.5: touch hints instead of keyboard hints
