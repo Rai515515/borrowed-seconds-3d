@@ -48,6 +48,10 @@ func _ready() -> void:
 		var p: Node = s[1].call()
 		await get_tree().create_timer(0.6).timeout
 		await snap(s[0])
+		if s[0] == "05_shop":
+			p.purchase("credit")
+			await get_tree().create_timer(0.35).timeout
+			await snap("19_sold")
 		p.close()
 		await get_tree().process_frame
 	world._play_title_card("ACT TWO: LOW TIDE\nDEAD FREIGHT", "res://levels/missions/mission_06.tscn")
