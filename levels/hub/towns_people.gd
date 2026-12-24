@@ -32,7 +32,7 @@ func setup(h: Node, town_id: String) -> void:
 		hub.add_interact(StringName("npc_" + p["id"]), label, n, 2.15 * float(p.get("scale", 1.0)))
 		var l := Label3D.new()
 		l.text = "!"
-		l.font = load("res://assets/fonts/ChakraPetch-Bold.ttf")
+		l.font = load("res://assets/fonts/BorrowedTime-Display.ttf")
 		l.font_size = 110
 		l.pixel_size = 0.005
 		l.outline_size = 24

@@ -22,26 +22,16 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().call_group("hud", "push_modal", self)
 	panel = PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	panel.custom_minimum_size = Vector2(640, 220)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.03, 0.09, 0.97)
-	sb.border_color = Color(1.0, 0.4, 0.55)
-	sb.set_border_width_all(3)
-	sb.set_content_margin_all(22)
-	panel.add_theme_stylebox_override("panel", sb)
-	add_child(panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
-	panel.add_child(v)
+	var v := Ui.modal(self, panel, Ui.DEBT, Vector2(680, 200), 14)
 	label = Label.new()
 	label.text = message
-	label.add_theme_font_size_override("font_size", 24)
+	label.add_theme_font_size_override("font_size", 22)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size = Vector2(590, 0)
 	v.add_child(label)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	v.add_child(row)
 	var go_btn: Button = null
 	if action_text != "":
 		go_btn = Button.new()
@@ -51,12 +41,12 @@ func _ready() -> void:
 		go_btn.pressed.connect(func() -> void:
 			close()
 			accepted.emit())
-		v.add_child(go_btn)
+		row.add_child(go_btn)
 	close_btn = Button.new()
 	close_btn.text = "Close (Esc)"
 	close_btn.custom_minimum_size = Vector2(220, 44)
 	close_btn.pressed.connect(close)
-	v.add_child(close_btn)
+	row.add_child(close_btn)
 	(go_btn if go_btn != null else close_btn).grab_focus()
 	(load("res://ui/touch/touch_controls.gd") as GDScript).fit(self)
 

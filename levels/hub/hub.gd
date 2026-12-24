@@ -224,12 +224,7 @@ func start_job(id: String) -> void:
 	_play_title_card("SIDE JOB\n" + String(Jobs.LIST[id]["name"]), "res://levels/missions/job.tscn")
 
 func toast(text: String) -> void:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 34)
-	l.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-	l.add_theme_constant_override("outline_size", 10)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	var l := Ui.label(text, 34, Ui.BRASS, true, 10)
 	l.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	l.offset_top = 150
@@ -260,18 +255,19 @@ func _play_title_card(title: String, next_scene: String) -> void:
 	bg.color = Color(0.02, 0.02, 0.05, 0.0)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cl.add_child(bg)
-	var lbl := Label.new()
-	lbl.text = title
-	lbl.add_theme_font_size_override("font_size", 76)
-	lbl.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
-	lbl.add_theme_constant_override("outline_size", 8)
-	lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var lbl := VBoxContainer.new()
 	lbl.set_anchors_preset(Control.PRESET_CENTER)
 	lbl.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	lbl.grow_vertical = Control.GROW_DIRECTION_BOTH
+	lbl.add_theme_constant_override("separation", 6)
 	lbl.modulate.a = 0.0
 	cl.add_child(lbl)
+	var words := title.split("\n")
+	for i in words.size():          # small lines first ("ACT TWO: LOW TIDE"), the name itself last and big
+		var big := i == words.size() - 1
+		var w := Ui.label(words[i], 84 if big else 28, Ui.PAPER if big else Ui.BRASS, true)
+		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.add_child(w)
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(bg, "color:a", 1.0, 0.35)

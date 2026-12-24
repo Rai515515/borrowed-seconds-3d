@@ -25,9 +25,9 @@ const ALPHA := {
 	"btn_fill_down": 0.42, "btn_fill_up": 0.38, "btn_arc": 0.75, "btn_label": 0.90,
 	"stick_base": 0.30, "stick_arc": 0.60, "stick_knob": 0.55,
 }
-const COLOR_BTN_DOWN := Color(0.1, 0.8, 1.0)
-const COLOR_BTN_UP := Color(0.03, 0.06, 0.14)
-const COLOR_ARC := Color(0.3, 0.95, 1.0)
+const COLOR_BTN_DOWN := Color(0.93, 0.70, 0.30)
+const COLOR_BTN_UP := Color(0.050, 0.040, 0.085)
+const COLOR_ARC := Color(0.935, 0.885, 0.775)
 const COLOR_LABEL := Color(1, 1, 1)
 
 ## Tunable values (the pause menu sliders) and their legal ranges.

@@ -208,3 +208,5 @@ Rahul's call: build the rest of the game now, do the hand test on the whole thin
 - [x] **F1** Bookcases no longer freeze when leaned on; pause menu fits again; best-ending limit 30 borrowed seconds.
 - [x] **A2** Duet Batches 4-7 in (see PROGRESS, 24 Dec).
 - [ ] **A3** Put in Duet's Art Order Book 2 models when `bs3d_art_c*` appear in Drive.
+- [x] **U1** Own typeface and new UI on every screen: title, HUD (wrist dial, rank stamp), receipts, shops, board, travel, pause, endings, touch buttons with pictures. Pictures: `tools/shot/shot_ui.tscn` (SHOT_TOUCH=1 for the phone layout).
+- [ ] **U2** Speaker portraits in the dialogue slip when Duet sends `por_*`.

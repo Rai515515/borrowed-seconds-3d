@@ -16,13 +16,7 @@ func _ready() -> void:
 	button.custom_minimum_size = Vector2(190, 64)
 	button.add_theme_font_size_override("font_size", 22)
 	button.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	for st in ["normal", "hover", "pressed", "focus"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.1, 0.8, 1.0, 0.45) if st == "pressed" else Color(0.03, 0.06, 0.14, 0.5)
-		sb.border_color = Color(0.3, 0.95, 1.0, 0.8)
-		sb.set_border_width_all(3)
-		sb.set_corner_radius_all(40)
-		button.add_theme_stylebox_override(st, sb)
+	button.add_theme_font_override("font", Ui.TITLE)
 	button.pressed.connect(func() -> void: pressed.emit())
 	add_child(button)
 

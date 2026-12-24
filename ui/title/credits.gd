@@ -20,7 +20,7 @@ func _ready() -> void:
 	label = Label.new()
 	label.text = (load("res://ui/title/title.gd") as GDScript).get_script_constant_map()["CREDITS"]
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 26)
+	label.add_theme_font_size_override("font_size", 24)
 	label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	add_child(label)

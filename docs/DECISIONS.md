@@ -68,3 +68,6 @@ The hidden Gift ending needs SS on all five missions, but grades stopped at S. S
 
 ## 2026-12-23 — Draft 4: 4 acts, 12 missions, 3 towns (Rahul's ask)
 Rahul: a different main twist, either road (play very well OR borrow little) opens the best ending, nothing too sad, the hero is Dex, more acts, towns, stores, missions and enemies. New story in `docs/STORY.md`, plan in `docs/GAME_PLAN.md`. Mission file numbers and save keys did not change; the order the player sees is `Campaign.ORDER`. The game now starts at a title screen (`ui/title/title.tscn`).
+
+## 2026-12-24 - Own typeface and UI look (Rahul's ask)
+Typeface "Borrowed Time" (Text + Display), drawn by `tools/font/make_font.py`; nothing copied from another font. UI kit in `ui/theme/`: `Ui` (colours, helpers), `TicketBox` (shapes), `TicketRow` (menu lines). Project theme `ui/theme/game_theme.tres` holds the font, `Ui.install()` (called by Save) adds the boxes. Chakra Petch is no longer used; its files are still in `assets/fonts` (it never showed before: the setting stood in the wrong section of project.godot).

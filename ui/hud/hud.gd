@@ -3,13 +3,14 @@ extends CanvasLayer
 ## Draft HUD (plain Control nodes, built in code): player health bar top-left, style rank + progress right,
 ## thin bar over the lock-on target, banner text, wave counter, mission-clear panel.
 const RANK_COLORS: Array[Color] = [
-	Color(0.65, 0.7, 0.8), Color(0.45, 0.85, 1.0), Color(0.3, 1.0, 0.75), Color(1.0, 0.85, 0.3),
-	Color(1.0, 0.55, 0.2), Color(1.0, 0.3, 0.45), Color(1.0, 0.25, 0.9)]
+	Color(0.74, 0.70, 0.68), Color(0.45, 0.80, 1.0), Color(0.40, 0.97, 0.80), Color(1.0, 0.82, 0.34),
+	Color(1.0, 0.55, 0.22), Color(1.0, 0.32, 0.45), Color(1.0, 0.45, 0.95)]
 var player: Player
 var hp_bar: ProgressBar
 var hp_label: Label
 var rank_label: Label
-var rank_bar: ProgressBar
+var rank_dial: RankDial
+var dial: WristDial
 var pts_label: Label
 var lock_bar: ProgressBar
 var banner: Label
@@ -19,6 +20,7 @@ var clear_panel: PanelContainer
 var clear_box: VBoxContainer
 var clear_text: Label
 var clear_button: Button
+var slip: Receipt
 var _banner_left: float = 0.0
 var _banner_queue: Array = []   # waiting banners [text, seconds], max 2
 var _modals: Array = []         # open pause / shop screens
@@ -42,7 +44,6 @@ const CHARS_PER_S := 40.0
 const BANNER_Y := 108.0       # above the touch Borrow / Heal row
 var _top_stack: VBoxContainer # hold timer + boss bars, top centre
 var _boss_hold: float = 0.0   # the boss bar waits this long, so the title card has the spot to itself
-var sec_bar: ProgressBar
 var sec_label: Label
 var debt_tint: ColorRect
 var buffs: Control
@@ -52,26 +53,41 @@ var _t: float = 0.0
 func _ready() -> void:
 	layer = 10
 	add_to_group("hud")
-	# --- health (top-left) ---
+	# --- the Dial and health (top-left) ---
+	var plate := Panel.new()          # keeps names and numbers readable over bright signs
+	var pb := TicketBox.make(TicketBox.Kind.SLANT, Color(Ui.INK, 0.66))
+	plate.add_theme_stylebox_override("panel", pb)
+	plate.position = Vector2(64, 10)
+	plate.size = Vector2(312, 100)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.set_meta("hud_underlay", true)
+	add_child(plate)
+	dial = WristDial.new()
+	dial.position = Vector2(16, 12)
+	dial.custom_minimum_size = Vector2(98, 98)
+	dial.size = Vector2(98, 98)
+	add_child(dial)
 	var hp_box := VBoxContainer.new()
-	hp_box.position = Vector2(20, 16)
+	hp_box.position = Vector2(126, 14)
+	hp_box.add_theme_constant_override("separation", 3)
 	add_child(hp_box)
-	hp_label = _label("HP", 18)
+	hp_label = _label("HP", 18, true)
 	hp_box.add_child(hp_label)
-	hp_bar = _bar(Vector2(320, 22), Color(0.25, 0.95, 0.5))
-	hp_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN   # keep 320 px; do not stretch to the longest objective text
+	hp_bar = _bar(Vector2(236, 20), Ui.LIFE)
+	hp_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	hp_box.add_child(hp_bar)
 	sec_label = _label("", 15)
 	hp_box.add_child(sec_label)
-	sec_bar = _bar(Vector2(320, 12), Color(0.25, 0.85, 1.0))
-	sec_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	hp_box.add_child(sec_bar)
 	buffs = Control.new()
-	buffs.custom_minimum_size = Vector2(320, 34)
+	buffs.custom_minimum_size = Vector2(236, 28)
 	buffs.draw.connect(_draw_buffs)
 	hp_box.add_child(buffs)
-	wave_label = _label("", 18)
-	hp_box.add_child(wave_label)
+	var todo := VBoxContainer.new()          # what to do now, under the Dial
+	todo.position = Vector2(20, 118)
+	todo.add_theme_constant_override("separation", 0)
+	add_child(todo)
+	wave_label = _label("", 16)
+	todo.add_child(wave_label)
 	debt_tint = ColorRect.new()
 	debt_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
 	debt_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -90,26 +106,23 @@ func _ready() -> void:
 	st.position = Vector2(-200, 12)
 	st.custom_minimum_size = Vector2(180, 0)
 	add_child(st)
-	rank_label = _label("D", 110)
+	rank_dial = RankDial.new()
+	rank_dial.custom_minimum_size = Vector2(180, 138)
+	st.add_child(rank_dial)
+	rank_label = _label("D", 76, true)
+	rank_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rank_label.add_theme_constant_override("outline_size", 8)
-	rank_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	st.add_child(rank_label)
-	rank_bar = _bar(Vector2(180, 10), Color.WHITE)
-	st.add_child(rank_bar)
-	pts_label = _label("", 14)
+	rank_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rank_dial.add_child(rank_label)
+	pts_label = _label("", 15)
 	pts_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	st.add_child(pts_label)
 	# --- lock-on bar ---
-	lock_bar = _bar(Vector2(96, 6), Color(1.0, 0.35, 0.3))
-	for n in ["background", "fill"]:
-		var lsb := lock_bar.get_theme_stylebox(n) as StyleBoxFlat
-		lsb.set_border_width_all(1 if n == "background" else 0)
-		lsb.set_content_margin_all(0)
+	lock_bar = _bar(Vector2(96, 6), Ui.DEBT)
 	lock_bar.visible = false
 	add_child(lock_bar)
 	# --- banner ---
-	banner = _label("", 44)
+	banner = _label("", 46, true)
 	banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	banner.position = Vector2(-270, BANNER_Y)
 	banner.custom_minimum_size = Vector2(540, 0)
@@ -138,15 +151,12 @@ func _ready() -> void:
 	clear_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	clear_panel.custom_minimum_size = Vector2(460, 0)
 	clear_panel.visible = false
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.04, 0.1, 0.92)
-	sb.border_color = Color(0.1, 0.9, 1.0)
-	sb.set_border_width_all(3)
-	sb.set_content_margin_all(14)
-	clear_panel.add_theme_stylebox_override("panel", sb)
+	clear_panel.add_theme_stylebox_override("panel", Ui.receipt())
 	clear_box = VBoxContainer.new()
 	clear_panel.add_child(clear_box)
+	clear_box.add_theme_constant_override("separation", 10)
 	clear_text = _label("", 22)
+	clear_text.visible = false          # kept as plain text; the receipt shows it
 	clear_box.add_child(clear_text)
 	add_child(clear_panel)
 	StyleMeter.rank_changed.connect(_on_rank_changed)
@@ -154,10 +164,12 @@ func _ready() -> void:
 
 func _build_story() -> void:
 	objective = _label("", 20)
-	objective.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
-	objective.add_theme_constant_override("outline_size", 6)
-	objective.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	var stack := wave_label.get_parent()   # top-left VBox: HP -> Seconds/Debt -> power-ups -> objective -> wave
+	objective.add_theme_color_override("font_color", Ui.BRASS)
+	Ui.plate(objective, Ui.BRASS)
+	objective.visible = false
+	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	objective.custom_minimum_size.x = 316
+	var stack := wave_label.get_parent()   # under the Dial: objective, then wave
 	stack.add_child(objective)
 	stack.move_child(objective, wave_label.get_index())
 	sub_panel = PanelContainer.new()
@@ -169,16 +181,11 @@ func _build_story() -> void:
 	sub_panel.offset_top = -120
 	sub_panel.offset_bottom = -48
 	sub_panel.visible = false
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.02, 0.03, 0.08, 0.82)
-	sb.border_color = Color(0.1, 0.9, 1.0, 0.7)
-	sb.border_width_left = 4
-	sb.set_content_margin_all(12)
-	sub_panel.add_theme_stylebox_override("panel", sb)
+	sub_panel.add_theme_stylebox_override("panel", Ui.slip())
 	var v := VBoxContainer.new()
 	sub_panel.add_child(v)
-	sub_name = _label("", 14)
-	sub_name.add_theme_color_override("font_color", Color(0.3, 0.95, 1.0))
+	v.add_theme_constant_override("separation", 1)
+	sub_name = _label("", 16, true)
 	v.add_child(sub_name)
 	sub_text = _label("", 20)
 	sub_text.custom_minimum_size = Vector2(690, 0)
@@ -193,23 +200,23 @@ func _build_story() -> void:
 	top.custom_minimum_size = Vector2(520, 0)
 	add_child(top)
 	_top_stack = top
-	timer_label = _label("", 18)
+	timer_label = _label("", 22, true)
 	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	top.add_child(timer_label)
-	timer_bar = _bar(Vector2(520, 10), Color(0.2, 0.9, 1.0))
+	timer_bar = _bar(Vector2(520, 10), Ui.TIME)
 	timer_bar.visible = false
 	top.add_child(timer_bar)
 	boss_box = VBoxContainer.new()
 	boss_box.visible = false
 	top.add_child(boss_box)
-	boss_name = _label("", 20)
+	boss_name = _label("", 24, true)
 	boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boss_name.add_theme_constant_override("outline_size", 6)
 	boss_name.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	boss_box.add_child(boss_name)
-	boss_bar = _bar(Vector2(520, 16), Color(1.0, 0.25, 0.6))
+	boss_bar = _bar(Vector2(520, 18), Ui.DEBT)
 	boss_box.add_child(boss_bar)
-	stagger_bar = _bar(Vector2(520, 7), Color(1.0, 0.85, 0.3))
+	stagger_bar = _bar(Vector2(520, 7), Ui.BRASS)
 	boss_box.add_child(stagger_bar)
 
 func set_objective(text: String) -> void:
@@ -217,6 +224,7 @@ func set_objective(text: String) -> void:
 	if objective.text == text:
 		return
 	objective.text = text
+	objective.visible = text != ""
 	objective.modulate = Color(3, 3, 3, 1)
 	create_tween().tween_property(objective, "modulate", Color.WHITE, 0.9)
 
@@ -271,11 +279,13 @@ func add_clear_button(text: String, cb: Callable) -> void:
 	clear_button = Button.new()
 	clear_button.text = text
 	clear_button.custom_minimum_size = Vector2(340, 44)
-	clear_button.add_theme_font_size_override("font_size", 22)
+	Ui.style(clear_button, 20, Ui.PAPER, true)
+	Ui.on_paper(clear_button)
 	clear_button.pressed.connect(cb)
 	clear_box.add_child(clear_button)
 	clear_button.grab_focus()
 	(load("res://ui/touch/touch_controls.gd") as GDScript).fit(self)
+	_centre_clear.call_deferred()
 
 ## Active power-ups: a ring that runs down, with the name under the HP bar.
 func _draw_buffs() -> void:
@@ -287,24 +297,20 @@ func _draw_buffs() -> void:
 		var left := clampf(float(Loot.current.active[k]) / float(info["time"]), 0.0, 1.0)
 		buffs.draw_circle(Vector2(x, 16), 7.0, info["color"])
 		buffs.draw_arc(Vector2(x, 16), 13.0, -PI / 2, -PI / 2 + TAU * left, 24, info["color"], 3.0)
-		buffs.draw_string(ThemeDB.fallback_font, Vector2(x + 18, 21), info["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
-		x += 150.0
+		buffs.draw_string(Ui.TEXT, Vector2(x + 18, 21), info["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+		x += 116.0
 
 func _update_time(delta: float) -> void:
 	_t += delta
 	var debt := TimeDebt.debt
-	sec_bar.value = TimeDebt.seconds / TimeDebt.max_seconds
-	var fill := sec_bar.get_theme_stylebox("fill") as StyleBoxFlat
-	var txt := "SECONDS  %.1f" % TimeDebt.seconds
-	if debt > 0.05:
-		sec_bar.value = debt / TimeDebt.credit_line
-		txt = "DEBT  %.1f / %d" % [debt, int(TimeDebt.credit_line)]
-		fill.bg_color = Color(1.0, 0.2, 0.3)
-		sec_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.5))
-	else:
-		fill.bg_color = Color(0.25, 0.85, 1.0) if not TimeDebt.overclock else Color(1.0, 0.85, 0.3)
-		sec_label.add_theme_color_override("font_color", Color(0.9, 0.97, 1.0))
-	sec_label.text = txt + ("   OVERCLOCK" if TimeDebt.overclock else "")
+	var owing := debt > 0.05
+	var txt := "YOU OWE  %.1f / %d" % [debt, int(TimeDebt.credit_line)] if owing else "SECONDS"
+	if TimeDebt.overclock:
+		txt += "   BORROWING"
+	if sec_label.text != txt:
+		sec_label.text = txt
+		sec_label.add_theme_color_override("font_color", Ui.DEBT if owing else (Ui.BRASS if TimeDebt.overclock else Ui.TIME))
+	dial.queue_redraw()
 	debt_tint.color.a = 0.07 + 0.05 * sin(_t * 9.0) if debt >= 5.0 else 0.0
 	debt_tint.visible = debt >= 5.0   # a full-screen rect at alpha 0 still costs a draw call and fill rate
 	buffs.queue_redraw()
@@ -314,7 +320,10 @@ func _update_story(delta: float) -> void:
 	if not _lines.is_empty():
 		if not blocked:
 			var line: Array = _lines[0]
-			sub_name.text = line[0]
+			if sub_name.text != line[0]:
+				sub_name.text = line[0]
+				sub_name.add_theme_color_override("font_color", Ui.voice(line[0]))
+				(sub_panel.get_theme_stylebox("panel") as TicketBox).accent = Ui.voice(line[0])
 			sub_text.text = StoryData.with_keys(line[1])
 			_line_t += delta
 			sub_text.visible_characters = int(_line_t * CHARS_PER_S)
@@ -333,12 +342,8 @@ func _update_story(delta: float) -> void:
 		if not boss.is_alive():
 			set_boss(null)
 
-func _label(text: String, size: int) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", Color(0.9, 0.97, 1.0))
-	return l
+func _label(text: String, size: int, title: bool = false) -> Label:
+	return Ui.label(text, size, Ui.PAPER, title, 6)
 
 func _bar(size: Vector2, col: Color) -> ProgressBar:
 	var b := ProgressBar.new()
@@ -349,14 +354,8 @@ func _bar(size: Vector2, col: Color) -> ProgressBar:
 	b.min_value = 0.0
 	b.max_value = 1.0
 	b.value = 1.0
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.02, 0.03, 0.06, 0.8)
-	bg.border_color = Color(0.5, 0.9, 1.0, 0.8)
-	bg.set_border_width_all(2)
-	b.add_theme_stylebox_override("background", bg)
-	var fg := StyleBoxFlat.new()
-	fg.bg_color = col
-	b.add_theme_stylebox_override("fill", fg)
+	b.add_theme_stylebox_override("background", Ui.bar(col, true))
+	b.add_theme_stylebox_override("fill", Ui.bar(col, false))
 	return b
 
 func bind_player(p: Player) -> void:
@@ -407,8 +406,19 @@ func set_wave_text(text: String) -> void:
 
 func show_clear(text: String) -> void:
 	clear_text.text = text
+	if slip != null and is_instance_valid(slip):
+		slip.free()
+	slip = Receipt.print_on(text)
+	clear_box.add_child(slip)
+	clear_box.move_child(slip, 0)
+	_centre_clear.call_deferred()
 	clear_panel.visible = true
 	_apply_modal()
+
+## The receipt changes length: shrink the paper to it and put it back in the middle.
+func _centre_clear() -> void:
+	clear_panel.reset_size()
+	clear_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 
 func hide_clear() -> void:
 	clear_panel.visible = false
@@ -442,13 +452,13 @@ func _process(delta: float) -> void:
 		var h := player.health
 		hp_bar.value = h.current / h.max_health
 		hp_label.text = "HP  %d / %d" % [ceili(h.current), int(h.max_health)]
-		var fill := hp_bar.get_theme_stylebox("fill") as StyleBoxFlat
-		fill.bg_color = Color(0.25, 0.95, 0.5).lerp(Color(1.0, 0.25, 0.2), 1.0 - hp_bar.value)
+		(hp_bar.get_theme_stylebox("fill") as TicketBox).fill = Ui.LIFE if hp_bar.value > 0.5 else (Ui.BRASS if hp_bar.value > 0.25 else Ui.DEBT)
 	var ri := StyleMeter.rank_index
-	rank_label.text = StyleMeter.rank()
+	if rank_label.text != StyleMeter.rank():
+		rank_label.text = StyleMeter.rank()
+		rank_label.add_theme_font_size_override("font_size", [76, 76, 56, 41][rank_label.text.length()])
 	rank_label.add_theme_color_override("font_color", RANK_COLORS[ri])
-	rank_bar.value = StyleMeter.progress_to_next()
-	(rank_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = RANK_COLORS[ri]
+	rank_dial.set_state(RANK_COLORS[ri], StyleMeter.progress_to_next())
 	pts_label.text = "%d pts" % int(StyleMeter.points)
 	_update_lock_bar()
 	_update_story(delta)

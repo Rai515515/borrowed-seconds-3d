@@ -25,9 +25,9 @@ static func open(parent: Node) -> PauseMenu:
 func _line(box: VBoxContainer, text: String, dim: bool = false, size: int = 17) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	Ui.style(l, size, Ui.PAPER, size >= 30)
 	if dim:
-		l.modulate = Color(1, 1, 1, 0.4)
+		l.modulate = Color(1, 1, 1, 0.5)
 	box.add_child(l)
 	return l
 
@@ -38,23 +38,13 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().call_group("hud", "push_modal", self)
 	panel = PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.04, 0.1, 0.95)
-	sb.border_color = Color(0.1, 0.9, 1.0)
-	sb.set_border_width_all(3)
-	sb.set_content_margin_all(22)
-	panel.add_theme_stylebox_override("panel", sb)
-	add_child(panel)
-	var root := VBoxContainer.new()
-	panel.add_child(root)
+	var root := Ui.modal(self, panel, Ui.TIME, Vector2(700, 0), 0)
+	(panel.get_theme_stylebox("panel") as TicketBox).content_margin_top = 24
 	main_box = VBoxContainer.new()
 	root.add_child(main_box)
 	var m: SaveModel = Save.model
 	_line(main_box, "PAUSED", false, 30)
-	_line(main_box, "Chips: %d" % m.chips)
+	_line(main_box, "%d CHIPS" % m.chips).add_theme_color_override("font_color", Ui.BRASS)
 	var levels: Array[String] = []        # four to a line: one each made the last button leave the screen
 	for id in ShopData.ATTRIBUTES:
 		levels.append("%s %d/3" % [ShopData.ATTRIBUTES[id]["name"], m.level(id)])

@@ -8,6 +8,7 @@ var model := SaveModel.new()
 var persist: bool = true
 
 func _ready() -> void:
+	Ui.install()
 	persist = DisplayServer.get_name() != "headless"
 	if persist and FileAccess.file_exists(PATH):
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))

@@ -22,27 +22,14 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().call_group("hud", "push_modal", self)
 	panel = PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	panel.custom_minimum_size = Vector2(760, 520)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.03, 0.09, 0.97)
-	sb.border_color = Color(1.0, 0.75, 0.2)
-	sb.set_border_width_all(3)
-	sb.set_content_margin_all(22)
-	panel.add_theme_stylebox_override("panel", sb)
-	add_child(panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	panel.add_child(v)
-	var title := Label.new()
-	title.text = ShopData.STORES[store]["name"]
-	title.add_theme_font_size_override("font_size", 30)
-	v.add_child(title)
-	chips_label = Label.new()
-	chips_label.add_theme_font_size_override("font_size", 20)
-	v.add_child(chips_label)
+	var v := Ui.modal(self, panel, Ui.BRASS, Vector2(780, 500))
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var title := Ui.label(ShopData.STORES[store]["name"], 36, Ui.PAPER, true)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	chips_label = Ui.label("", 24, Ui.BRASS, true)
+	head.add_child(chips_label)
 	var tabs := HBoxContainer.new()
 	v.add_child(tabs)
 	tabs.visible = _tabbed()
@@ -54,11 +41,13 @@ func _ready() -> void:
 		tabs.add_child(b)
 		tab_buttons.append(b)
 	list = VBoxContainer.new()
-	list.custom_minimum_size = Vector2(700, 320)
+	list.custom_minimum_size = Vector2(700, 310)
+	list.add_theme_constant_override("separation", 6)
 	v.add_child(list)
 	var leave := Button.new()
 	leave.name = "Leave"
 	leave.text = "Leave the shop (Esc)"
+	leave.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	leave.pressed.connect(close)
 	v.add_child(leave)
 	show_tab(0)
@@ -73,28 +62,37 @@ func ids_in(t: int) -> Array:
 		return ShopData.STORES[store]["items"]
 	return [ShopData.PAWN_ATTRIBUTES, ShopData.MOVES.keys(), ShopData.PAWN_ITEMS][t]
 
-func label_for(id: String) -> String:
+func row_for(id: String) -> TicketRow:
 	var m: SaveModel = Save.model
 	var price := m.price(id)
-	var tag := "%d chips" % price
+	var note := str(price) if price >= 0 else ""
+	var pips := Vector2i.ZERO
 	var entry: Dictionary
 	if ShopData.ATTRIBUTES.has(id):
 		entry = ShopData.ATTRIBUTES[id]
-		tag = "lv %d/3   " % m.level(id) + (tag if price >= 0 else "MAX")
+		pips = Vector2i(m.level(id), 3)
+		if price < 0:
+			note = "FULL"
 	elif ShopData.MOVES.has(id):
 		entry = ShopData.MOVES[id]
 		if price < 0:
-			tag = "OWNED"
+			note = "YOURS"
 	elif ShopData.COATS.has(id):
 		entry = ShopData.COATS[id]
 		if price < 0:
-			tag = "WEARING" if m.coat == id else "OWNED: put on"
+			note = "WEARING" if m.coat == id else "PUT ON"
 	else:
 		entry = ShopData.CONSUMABLES[id]
 		if price < 0:
-			tag = "CARRYING"
-	var how := "  [%s]" % entry["input"] if entry.has("input") else ""
-	return "%s%s\n%s        %s" % [entry["name"], how, entry["effect"], tag]
+			note = "CARRYING"
+	var touch: bool = (load("res://ui/touch/touch_controls.gd") as GDScript).wanted()
+	var how: String = entry.get("touch_input" if touch else "input", "")
+	var r := TicketRow.make(entry["name"], entry["effect"] + ("   [%s]" % how if how != "" else ""), note, 56)
+	r.chip = price >= 0
+	r.pips = pips
+	if price < 0:
+		r.note_col = Ui.LIFE
+	return r
 
 func show_tab(t: int) -> void:
 	tab = t
@@ -102,16 +100,13 @@ func show_tab(t: int) -> void:
 		list.remove_child(c)
 		c.queue_free()
 	for id in ids_in(t):
-		var b := Button.new()
-		b.text = label_for(id)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(700, 56)
+		var b := row_for(id)
 		b.set_meta("id", id)
 		var p: int = Save.model.price(id)
-		b.modulate = Color(1, 1, 1, 1.0 if p >= 0 and p <= Save.model.chips else 0.55)
+		b.modulate = Color(1, 1, 1, 1.0 if p < 0 or p <= Save.model.chips else 0.5)
 		b.pressed.connect(purchase.bind(id))
 		list.add_child(b)
-	chips_label.text = "Chips: %d" % Save.model.chips
+	chips_label.text = "%d CHIPS" % Save.model.chips
 	(load("res://ui/touch/touch_controls.gd") as GDScript).fit(self)
 
 func purchase(id: String) -> void:

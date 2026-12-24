@@ -18,6 +18,7 @@ func _ready() -> void:
 	boss_enabled = false
 	super()
 	sign_l = Label3D.new()
+	sign_l.font = Ui.TITLE
 	sign_l.font_size = 160
 	sign_l.pixel_size = 0.008
 	sign_l.outline_size = 24

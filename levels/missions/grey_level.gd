@@ -356,7 +356,7 @@ func lanterns(x0: float, y0: float, x1: float, y1: float, z: float, n: int, cols
 func sign_text(text: String, x: float, y: float, z: float, yaw_deg: float, col: Color, size: int = 96) -> void:
 	var l := Label3D.new()
 	l.text = text
-	l.font = load("res://assets/fonts/ChakraPetch-Bold.ttf")
+	l.font = load("res://assets/fonts/BorrowedTime-Display.ttf")
 	l.font_size = size
 	l.pixel_size = 0.0075
 	l.outline_size = 18

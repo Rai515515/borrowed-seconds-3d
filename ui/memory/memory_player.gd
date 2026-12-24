@@ -81,6 +81,7 @@ func _build() -> void:
 	_cap.add_theme_constant_override("outline_size", 8)
 	_cap.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cap.add_theme_constant_override("line_spacing", 4)
 	_cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_cap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_cap.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -113,7 +114,7 @@ func _update() -> void:
 	_cam.look_at_from_position(cam_from.lerp(cam_to, k), look_from.lerp(look_to, k), Vector3.UP)
 	if not captions.is_empty():
 		var line: Array = captions[mini(int(t / duration_s * captions.size()), captions.size() - 1)]
-		_cap.text = line[1] if line[0] == "" else "%s:  %s" % [line[0], line[1]]
+		_cap.text = line[1] if line[0] == "" else "%s\n%s" % [line[0], line[1]]
 	_fade.color.a = 1.0 - clampf(minf(t, duration_s - t) / FADE_S, 0.0, 1.0)
 
 func _input(event: InputEvent) -> void:

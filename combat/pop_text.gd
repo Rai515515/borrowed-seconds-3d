@@ -36,6 +36,7 @@ static func spawn(parent: Node, pos: Vector3, text: String, color: Color) -> voi
 	if l == null and pool.size() < POOL_MAX:
 		l = Label3D.new()
 		l.font_size = FONT_SIZE
+		l.font = Ui.TITLE
 		l.outline_size = 16
 		l.pixel_size = BASE_PIXEL_SIZE
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -93,7 +94,7 @@ static func _step_clear(l: Label3D, live: Array) -> void:
 static func screen_rect(l: Label3D, cam: Camera3D) -> Rect2:
 	var at := cam.unproject_position(l.global_position)
 	var px := cam.unproject_position(l.global_position + cam.global_basis.y).distance_to(at) * l.pixel_size
-	var size := ThemeDB.fallback_font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE) * px
+	var size := Ui.TITLE.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE) * px
 	return Rect2(at - size * 0.5, size)
 
 ## Pixel size so the word is never taller than MAX_PX on screen, at the start and at the top of its rise.

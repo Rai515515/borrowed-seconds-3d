@@ -27,7 +27,8 @@ static func place_subtitle(panel: Control, text: Label) -> void:
 	panel.offset_bottom = 104
 	text.custom_minimum_size.x = 630
 	text.add_theme_font_size_override("font_size", 18)
-	(panel.get_theme_stylebox("panel") as StyleBoxFlat).set_content_margin_all(6)
+	(panel.get_theme_stylebox("panel") as StyleBox).set_content_margin_all(6)
+	(panel.get_theme_stylebox("panel") as StyleBox).content_margin_left = 18
 
 static func with_keys(s: String) -> String:
 	if not s.contains("{"):

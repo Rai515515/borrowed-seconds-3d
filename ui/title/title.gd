@@ -1,6 +1,6 @@
 extends Node3D
 ## Title screen: the Night Market in the rain behind the menu. Continue / New game / Controls / Credits.
-const CREDITS := "BORROWED SECONDS\n\nA game by RAHUL\n\n\nDirection, story and design\nRahul\n\n3D art\nClaude Duet\n\nCode\nClaude Code, Freebuff\n\nCharacter animations\nQuaternius, Universal Animation Library (CC0)\n\nFont\nChakra Petch, Cadson Demak (OFL)\n\nEngine\nGodot\n\n\nFor everyone who is late."
+const CREDITS := "BORROWED SECONDS\n\nA game by RAHUL\n\n\nDirection, story and design\nRahul\n\n3D art\nClaude Duet\n\nCode\nClaude Code, Freebuff\n\nCharacter animations\nQuaternius, Universal Animation Library (CC0)\n\nTypeface\nBorrowed Time, drawn for this game\n\nEngine\nGodot\n\n\nFor everyone who is late."
 var menu: VBoxContainer
 var first: Button
 var cam: Camera3D
@@ -34,30 +34,21 @@ func _build_menu() -> void:
 	ui = CanvasLayer.new()
 	add_child(ui)
 	var shade := ColorRect.new()
-	shade.color = Color(0.02, 0.01, 0.06, 0.45)
+	shade.color = Color(Ui.INK, 0.72)
 	shade.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-	shade.offset_right = 560
+	shade.offset_right = 600
 	ui.add_child(shade)
 	menu = VBoxContainer.new()
-	menu.position = Vector2(70, 110)
-	menu.add_theme_constant_override("separation", 12)
+	menu.position = Vector2(64, 84)
+	menu.add_theme_constant_override("separation", 9)
 	ui.add_child(menu)
-	var name_l := Label.new()
-	name_l.text = "BORROWED\nSECONDS"
-	name_l.add_theme_font_override("font", load("res://assets/fonts/ChakraPetch-Bold.ttf"))
-	name_l.add_theme_font_size_override("font_size", 78)
-	name_l.add_theme_constant_override("line_spacing", -18)
-	name_l.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0))
-	name_l.add_theme_color_override("font_shadow_color", Color(1.0, 0.1, 0.6, 0.8))
-	name_l.add_theme_constant_override("shadow_offset_x", 4)
-	name_l.add_theme_constant_override("shadow_offset_y", 3)
-	menu.add_child(name_l)
+	menu.add_child(TitleMark.new())
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 16
 	menu.add_child(gap)
 	var started := Save.model.missions_cleared > 0 or Save.model.talked("hub_first_visit")
 	if started:
-		first = _button("CONTINUE   mission %d of %d" % [Campaign.number(Campaign.next_mission()), Campaign.ORDER.size()], _continue)
+		first = _button("CONTINUE   %d/%d" % [Campaign.number(Campaign.next_mission()), Campaign.ORDER.size()], _continue)
 	var fresh := _button("NEW GAME", _new_game.bind(started))
 	if first == null:
 		first = fresh
@@ -72,7 +63,8 @@ func _button(text: String, act: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(400, 54)
+	b.custom_minimum_size = Vector2(430, 52)
+	b.add_theme_font_override("font", Ui.TITLE)
 	b.add_theme_font_size_override("font_size", 24)
 	b.pressed.connect(act)
 	menu.add_child(b)

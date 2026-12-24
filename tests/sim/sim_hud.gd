@@ -72,13 +72,11 @@ func _ready() -> void:
 	var player: Player = m.get_node("Player")
 	var cam := get_viewport().get_camera_3d()
 	# --- top-left stack order: HP -> Seconds/Debt -> power-ups -> objective -> wave ---
-	var box := hud.hp_label.get_parent()
-	var order: Array = []
-	for c in box.get_children():
-		if c == hud.hp_label or c == hud.sec_label or c == hud.buffs or c == hud.objective or c == hud.wave_label:
-			order.append(c)
 	var want: Array = [hud.hp_label, hud.sec_label, hud.buffs, hud.objective, hud.wave_label]
-	check(order == want, "top-left VBox order HP -> Seconds/Debt -> power-ups -> objective -> wave")
+	var falling := true
+	for i in range(1, want.size()):
+		falling = falling and (want[i] as Control).global_position.y >= (want[i - 1] as Control).global_position.y
+	check(falling, "top-left order, from the top HP -> Seconds/Debt -> power-ups -> objective -> wave")
 	# --- stress everything at once ---
 	var boss := FakeBoss.new()
 	var hc := HealthComponent.new()

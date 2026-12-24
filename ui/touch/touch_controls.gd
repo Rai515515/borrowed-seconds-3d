@@ -59,6 +59,7 @@ static func fit(root: Node, min_h: float = -1.0) -> void:
 		return
 	for b in root.find_children("*", "Button", true, false):
 		var bt := b as Button
+		bt.text = bt.text.replace(" (Esc)", "")      # there is no such key on a phone
 		bt.custom_minimum_size.y = maxf(bt.custom_minimum_size.y, min_h)
 
 # ---------- layout ----------
@@ -336,7 +337,6 @@ func is_pressed(id: StringName) -> bool:
 func _draw_controls() -> void:
 	if not shown:
 		return
-	var font := ThemeDB.fallback_font
 	for id in BUTTONS:
 		if not rects.has(id):
 			continue
@@ -345,16 +345,7 @@ func _draw_controls() -> void:
 		var rad: float = r["r"]
 		var down := is_pressed(id)
 		var op: float = TS.opacity * (TS.DIM if _dimmed.has(id) else 1.0)
-		var fill := TS.COLOR_BTN_DOWN if down else TS.COLOR_BTN_UP
-		var fill_a: float = float(TS.ALPHA["btn_fill_down"] if down else TS.ALPHA["btn_fill_up"]) * op
-		canvas.draw_circle(c, rad, Color(fill.r, fill.g, fill.b, fill_a))
-		var arc := TS.COLOR_ARC
-		canvas.draw_arc(c, rad - 2.0, 0.0, TAU, 48, Color(arc.r, arc.g, arc.b, float(TS.ALPHA["btn_arc"]) * op), 3.0)
-		var label: String = LABELS[id]
-		var fs := int(rad * (0.36 if id == &"attack" else 0.30)) if id != &"pause" else int(rad * 0.7)
-		var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
-		var lc := TS.COLOR_LABEL
-		canvas.draw_string(font, c + Vector2(-tw * 0.5, fs * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(lc.r, lc.g, lc.b, float(TS.ALPHA["btn_label"]) * op))
+		TouchIcon.paint(canvas, id, c, rad, down, op, LABELS[id])
 	if _stick_finger != -1:
 		var op2: float = TS.opacity
 		var up_c := TS.COLOR_BTN_UP

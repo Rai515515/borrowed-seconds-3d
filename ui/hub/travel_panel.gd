@@ -16,41 +16,22 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().call_group("hud", "push_modal", self)
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	panel.custom_minimum_size = Vector2(620, 300)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.03, 0.09, 0.97)
-	sb.border_color = Color(0.7, 1.0, 0.25)
-	sb.set_border_width_all(3)
-	sb.set_content_margin_all(22)
-	panel.add_theme_stylebox_override("panel", sb)
-	add_child(panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
-	panel.add_child(v)
-	var t := Label.new()
-	t.text = "WHERE TO?"
-	t.add_theme_font_size_override("font_size", 30)
-	v.add_child(t)
+	var v := Ui.modal(self, PanelContainer.new(), Ui.VOICE["PIP"], Vector2(640, 300), 10)
+	v.add_child(Ui.label("WHERE TO?", 36, Ui.PAPER, true))
 	var next_town := Campaign.town_of(Campaign.next_mission())
 	var first: Button = null
 	for id in Campaign.TOWN_ORDER:
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(570, 54)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 22)
 		var nm: String = Campaign.TOWNS[id][0]
+		var open_now := Campaign.town_open(id)
+		var b := TicketRow.make(nm if open_now else "???", "", "", 54)
 		if id == get_meta("here"):
-			b.text = nm + "   (you are here)"
+			b.note = "YOU ARE HERE"
 			b.disabled = true
-		elif not Campaign.town_open(id):
-			b.text = "???   the road is not open yet"
+		elif not open_now:
+			b.note = "ROAD CLOSED"
 			b.disabled = true
 		else:
-			b.text = nm + ("   <  next mission" if id == next_town and Save.model.ending == "" else "")
+			b.note = "NEXT MISSION" if id == next_town and Save.model.ending == "" else ""
 			b.pressed.connect(func() -> void:
 				close()
 				picked.emit(id))
@@ -61,6 +42,7 @@ func _ready() -> void:
 	var stay := Button.new()
 	stay.text = "Stay (Esc)"
 	stay.custom_minimum_size = Vector2(220, 44)
+	stay.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	stay.pressed.connect(close)
 	v.add_child(stay)
 	(first if first != null else stay).grab_focus()

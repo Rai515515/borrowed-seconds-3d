@@ -37,10 +37,10 @@ func _ready() -> void:
 	l.custom_minimum_size = Vector2(760, 0)
 	v.add_child(l)
 	for id in (["pay", "break", "gift"] if gift else ["pay", "break"]):
-		var b := Button.new()
-		b.text = text.texts["ending_" + id]
-		b.custom_minimum_size = Vector2(760, 60)
-		b.add_theme_font_size_override("font_size", 22)
+		var words := String(text.texts["ending_" + id])
+		var dot := words.find(". ")
+		var b := TicketRow.make(words.left(dot), words.substr(dot + 2), "", 74)
+		b.custom_minimum_size.x = 860
 		b.pressed.connect(_pick.bind(id))
 		buttons[id] = b
 		v.add_child(b)

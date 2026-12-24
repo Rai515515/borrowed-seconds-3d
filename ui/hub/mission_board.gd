@@ -27,56 +27,42 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().call_group("hud", "push_modal", self)
 	panel = PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	panel.custom_minimum_size = Vector2(760, 480)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.03, 0.09, 0.97)
-	sb.border_color = Color(0.2, 0.9, 1.0)
-	sb.set_border_width_all(3)
-	sb.set_content_margin_all(22)
-	panel.add_theme_stylebox_override("panel", sb)
-	add_child(panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	panel.add_child(v)
-	var title := Label.new()
-	title.text = "MISSION BOARD"
-	title.add_theme_font_size_override("font_size", 30)
-	v.add_child(title)
+	var v := Ui.modal(self, panel, Ui.TIME, Vector2(780, 470), 7)
+	v.add_child(Ui.label("MISSION BOARD", 36, Ui.PAPER, true))
 	var m: SaveModel = Save.model
 	ids = Campaign.missions_of(town)
 	for id in ids:
 		var title_n: String = HUB_TEXT.texts["mission_" + id]
 		var no := Campaign.number(id)
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(720, 44)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 20)
+		var b := TicketRow.make("???" if not m.unlocked(id) else title_n, "", "", 46)
+		b.lead = "%02d" % no
 		if not m.unlocked(id):
-			b.text = "%d   ???        [LOCKED] clear mission %d first" % [no, no - 1]
 			b.disabled = true
-			b.modulate = Color(1, 1, 1, 0.42)
+			b.note = "AFTER %02d" % (no - 1)
+			b.note_col = Ui.DIM
 		else:
 			var rank := m.best_rank_of(id)
 			var time_s := m.best_time_of(id)
-			b.text = "%d   %s        Best rank: %s    Best time: %s" % [
-				no, title_n, rank if rank != "" else "-", fmt_time(time_s) if time_s > 0.0 else "-"]
+			b.note = "%s   %s" % [fmt_time(time_s), rank] if time_s > 0.0 else "NEW"
+			b.note_col = Ui.BRASS if time_s > 0.0 else Ui.TIME
 			b.pressed.connect(select.bind(int(id)))
 		cards.append(b)
 		v.add_child(b)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	v.add_child(row)
 	head_btn = Button.new()
 	head_btn.text = "Head out"
 	head_btn.disabled = true
-	head_btn.custom_minimum_size = Vector2(260, 46)
-	head_btn.add_theme_font_size_override("font_size", 22)
+	head_btn.custom_minimum_size = Vector2(260, 48)
+	head_btn.add_theme_font_override("font", Ui.TITLE)
+	head_btn.add_theme_font_size_override("font_size", 24)
 	head_btn.pressed.connect(_on_head_out)
-	v.add_child(head_btn)
+	row.add_child(head_btn)
 	leave_btn = Button.new()
 	leave_btn.text = "Leave the board (Esc)"
 	leave_btn.pressed.connect(close)
-	v.add_child(leave_btn)
+	row.add_child(leave_btn)
 	for k in range(ids.size(), 0, -1):   # start on the newest open mission
 		if not cards[k - 1].disabled:
 			cards[k - 1].grab_focus()
