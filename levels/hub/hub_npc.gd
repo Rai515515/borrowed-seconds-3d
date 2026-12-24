@@ -22,11 +22,20 @@ var _t: float = 0.0
 
 static var _mesh_cache: Dictionary = {}
 
+## Outfit names that Duet has made as real figures.
+const REAL := {"wife": "ito_wife", "child": "ito_child", "clerk": "clerk", "shawl": "citizen_c", "cap": "citizen_a", "hood": "citizen_b"}
+
 static func spawn(kind: String, gear: String = "") -> HubNpc:
 	var n := HubNpc.new()
+	n.name = "Npc_" + (gear if gear != "" else kind)
 	if gear != "" and GearKit.own_model(gear, "npc") != null:   # Duet's own figure has arrived
 		kind = gear
 		gear = ""
+	elif REAL.has(gear):
+		kind = REAL[gear]
+		gear = ""
+	elif gear != "" and kind.begins_with("citizen_"):           # stand-in outfits fit the plain bodies, not the new citizens
+		kind = "plain_a" if kind == "citizen_a" else "plain_b"
 	var path := "res://assets/models/npc_%s/bs3d_npc_%s.glb" % [kind, kind]
 	if kind == "courier":
 		path = "res://assets/models/courier/bs3d_enemy_courier.glb"
@@ -36,7 +45,6 @@ static func spawn(kind: String, gear: String = "") -> HubNpc:
 	n.shape = (meshes[0] as MeshInstance3D) if not meshes.is_empty() else null
 	if n.shape != null and n.shape.mesh != null:
 		n.shape.mesh = _without_telegraph(n.shape.mesh)
-	n.name = "Npc_" + (gear if gear != "" else kind)
 	if gear != "":
 		GearKit.dress(n.model.find_child("Skeleton3D", true, false) as Skeleton3D, gear)
 	n._setup_anim()

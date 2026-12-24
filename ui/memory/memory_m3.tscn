@@ -2,10 +2,12 @@
 
 [ext_resource type="Script" path="res://ui/memory/memory_player.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/models/vignettes/bs3d_env_vignette_contract.glb" id="2"]
+[ext_resource type="Script" path="res://ui/memory/memory_pen.gd" id="9"]
 
 [node name="Memory" type="CanvasLayer"]
 script = ExtResource("1")
 vignette = ExtResource("2")
+extras = ExtResource("9")
 duration_s = 18.0
 cam_from = Vector3(2.4, 2.2, 2.6)
 cam_to = Vector3(0.7, 1.5, 1.0)

@@ -17,7 +17,7 @@ const INTERACT_ARC_DEG := 70.0  # player must face the target within this half-a
 const GATE_RISE := 3.8          # metres the Overtime shutter rises when it unlocks
 const GATE_TIME := 0.9          # seconds of the rise
 const HUB_TEXT: StoryData = preload("res://data/story/hub_story.tres")
-const CROWD_KINDS: Array[String] = ["citizen_a", "citizen_b", "citizen_a", "citizen_b", "citizen_b", "citizen_a"]
+const CROWD_KINDS: Array[String] = ["citizen_a", "citizen_c", "citizen_d", "citizen_b", "citizen_d", "citizen_a"]
 const CROWD_TINTS: Array[Color] = [Color(1.0, 0.92, 0.84), Color(0.74, 0.8, 0.95), Color(0.86, 1.0, 0.88),
 	Color(1.0, 0.82, 0.9), Color(0.92, 0.92, 0.92), Color(0.76, 0.74, 0.82)]
 const CROWD_BOB_SPEED: Array[float] = [1.5, 1.1, 1.8, 1.3, 1.6, 0.9]
@@ -67,6 +67,7 @@ func _ready() -> void:
 	rig = $CameraRig
 	CameraRig.setup_level_layers(level)
 	CameraRig.setup_level_fade(level)
+	_market_changes()
 	_make_lights()
 	_entry = level.get_node_or_null("mission_01_entry") as Node3D
 	_door = level.get_node_or_null("training_door") as Node3D
@@ -108,6 +109,23 @@ func _ready() -> void:
 	GameState.set_state(&"hub")
 
 ## One OmniLight3D per light_<colour>_NN marker: colour from the name, energy 2.5, range 11, no shadows.
+## The market remembers what happened (order book 7.6): lanterns, wanted posters, repossession tape, the night of the
+## foreclosure. The bad things go away again.
+func _market_changes() -> void:
+	if town_id != "market" or not Save.model.cleared("1"):
+		return
+	var set_node := (load("res://assets/models/hub/bs3d_prop_hub_changes.glb") as PackedScene).instantiate() as Node3D
+	set_node.name = "market_changes"
+	var closed: bool = Save.model.cleared("10") and not Save.model.cleared("4")
+	var show := {"hub_after_m1": true, "hub_after_m2": Save.model.cleared("2") and not Save.model.cleared("4"),
+		"hub_after_m3": Save.model.cleared("3") and not Save.model.cleared("4"), "hub_after_m4": closed}
+	for n in show:
+		var c := set_node.get_node_or_null(n) as Node3D
+		if c != null and not show[n]:
+			c.free()
+	add_child(set_node)
+	CameraRig.setup_level_fade(set_node)
+
 func _make_lights() -> void:
 	for n in level.get_children():
 		if not String(n.name).begins_with("light_"):
@@ -415,7 +433,6 @@ func _spawn_clerk() -> void:
 	clerk = HubNpc.spawn("citizen_b", "clerk")
 	add_child(clerk)
 	clerk.global_position = m.global_position
-	clerk.tint_body(Color(0.58, 0.56, 0.64))
 	clerk.face_point(m.global_position + Vector3(0, 0, 1))
 
 ## Modal hub screens (shop, board) pause the world; the screen itself takes input (process_mode = ALWAYS).

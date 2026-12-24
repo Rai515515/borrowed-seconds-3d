@@ -713,7 +713,7 @@ func _build_mission4() -> void:
 	_sky(-20, 165, 200, 0)
 
 # ---------- Mission 5: the street, the lift, the Clock Tower (Art Pack 4b) ----------
-const TOWER := "res://assets/models/clock_tower/bs3d_level_clocktower.glb"
+const TOWER := "res://assets/models/clock_tower/bs3d_arena_clock_tower.glb"
 const TOWER_Y := 60.0
 
 func _build_mission5() -> void:
@@ -755,26 +755,38 @@ func _build_mission5() -> void:
 		light("amber" if k % 2 == 0 else "cyan", sin(a) * 9.0, TOWER_Y + cos(a) * 9.0, 4.0)
 	_sky(-26, 12, 26, 0)
 
-## The tower room: all its fixed pieces are merged into one mesh (71 draw calls -> a handful). The pendulum still swings.
+## The tower room: its fixed pieces become one mesh (few draw calls); gears and clock hands stay separate and turn.
 func _tower() -> void:
 	var src := (load(TOWER) as PackedScene).instantiate() as Node3D
 	var at := v(0, TOWER_Y, 0)
 	var tools: Dictionary = {}
-	var body := StaticBody3D.new()
-	body.name = "tower_solid"
-	add_child(body)
-	body.position = at
+	var bodies: Dictionary = {}
+	for b in ["tower_solid", "props_tower_safety"]:      # "props_": the camera ignores the invisible wall
+		bodies[b] = StaticBody3D.new()
+		bodies[b].name = b
+		add_child(bodies[b])
+		bodies[b].position = at
 	for n in src.find_children("*", "", true, false):
 		var xf := Transform3D.IDENTITY
 		var up: Node = n
+		var props := false
 		while up != src and up is Node3D:
 			xf = (up as Node3D).transform * xf
+			props = props or String(up.name).begins_with("props_")
 			up = up.get_parent()
 		if n is CollisionShape3D:
 			var c := (n as CollisionShape3D).duplicate() as CollisionShape3D
-			body.add_child(c)
+			bodies["props_tower_safety" if props else "tower_solid"].add_child(c)
 			c.transform = xf
-		elif n is MeshInstance3D and n.name != &"pendulum":
+		elif n is MeshInstance3D:
+			var turns: bool = String(n.name).begins_with("gear_") or String(n.name).begins_with("clock_hand_")
+			if turns:
+				var g := (n as MeshInstance3D).duplicate() as MeshInstance3D
+				add_child(g)
+				g.transform = Transform3D(Basis.IDENTITY, at) * xf
+				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_turning.append(g)
+				continue
 			var mesh := (n as MeshInstance3D).mesh
 			for i in mesh.get_surface_count():
 				var m := mesh.surface_get_material(i)
@@ -791,17 +803,36 @@ func _tower() -> void:
 	mi.mesh = am
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	var pend := src.find_child("pendulum", true, false) as Node3D
-	if pend != null:
-		pend.get_parent().remove_child(pend)
-		pend.owner = null
-		add_child(pend)
-		pend.position += at
-		_pendulum = pend
 	src.free()
+	var plate := clock_surround()
+	add_child(plate)
+	plate.position += at
 
-var _pendulum: Node3D
-var _t: float = 0.0
+## The wall right round the great clock: the model leaves gaps there that show the city.
+static func clock_surround() -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.BACK)
+	const N := 48
+	for i in N:
+		var a := TAU * i / N
+		var b := TAU * (i + 1) / N
+		var p := [Vector3(cos(a), sin(a), 0), Vector3(cos(b), sin(b), 0)]
+		for q in [p[0] * 4.2, p[0] * 8.5, p[1] * 8.5, p[0] * 4.2, p[1] * 8.5, p[1] * 4.2]:
+			st.add_vertex(q)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.20, 0.13, 0.12)
+	m.roughness = 0.85
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.set_material(m)
+	var mi := MeshInstance3D.new()
+	mi.name = "clock_surround"
+	mi.mesh = st.commit()
+	mi.position = Vector3(0, 13.0, -13.3)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+var _turning: Array[MeshInstance3D] = []
 
 ## Scenery that slides past (the ferry) or turns (gears): [node, metres per second along +Z, wrap length, spin per second]
 var movers: Array = []
@@ -813,9 +844,12 @@ func _process(delta: float) -> void:
 			n.position.z = fposmod(n.position.z + m[1] * delta * TimeDebt.world_scale, m[2]) - m[2] * 0.5
 		if m[3] != 0.0:
 			n.rotate_object_local(Vector3.UP, m[3] * delta * TimeDebt.world_scale)
-	if _pendulum != null:
-		_t += delta * TimeDebt.world_scale
-		_pendulum.rotation.z = sin(_t * 0.9) * 0.22
+	for i in _turning.size():
+		var g := _turning[i]
+		var sz := g.mesh.get_aabb().size          # a gear turns round its thin side
+		var axis := Vector3.RIGHT if sz.x <= sz.y and sz.x <= sz.z else (Vector3.UP if sz.y <= sz.z else Vector3.BACK)
+		var speed := (0.25 if i % 2 == 0 else -0.25) if String(g.name).begins_with("gear_") else (-0.10 if String(g.name).ends_with("_m") else -0.01)
+		g.rotate_object_local(axis, speed * delta * TimeDebt.world_scale)
 
 # ---------- Overtime: the fighting pit ----------
 func _build_overtime() -> void:

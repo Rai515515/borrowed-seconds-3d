@@ -699,6 +699,8 @@ func fire_tick() -> void:
 				TimeDebt.earn(0.02)
 		else:
 			HitSpark.spawn(get_tree().current_scene, end, Color(0.5, 1.0, 1.0))
+	if weapon == &"blade" and visual.skeleton != null:
+		muzzle = visual.show_gun(aim)
 	TickFx.shot(get_tree().current_scene, muzzle, end)
 	# TODO(sound): pistol shot when a CC0 sfx exists in the repo
 

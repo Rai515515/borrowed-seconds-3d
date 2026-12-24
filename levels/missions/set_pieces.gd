@@ -14,6 +14,7 @@ const KEEPSAKES := {
 	"10": [["", "Under the Chips: half a kite. The other half must be somewhere."]],
 	"4": [["", "Under the Chips: the other half of a kite. \"Property of Orin, age 11.\""]],
 }
+const LID_OPEN := -1.9
 const SHIFT_AT := 5.0          # Debt that moves the walls, and the lower value that lets them go back
 const SHIFT_BACK_AT := 3.0
 const SHIFT_SPEED := 3.0
@@ -62,7 +63,8 @@ func setup(controller: MissionController) -> void:
 
 # ---------- relays and pods ----------
 func _add_target(kind: String, at: Node3D) -> MissionTarget:
-	var t := MissionTarget.make(kind, mc.level, at)
+	# relays and filing machines are the clock cabinets; a crane motor, a pump and a power box are not
+	var t := MissionTarget.make(kind, mc.level, at, kind == "relay" and mc.mission_id in ["6", "8", "10"])
 	t.broken.connect(_on_broken)
 	targets.append(t)
 	return t
@@ -107,7 +109,7 @@ func _lock_in(t: MissionTarget, child: bool) -> void:
 	var npc := HubNpc.spawn("citizen_a" if child else "citizen_b", ("child" if child else "wife") if family else "cap")
 	t.add_child(npc)
 	npc.scale = Vector3.ONE * (0.68 if child else 0.95)
-	npc.position.y = 0.2
+	npc.position.y = 0.26
 	npc.play_clip(&"Crouch_Idle")
 	t.inside = npc
 
@@ -132,8 +134,10 @@ func _add_cache(at: Node3D, flag: String) -> void:
 	mc.level.add_child(c)
 	c.global_position = at.global_position
 	var taken := Save.model.talked(flag)
-	_box(c, Vector3(0.8, 0.5, 0.6), Vector3(0, 0.25, 0), Color(0.25, 0.28, 0.34), 0.0)
-	_box(c, Vector3(0.7, 0.06, 0.5), Vector3(0, 0.53, 0), Color(0.2, 0.95, 1.0) if not taken else Color(0.12, 0.13, 0.16), 0.0 if taken else 2.0)
+	var box := (load("res://assets/models/props/bs3d_prop_chip_cache.glb") as PackedScene).instantiate() as Node3D
+	c.add_child(box)
+	if taken:
+		(box.find_child("cache_lid", true, false) as Node3D).rotation.x = LID_OPEN
 	if not taken:
 		caches[c] = flag
 
@@ -143,8 +147,14 @@ func _add_pedestal(at: Node3D) -> void:
 	pedestal = Node3D.new()
 	mc.level.add_child(pedestal)
 	pedestal.global_position = at.global_position
-	for s in [-1.0, 1.0]:
-		_box(pedestal, Vector3(0.26, 0.26, 0.34), Vector3(0.2 * s, 0.35, 0), Color(0.7, 0.5, 0.2), 0.4)
+	var pair := (load(HandGear.GAUNTLETS) as PackedScene).instantiate()
+	for s in ["R", "L"]:
+		var fist := pair.find_child("gauntlet_hand_" + s, true, false) as Node3D
+		pair.remove_child(fist)
+		fist.owner = null
+		pedestal.add_child(fist)
+		fist.position = Vector3(-0.2 if s == "R" else 0.2, 0.35, 0)
+	pair.free()
 	_box(pedestal, Vector3(0.7, 0.04, 0.7), Vector3(0, 0.05, 0), Color(1.0, 0.7, 0.2), 2.0)
 
 func take_gauntlets() -> void:
@@ -167,6 +177,7 @@ func _physics_process(delta: float) -> void:
 		if p.distance_to((c as Node3D).global_position) < 1.6:
 			Save.model.mark_talked(caches[c])
 			caches.erase(c)
+			create_tween().tween_property((c as Node3D).find_child("cache_lid", true, false), "rotation:x", LID_OPEN, 0.4).set_ease(Tween.EASE_OUT)
 			mc.loot.earned += CACHE_CHIPS
 			mc.hud.say(KEEPSAKES.get(mc.mission_id, []))
 			PopText.spawn(get_tree().current_scene, p + Vector3(0, 2.4, 0), "HIDDEN CACHE  +%d CHIPS" % CACHE_CHIPS, Color(1.0, 0.85, 0.2))

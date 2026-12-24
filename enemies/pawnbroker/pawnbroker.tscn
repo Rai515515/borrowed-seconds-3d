@@ -36,7 +36,7 @@ shape = SubResource("body")
 
 [node name="Visual" parent="Pivot" instance=ExtResource("2")]
 model = ExtResource("7")
-coat_follow = false
+coat_follow = true
 
 [node name="Hitbox" type="Area3D" parent="Pivot"]
 collision_layer = 0

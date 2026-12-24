@@ -49,9 +49,21 @@ func _ready() -> void:
 	set_model("orb")
 
 ## "orb" (Pinger), "clock_hand" (the Collector), "coin" (the Pawnbroker). Models point along +Z (Blender -Y).
+static var _coin_mat: StandardMaterial3D
+
 func set_model(what: String) -> void:
 	_mi.mesh = ModelMesh.get_mesh("res://assets/models/fx/bs3d_fx_%s.glb" % what)
 	spin = what != "clock_hand"
+	if what == "coin":              # gold on a dark floor: it has to shine to be seen in time
+		if _coin_mat == null:
+			_coin_mat = StandardMaterial3D.new()
+			_coin_mat.albedo_color = Color(1.0, 0.75, 0.25)
+			_coin_mat.metallic = 0.3
+			_coin_mat.roughness = 0.4
+			_coin_mat.emission_enabled = true
+			_coin_mat.emission = Color(1.0, 0.66, 0.18)
+			_coin_mat.emission_energy_multiplier = 1.6
+		_mi.material_override = _coin_mat
 	if not spin and dir.length() > 0.01:
 		_mi.look_at_from_position(Vector3.ZERO, -dir, Vector3.UP)
 

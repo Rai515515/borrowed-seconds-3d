@@ -7,6 +7,8 @@ extends Node3D
 @export var library: AnimationLibrary = preload("res://assets/models/ual_library.res")
 ## Second clip set (UAL2 retargeted); its clip names start with U2_.
 @export var library2: AnimationLibrary = preload("res://assets/models/ual2_library.res")
+## Boss, gauntlet and memory clips made for this game (order book 6.4); names start with B3_.
+@export var library3: AnimationLibrary = preload("res://assets/models/b3_library.res")
 ## Reworked clips: every "P5_x" in this file replaces clip "x" (player only; set in player.tscn).
 @export var override_clips: PackedScene
 ## Optional weapon glued to a hand bone (the Chrono Blade for the player).
@@ -40,6 +42,11 @@ var tempo: float = 1.0:
 var trail: SlashTrail
 var weapon_node: Node3D
 var _fists: Array[BoneAttachment3D] = []
+const GUN_SHOWN_S := 0.45
+var _gun: Node3D
+var _gun_bone: int = -1
+var _gun_left: float = 0.0
+var _gun_aim: Vector3 = Vector3.FORWARD
 var _lean_tw: Tween
 var _warned: Dictionary = {}
 var skeleton: Skeleton3D
@@ -59,6 +66,8 @@ func _ready() -> void:
 		anim.add_animation_library(&"", library)
 		if library2 != null:
 			anim.add_animation_library(&"u2", library2)
+		if library3 != null:
+			anim.add_animation_library(&"b3", library3)
 	if anim != null and override_clips != null:
 		_add_override_clips()
 	skeleton = inst.find_child("Skeleton3D", true, false) as Skeleton3D
@@ -212,6 +221,8 @@ func _key(clip: StringName) -> StringName:
 	var better := StringName("p5/P5_" + clip)
 	if anim != null and anim.has_animation(better):
 		return better
+	if String(clip).begins_with("B3_"):
+		return StringName("b3/" + clip)
 	return StringName("u2/" + clip) if String(clip).begins_with("U2_") else clip
 
 func has_clip(clip: StringName) -> bool:
@@ -234,38 +245,38 @@ func play_move(clip: StringName, hit_s: float, startup: float, speed: float, rec
 	if rec != &"" and has_clip(rec):
 		anim.queue(_key(rec))
 
-## Debt Gauntlets: big closed fists on both hands instead of the blade. Stand-in boxes until order 5.3 is delivered.
+## Debt Gauntlets on both arms instead of the blade.
 func show_fists(on: bool) -> void:
 	if skeleton == null:
 		return
 	if on and _fists.is_empty():
-		for b in ["DEF-hand.R", "DEF-hand.L"]:
-			var ba := BoneAttachment3D.new()
-			skeleton.add_child(ba)
-			ba.bone_name = b
-			for part in [[Vector3(0.24, 0.26, 0.24), 0.1, Color(0.42, 0.36, 0.24), 0.0], [Vector3(0.14, 0.06, 0.26), 0.12, Color(1.0, 0.7, 0.2), 2.5], [Vector3(0.18, 0.2, 0.18), -0.14, Color(0.3, 0.32, 0.38), 0.0]]:
-				var mi := MeshInstance3D.new()
-				var bm := BoxMesh.new()
-				bm.size = part[0]
-				var m := StandardMaterial3D.new()
-				m.albedo_color = part[2]
-				m.metallic = 0.4
-				m.roughness = 0.4
-				if part[3] > 0.0:
-					m.emission_enabled = true
-					m.emission = part[2]
-					m.emission_energy_multiplier = part[3]
-				bm.material = m
-				mi.mesh = bm
-				mi.position.y = part[1]
-				ba.add_child(mi)
-			_fists.append(ba)
+		_fists = HandGear.fists(self, skeleton)
+		for f in _fists:
+			_collect(f)
+		_setup_glow_materials()
 	for f in _fists:
 		f.visible = on
 	if weapon_node != null:
 		weapon_node.visible = not on
 	if trail != null:
 		trail.visible = not on
+
+## The Tick pistol comes out for a moment, points along `aim` and goes away again. Returns the end of its barrel.
+func show_gun(aim: Vector3) -> Vector3:
+	if _gun == null:
+		_gun = HandGear.tick()
+		add_child(_gun)
+		_gun_bone = skeleton.find_bone("DEF-hand.L")
+	_gun_left = GUN_SHOWN_S
+	_gun_aim = aim
+	_gun.visible = true
+	_place_gun()
+	return (_gun.find_child("muzzle", true, false) as Node3D).global_position
+
+func _place_gun() -> void:
+	var hand := (skeleton.global_transform * skeleton.get_bone_global_pose(_gun_bone)).origin
+	var up := Vector3.UP if absf(_gun_aim.y) < 0.95 else Vector3.BACK
+	_gun.global_transform = Transform3D(Basis.looking_at(-_gun_aim, up), hand + _gun_aim * 0.06)   # the barrel is the model's +Z
 
 ## Play once, then drop back into a looping clip.
 func play_then(clip: StringName, speed: float, next: StringName) -> void:
@@ -326,6 +337,11 @@ func set_glow(color: Color) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if _gun_left > 0.0:
+		_gun_left -= delta
+		_place_gun()
+		if _gun_left <= 0.0:
+			_gun.visible = false
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	var c := Color(0, 0, 0, 0)
 	if _flash_left > 0.0:

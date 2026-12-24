@@ -39,6 +39,7 @@ transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0.95, 0)
 model = ExtResource("7")
 library = null
 library2 = null
+library3 = null
 coat_follow = false
 
 [node name="Hitbox" type="Area3D" parent="Pivot"]

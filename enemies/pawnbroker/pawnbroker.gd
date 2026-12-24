@@ -18,7 +18,8 @@ const MINE: Array[String] = ["sweep", "coins", "slam", "freeze"]
 var freezes: Array = []        # [centre, seconds left]
 var _flick: int = 0
 var _chained: bool = false
-var _chain_mesh: MeshInstance3D
+var _chain_mesh: Node3D
+var _hammer: BoneAttachment3D
 
 func _ready() -> void:
 	super()
@@ -32,16 +33,17 @@ func _ready() -> void:
 	lamp.shadow_enabled = false
 	pivot.add_child(lamp)
 	lamp.position = Vector3(0, 2.0, -1.6)
-	_chain_mesh = MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.12, 0.12, SWEEP_REACH)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(1.0, 0.8, 0.3)
-	bm.material = m
-	_chain_mesh.mesh = bm
+	_chain_mesh = (load("res://assets/models/pawnbroker/bs3d_weapon_pawn_chain.glb") as PackedScene).instantiate() as Node3D
 	_chain_mesh.visible = false
 	add_child(_chain_mesh)
+	_hammer = BoneAttachment3D.new()
+	visual.skeleton.add_child(_hammer)
+	_hammer.bone_name = "DEF-hand.R"
+	var h := (load("res://assets/models/pawnbroker/bs3d_weapon_pawn_hammer.glb") as PackedScene).instantiate() as Node3D
+	h.position = visual.weapon_pos
+	h.rotation_degrees = visual.weapon_rot_deg
+	_hammer.add_child(h)
+	_hammer.visible = false
 
 func _choose_attack(dist: float) -> void:
 	var pool: Array[String] = ["coins", "coins", "sweep"]
@@ -59,14 +61,20 @@ func _choose_attack(dist: float) -> void:
 
 func boss_enter(s: StringName) -> void:
 	super(s)
+	if _hammer != null and s != &"windup" and s != &"strike" and s != &"recover":
+		_hammer.visible = false
 	if s == &"circle":
 		gap *= 0.75         # less waiting than the Collector
+	elif s == &"stagger":
+		visual.play(&"B3_Boss_Stagger", 1.0, 0.15)
 
 func _reset_attack() -> void:
 	super()
 	_chain_mesh.visible = false
+	_hammer.visible = false
 
 func _begin_windup(root: Node) -> void:
+	_hammer.visible = false
 	if not MINE.has(attack_name):
 		super(root)
 		return
@@ -74,17 +82,18 @@ func _begin_windup(root: Node) -> void:
 	var c := data.telegraph_color
 	match attack_name:
 		"sweep":
-			visual.play(&"U2_Sword_Regular_B", clampf(0.27 / move.startup_s, 0.2, 2.0), 0.1)
+			visual.play_move(&"B3_Chain_Sweep", 1.0, move.startup_s, 1.0, &"Idle")
 			FloorMark.circle(root, global_position, SWEEP_REACH, c, move.startup_s)
 		"coins":
-			visual.play(&"Spell_Simple_Shoot", clampf(0.25 / move.startup_s, 0.2, 2.0), 0.1)
+			visual.play_move(&"B3_Coin_Throw", 0.63, move.startup_s, 0.9, &"Idle")
 			for a in [0.0, 0.3, -0.3]:
 				FloorMark.line(root, global_position, facing().rotated(Vector3.UP, a), 12.0, 0.4, c, move.startup_s)
 		"slam":
-			visual.play(&"U2_OverhandThrow", clampf(0.4 / move.startup_s, 0.2, 2.0), 0.1)
+			_hammer.visible = true
+			visual.play_move(&"B3_Hammer_Slam", 1.1, move.startup_s, 1.0, &"Idle")
 			FloorMark.circle(root, global_position + facing() * SLAM_AHEAD, SLAM_RADIUS, c, move.startup_s)
 		"freeze":
-			visual.play(&"Spell_Simple_Shoot", clampf(0.25 / move.startup_s, 0.2, 2.0), 0.1)
+			visual.play_move(&"B3_Boss_Summon", 0.8, move.startup_s, 0.85, &"Idle")
 
 func _begin_strike(root: Node) -> void:
 	if not MINE.has(attack_name):
@@ -131,9 +140,8 @@ func boss_update(s: StringName, t: float, d: float) -> void:
 				o.set_model("coin")
 	if s == &"strike" and attack_name == "sweep":
 		var ang := lerpf(-1.7, 1.7, clampf(t / move.active_s, 0.0, 1.0)) + pivot.rotation.y
-		var dir := Vector3(-sin(ang), 0, -cos(ang))
-		_chain_mesh.global_position = global_position + dir * SWEEP_REACH * 0.5 + Vector3(0, 0.5, 0)
-		_chain_mesh.rotation.y = ang
+		_chain_mesh.global_position = global_position + Vector3(0, 0.5, 0)
+		_chain_mesh.global_rotation = Vector3(0, ang + PI, 0)      # laid along its own +Z
 	elif _chain_mesh.visible:
 		_chain_mesh.visible = false
 	if s == &"recover" and phase == 3 and not _chained and MINE.has(attack_name) and t >= 0.3 and forced_attack == "":

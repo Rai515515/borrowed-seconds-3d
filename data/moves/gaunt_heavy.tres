@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"gaunt_heavy"
-animation = &"U2_OverhandThrow"
+animation = &"B3_Gauntlet_Heavy"
+anim_hit_s = 0.75
 damage = 62.0
 startup_s = 0.6
 active_s = 0.14

@@ -1,19 +1,24 @@
 class_name MissionTarget
 extends Node3D
 ## Something in the level the player breaks: a ledger relay, a repossession pod or a cracked wall.
-## Stand-in shapes until the final models arrive (order book 5.4, 5.6, 5.7); swap them in _look() / _broken_look().
+## Duet's models (order book 5.4, 5.6, 5.7); a crane motor, a pump or a power box still wears the plain shapes (`plain`).
+const MODEL := {"relay": "res://assets/models/props/bs3d_prop_ledger_relay.glb", "pod": "res://assets/models/props/bs3d_prop_repo_pod.glb",
+	"wall": "res://assets/models/props/bs3d_prop_break_wall.glb"}
 signal broken(target: MissionTarget)
 const HP := {"relay": 150.0, "pod": 170.0, "wall": 90.0}
 const SIZE := {"relay": Vector3(1.4, 2.4, 1.4), "pod": Vector3(1.4, 2.5, 1.4), "wall": Vector3(4.0, 3.6, 0.4)}
 var kind: String = "relay"
+var plain: bool = false
+var _hit_from: Vector3 = Vector3.BACK
 var inside: Node3D            # pod: who is locked in
 var health: HealthComponent
 var _done: bool = false
 var _look_n: Node3D
 var _solid: StaticBody3D
 
-static func make(what: String, parent: Node3D, at: Node3D) -> MissionTarget:
+static func make(what: String, parent: Node3D, at: Node3D, plain_look: bool = false) -> MissionTarget:
 	var t := MissionTarget.new()
+	t.plain = plain_look
 	t.kind = what
 	t.name = String(at.name) + "_target"
 	parent.add_child(t)
@@ -58,6 +63,7 @@ func receive_hit(info: HitInfo) -> bool:
 	health.damage(info.damage)
 	var side := info.source.global_position - global_position if is_instance_valid(info.source) else Vector3.FORWARD
 	side.y = 0
+	_hit_from = side.normalized()
 	HitSpark.spawn(get_tree().current_scene, global_position + side.normalized() * 0.7 + Vector3(0, 1.2, 0), Color(1.0, 0.4, 0.9) if kind == "relay" else Color(1.0, 0.75, 0.3), 1.5)
 	_look_n.scale = Vector3(1.05, 0.97, 1.05)
 	create_tween().tween_property(_look_n, "scale", Vector3.ONE, 0.12)
@@ -71,9 +77,13 @@ func _break() -> void:
 	for c in get_children():
 		if c is HurtboxComponent:
 			c.queue_free()
-	_solid.queue_free()
-	_look_n.queue_free()
-	_broken_look()
+	if plain or kind != "pod":          # the cell stays where it is, with its door open
+		_solid.queue_free()
+	if plain:
+		_look_n.queue_free()
+		_broken_look()
+	else:
+		_break_model()
 	for i in 3:
 		HitSpark.spawn(get_tree().current_scene, global_position + Vector3(0, 0.5 + i * 0.7, 0), Color(1.0, 0.8, 0.4), 2.2)
 	Sfx.play(get_tree().current_scene, "break")
@@ -98,9 +108,39 @@ func _part(root: Node3D, size: Vector3, pos: Vector3, col: Color, glow: float = 
 	mi.position = pos
 	mi.rotation.z = tilt
 
+func _break_model() -> void:
+	match kind:
+		"relay":
+			(_look_n.find_child("relay_whole", true, false) as Node3D).visible = false
+			(_look_n.find_child("relay_broken", true, false) as Node3D).visible = true
+		"pod":
+			create_tween().tween_property(_look_n.find_child("pod_door", true, false), "rotation:y", deg_to_rad(-105.0), 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		"wall":
+			(_look_n.find_child("wall_whole", true, false) as Node3D).visible = false
+			var push := (global_basis.inverse() * -_hit_from).normalized()
+			for i in range(1, 9):
+				var c := _look_n.find_child("wall_chunk_%02d" % i, true, false) as Node3D
+				c.visible = true
+				var land := c.position + push * randf_range(0.8, 2.4) + Vector3(randf_range(-0.4, 0.4), 0, 0)
+				var drop := 0.25 + c.position.y * 0.12
+				var tw := create_tween().set_parallel()
+				tw.tween_property(c, "position:x", land.x, drop)
+				tw.tween_property(c, "position:z", land.z, drop)
+				tw.tween_property(c, "position:y", 0.2, drop).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+				tw.tween_property(c, "rotation", Vector3(PI / 2 * signf(push.z), randf_range(-0.6, 0.6), 0), drop)
+				tw.chain().tween_interval(2.5)
+				tw.chain().tween_property(c, "scale", Vector3.ONE * 0.01, 0.4)
+				tw.chain().tween_callback(c.hide)
+
 func _look() -> void:
 	_look_n = Node3D.new()
 	add_child(_look_n)
+	if not plain:
+		var m := (load(MODEL[kind]) as PackedScene).instantiate() as Node3D
+		_look_n.add_child(m)
+		for n in m.find_children("*", "MeshInstance3D", true, false):
+			(n as Node3D).visible = not (n.name == &"relay_broken" or String(n.name).begins_with("wall_chunk"))
+		return
 	match kind:
 		"relay":
 			_part(_look_n, Vector3(1.4, 0.3, 1.4), Vector3(0, 0.15, 0), Color(0.2, 0.22, 0.28))
