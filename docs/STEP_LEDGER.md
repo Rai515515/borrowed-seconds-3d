@@ -206,4 +206,5 @@ Rahul's call: build the rest of the game now, do the hand test on the whole thin
 - [x] **T1** Title screen, credits, new endings.
 - [x] **B1** Bot plays all 12 missions (`tools/playtest_bot/campaign.sh`).
 - [x] **F1** Bookcases no longer freeze when leaned on; pause menu fits again; best-ending limit 30 borrowed seconds.
-- [ ] **A2** Put in Duet's Art Order Book 2 models when `bs3d_art_c*` appear in Drive.
+- [x] **A2** Duet Batches 4-7 in (see PROGRESS, 24 Dec).
+- [ ] **A3** Put in Duet's Art Order Book 2 models when `bs3d_art_c*` appear in Drive.

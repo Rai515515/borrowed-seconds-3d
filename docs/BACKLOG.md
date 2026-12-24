@@ -39,3 +39,5 @@
 - Vault pillars in The Drowned Bank can stand between camera and hero for a moment (they fade, but not fully).
 - Hand test, phone test and speed on the phone for Missions 4 to 12 and both new towns.
 - Real sounds and music: waiting for Rahul's style.
+- Not used yet: `bs3d_prop_consumables.glb` (shop shelf), `B3_Rewind_Dash`, `B3_Boss_Intro`. Old texture files beside replaced models are unused; ask Rahul before deleting them.
+- Clock tower model: gaps in the wall round the great clock, covered by `GreyLevel.clock_surround()`; asked Duet to close them.

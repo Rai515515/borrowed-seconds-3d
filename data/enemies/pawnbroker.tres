@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"pawnbroker"
-max_hp = 2600.0
+max_hp = 3200.0
 jog_speed = 2.8
 turn_rate = 8.0
 body_scale = 1.6

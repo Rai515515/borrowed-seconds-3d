@@ -1,4 +1,4 @@
-# BORROWED SECONDS 3D: Full Game Plan (draft 2, 23 Dec 2026)
+# BORROWED SECONDS 3D: Full Game Plan (draft 3, 24 Dec 2026)
 
 Replaces draft 1. **Spoilers.** Story details are in `BS3D_Story_Bible.md`.
 
@@ -99,7 +99,7 @@ After the end: credits, the market shows your ending, replays, Overtime (endless
 | Harbourmaster | Low anchor swing, lane charges, floor that rings | 🟡 stand-in |
 | Foreman | Rings that travel outward | 🟡 stand-in |
 | Echo | Fights like you, dodges like you | 🟡 stand-in |
-| Pawnbroker | All of it at once | 🟡 stand-in |
+| Pawnbroker | All of it at once, with hammer and chain | 🟢 Duet |
 
 ## 6. Where each part stands
 | Part | State |
@@ -107,7 +107,8 @@ After the end: credits, the market shows your ending, replays, Overtime (endless
 | All 12 missions start to finish | 🟢 |
 | 3 towns, stores, jobs, travel | 🟢 |
 | Title, credits, endings, memories | 🟢 |
-| New enemies, bosses, town people | 🟡 stand-in bodies until Duet delivers Art Order Book 2 |
+| Ito, his family, citizens, the clerk, the Pawnbroker, fists, pistol, sword, cells, relays, gates, clock tower, memory scenes | 🟢 Duet, in the game |
+| 7 new enemies, 3 act bosses, Mara in person, Orin, Ilse, Oru, Marrow, Tansy | 🟡 stand-in bodies until Duet delivers Art Order Book 2 |
 | Level art for all missions but the first | 🟡 built from simple pieces with real textures |
 | Sound and music | 🟡 placeholder. **Needs your pick of style** |
 | Played by a human | 🔴 |
@@ -117,7 +118,7 @@ After the end: credits, the market shows your ending, replays, Overtime (endless
 ## 7. What happens next
 | Step | Who | Done when |
 |---|---|---|
-| 1. Give Duet "Art Order Book 2" | Rahul | Files called `bs3d_art_c...` appear in Drive |
+| 1. Tell Duet to read "Art Order Book 2" and the note of 24 Dec | Rahul | Files called `bs3d_art_c...` appear in Drive |
 | 2. Put the models in | Claude Code | Checker passes, pictures look right |
 | 3. Play Missions 1 to 3 | Rahul | Notes on what feels bad |
 | 4. Fix feel everywhere at once | Claude Code | Second play feels better |
