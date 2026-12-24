@@ -31,7 +31,7 @@ func _ready() -> void:
 			b.note = "ROAD CLOSED"
 			b.disabled = true
 		else:
-			b.note = "NEXT MISSION" if id == next_town and Save.model.ending == "" else ""
+			b.note = "NEXT JOB" if id == next_town and Save.model.ending == "" else ""
 			b.pressed.connect(func() -> void:
 				close()
 				picked.emit(id))

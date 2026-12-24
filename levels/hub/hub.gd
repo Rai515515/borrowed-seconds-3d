@@ -224,12 +224,12 @@ func start_job(id: String) -> void:
 	_play_title_card("SIDE JOB\n" + String(Jobs.LIST[id]["name"]), "res://levels/missions/job.tscn")
 
 func toast(text: String) -> void:
-	var l := Ui.label(text, 34, Ui.BRASS, true, 10)
+	var l := Stamp.make(text, Ui.BRASS, 30)
 	l.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	l.offset_top = 150
 	hub_ui.add_child(l)
-	Sfx.play(self, "pickup")
+	Sfx.play(self, "stamp")
 	var tw := create_tween()
 	tw.tween_interval(1.8)
 	tw.tween_property(l, "modulate:a", 0.0, 0.5)
@@ -240,7 +240,7 @@ func _leave(next_scene: String) -> void:
 		return
 	_busy = true
 	_set_prompt({})
-	get_tree().change_scene_to_file(next_scene)
+	Wipe.go(self, next_scene)
 
 ## Short title card (dark cover + big name) that fades in, holds, then loads the next scene.
 func _play_title_card(title: String, next_scene: String) -> void:
@@ -251,29 +251,13 @@ func _play_title_card(title: String, next_scene: String) -> void:
 	var cl := CanvasLayer.new()
 	cl.layer = 50
 	add_child(cl)
-	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.02, 0.05, 0.0)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	cl.add_child(bg)
-	var lbl := VBoxContainer.new()
-	lbl.set_anchors_preset(Control.PRESET_CENTER)
-	lbl.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	lbl.grow_vertical = Control.GROW_DIRECTION_BOTH
-	lbl.add_theme_constant_override("separation", 6)
-	lbl.modulate.a = 0.0
-	cl.add_child(lbl)
-	var words := title.split("\n")
-	for i in words.size():          # small lines first ("ACT TWO: LOW TIDE"), the name itself last and big
-		var big := i == words.size() - 1
-		var w := Ui.label(words[i], 84 if big else 28, Ui.PAPER if big else Ui.BRASS, true)
-		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_child(w)
+	var pic: Texture2D = null
+	if next_scene.get_file().begins_with("mission_"):
+		pic = JobPhoto.texture(str(int(next_scene.get_file())))
+	TitleCard.open(cl, title, pic)
 	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(bg, "color:a", 1.0, 0.35)
-	tw.tween_property(lbl, "modulate:a", 1.0, 0.45).set_delay(0.25)
-	tw.chain().tween_interval(CARD_HOLD)
-	tw.chain().tween_callback(func() -> void: get_tree().change_scene_to_file(next_scene))
+	tw.tween_interval(CARD_HOLD + 0.8)
+	tw.tween_callback(func() -> void: Wipe.go(self, next_scene, true))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and not _busy and not _ui_open and not _beating:
@@ -308,7 +292,7 @@ func _make_prompt() -> void:
 
 func _register_interacts() -> void:
 	add_interact(&"shop", "Pawn & Seconds", level.get_node_or_null("shop_counter"), 1.7)
-	add_interact(&"board", "Mission Board", level.get_node_or_null("board_interact"), 2.4)
+	add_interact(&"board", "Job Board", level.get_node_or_null("board_interact"), 2.4)
 	add_interact(&"overtime", "Overtime", level.get_node_or_null("overtime_interact"), 2.0)
 	if HubStory.mara_here():
 		add_interact(&"mara", "Mara", level.get_node_or_null("npc_mara"), 2.7)
@@ -532,12 +516,13 @@ func _make_board_labels() -> void:
 		l.global_position = slot.global_position + slot.global_transform.basis.z * 0.04
 		l.global_rotation = slot.global_rotation
 		var rank := m.best_rank_of(id)
-		l.text = "%d\n%s" % [Campaign.number(id), rank if rank != "" else "--"]
-		l.font_size = 48
+		l.text = "JOB %d\n%s" % [Campaign.number(id), Standing.job(rank).replace(" IN ", "\nIN ") if rank != "" else "OPEN" if m.unlocked(id) else "LOCKED"]
+		l.font = Ui.TITLE
+		l.font_size = 30
 		l.pixel_size = 0.004
 		l.outline_size = 12
 		l.outline_modulate = Color(0, 0, 0, 0.95)
-		l.modulate = Color(1.0, 0.85, 0.35) if m.unlocked(id) else Color(0.62, 0.62, 0.72)
+		l.modulate = Standing.color(rank) if rank != "" else (Color(1.0, 0.85, 0.35) if m.unlocked(id) else Color(0.62, 0.62, 0.72))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		board_labels.append(l)
 

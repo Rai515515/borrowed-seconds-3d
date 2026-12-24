@@ -1,13 +1,20 @@
 class_name TicketRow
 extends Button
-## One line of a ticket: number, name, small print, and on the right a price, a rank or a note.
+## One line of a ticket: number, name, small print, and on the right a price, a stamp or a note. The lines are dealt out one
+## after another; the one you point at slides out and a glint runs over it.
 var lead: String = ""
 var title: String = ""
 var sub: String = ""
 var note: String = ""            # right side
 var note_col: Color = Ui.BRASS
 var chip: bool = false           # a chip before the note
+var seal: String = ""            # rating letter: a seal before the note
+var icon_tex: Texture2D
+var small_note: bool = false     # the note is plain small print
 var pips: Vector2i = Vector2i.ZERO     # filled, of
+var _in: float = 0.0
+var _lit: float = 0.0
+var _glint: float = 1.0
 
 static func make(t: String, s: String = "", n: String = "", h: float = 54.0) -> TicketRow:
 	var r := TicketRow.new()
@@ -18,16 +25,52 @@ static func make(t: String, s: String = "", n: String = "", h: float = 54.0) -> 
 	r.tooltip_text = ""
 	return r
 
+func _ready() -> void:
+	_in = -0.035 * get_index()
+	self_modulate.a = 0.0
+	focus_entered.connect(func() -> void:
+		_glint = 0.0
+		if _in >= 0.16:
+			Sfx.play(self, "tick"))
+
+## Already on the table: no arrival.
+func settle() -> void:
+	_in = 1.0
+	_glint = 1.0
+	self_modulate.a = 1.0
+	queue_redraw()
+
+func _process(delta: float) -> void:
+	var lit := 1.0 if has_focus() or is_hovered() else 0.0
+	if _in >= 0.16 and _lit == lit and _glint >= 1.0:
+		return
+	_in += delta
+	_lit = move_toward(_lit, lit, delta * 9.0)
+	_glint = minf(_glint + delta * 2.6, 1.0)
+	self_modulate.a = clampf(_in / 0.16, 0.0, 1.0)
+	queue_redraw()
+
 func _draw() -> void:
 	var lit := has_focus() or is_hovered() or button_pressed
 	var a := 0.40 if disabled else 1.0
 	var main := Ui.INK if lit else Color(Ui.PAPER, a)
 	var small := Color(Ui.INK, 0.78) if lit else Color(Ui.DIM, a)
-	var x := 20.0
+	var arrive := pow(1.0 - clampf(_in / 0.16, 0.0, 1.0), 2.0)
+	if _glint < 1.0 and lit:
+		var gx := lerpf(-60.0, size.x, _glint)
+		var d := size.y * TicketBox.LEAN
+		var x0 := clampf(gx + d, 5.0, size.x - d)
+		var x1 := clampf(gx + d + 34.0, 5.0, size.x - d)
+		if x1 > x0 + 1.0:
+			draw_colored_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(maxf(x1 - d, 5.0), size.y), Vector2(maxf(x0 - d, 5.0), size.y)]), Color(1, 1, 1, 0.55))
+	var x := 20.0 + 9.0 * _lit - 46.0 * arrive
 	var mid := size.y * 0.5
 	if lead != "":
 		Ui.text(self, Ui.TITLE, Vector2(x, mid + 9), lead, 24, Color(main, 0.55 * main.a) if not lit else Ui.INK)
 		x += 48.0
+	if icon_tex != null:
+		draw_texture_rect(icon_tex, Rect2(x - 4, mid - 20, 40, 40), false, Ui.INK if lit else Color(Ui.BRASS, a))
+		x += 50.0
 	if sub == "":
 		Ui.text(self, Ui.TITLE, Vector2(x, mid + 8), title, 22, main)
 	else:
@@ -41,9 +84,15 @@ func _draw() -> void:
 				draw_rect(p, Color(main, 0.5), false, 1.5)
 	if note != "":
 		var nc := Ui.INK if lit else Color(note_col, a)
-		var w := Ui.TITLE.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		var nx := size.x - 34 - w
-		Ui.text(self, Ui.TITLE, Vector2(nx, mid + 8), note, 22, nc)
+		var nfs := 22 if title != "" and lead == "" else 19
+		var nf: Font = Ui.TEXT if small_note else Ui.TITLE
+		if small_note:
+			nfs = 17
+		var w := nf.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
+		var nx := size.x - 34 - w + 46.0 * arrive
+		Ui.text(self, nf, Vector2(nx, mid + 8), note, nfs, nc)
+		if seal != "":
+			Standing.seal(self, Vector2(nx - 20, mid), 9.0, seal, nc)
 		if chip:
 			var c := Vector2(nx - 18, mid)
 			var pts := PackedVector2Array()

@@ -22,6 +22,9 @@ var line_w: float = 1.5
 var accent_w: float = 5.0
 var shadow: float = 0.0
 var max_lean: float = 26.0
+var print_tex: Texture2D          # banknote lines or paper grain over the fill
+var print_col: Color = Color.WHITE
+var print_px: float = 0.0          # width of one sheet in pixels (0 = stretched over the box)
 
 static func make(k: Kind, fill_c: Color, line_c: Color = Color.TRANSPARENT, accent_c: Color = Color.TRANSPARENT, pad: Vector2 = Vector2.ZERO) -> TicketBox:
 	var b := TicketBox.new()
@@ -88,6 +91,15 @@ func _draw(ci: RID, r: Rect2) -> void:
 		RenderingServer.canvas_item_add_polygon(ci, s, PackedColorArray([Color(0, 0, 0, 0.45)]))
 	if fill.a > 0.0:
 		RenderingServer.canvas_item_add_polygon(ci, p, PackedColorArray([fill]))
+	if print_tex != null:
+		var uv := PackedVector2Array()
+		var ts := print_tex.get_size()
+		for q in p:
+			if print_px > 0.0:           # laid from the bottom right corner, so the rosette stays in view
+				uv.append(Vector2.ONE + (q - r.end) / Vector2(print_px, print_px * ts.y / ts.x))
+			else:
+				uv.append((q - r.position) / r.size)
+		RenderingServer.canvas_item_add_polygon(ci, p, PackedColorArray([print_col]), uv, print_tex.get_rid())
 	if accent.a > 0.0:
 		if kind == Kind.SLANT:
 			RenderingServer.canvas_item_add_rect(ci, Rect2(r.position, Vector2(accent_w, r.size.y)), accent)

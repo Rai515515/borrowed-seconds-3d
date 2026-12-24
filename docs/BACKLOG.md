@@ -41,3 +41,7 @@
 - Real sounds and music: waiting for Rahul's style.
 - Not used yet: `bs3d_prop_consumables.glb` (shop shelf), `B3_Rewind_Dash`, `B3_Boss_Intro`. Old texture files beside replaced models are unused; ask Rahul before deleting them.
 - Clock tower model: gaps in the wall round the great clock, covered by `GreyLevel.clock_surround()`; asked Duet to close them.
+
+- Use Duet's `app_icon_512.png` and `feature_1024x500.jpg` (batch 8, Drive) when the store page is made.
+- Real sounds for the UI: stamp, tick, tempo up/down are placeholders made in code.
+- Check on a phone: small HUD text, and frame rate while the screen edge effect is on (debt, borrowing).

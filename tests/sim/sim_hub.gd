@@ -79,7 +79,7 @@ func run() -> void:
 	# ---- walk to the board, interact, pick Mission 1 ----
 	go(hub, Vector3(10.5, 0.05, 0), Vector3(1, 0, 0))
 	await frames(6)
-	check(hub.prompt.visible and hub.prompt.text == "E  Mission Board", "board prompt shows at board_interact")
+	check(hub.prompt.visible and hub.prompt.text == "E  Job Board", "board prompt shows at board_interact")
 	interact(hub)
 	await frames(4)
 	var board: MissionBoard = null
@@ -156,7 +156,7 @@ func run() -> void:
 		if c is Shop:
 			shop = c
 	check(shop != null and get_tree().paused, "shop opens at the counter and pauses the world")
-	check(shop.tab_buttons.size() == 3 and shop.tab_buttons[0].text == "Attributes" and shop.tab_buttons[1].text == "Moves" and shop.tab_buttons[2].text == "Consumables", "shop has Attributes / Moves / Consumables")
+	check(shop.tab_buttons.size() == 3 and shop.tab_buttons[0].text == "Body" and shop.tab_buttons[1].text == "Tricks" and shop.tab_buttons[2].text == "Pockets", "shop has Body / Tricks / Pockets")
 	shop.close()
 	await frames(5)
 	check(not get_tree().paused, "shop closes and the world resumes")

@@ -325,17 +325,17 @@ func start_arena(arena: int, first_wave: int = 0) -> void:
 	player.spawn_transform = Transform3D(Basis.IDENTITY, Vector3(gp.x, floor_y(Vector3(gp.x, zones[arena].global_position.y, gp.z - 2.5)) + 0.05, gp.z - 2.5))
 	if level.has_node("respawn_%02d" % (arena + 1)):
 		player.spawn_transform = Transform3D(Basis.IDENTITY, (level.get_node("respawn_%02d" % (arena + 1)) as Node3D).global_position + Vector3(0, 0.05, 0))
-	hud.show_banner("ARENA %d" % (arena + 1), 2.0)
+	hud.show_banner("THEY FOUND YOU" if arena == 0 else "MORE COLLECTORS", 2.0)
 	arena_started.emit(arena)
 	spawner.start_arena(arena, first_wave)
 
 func _on_wave_started(arena: int, wave: int, count: int) -> void:
 	if arena == spawner.waves.hold_arena:
-		hud.set_wave_text("Arena %d" % (arena + 1))
+		hud.set_wave_text("Block %d" % (arena + 1))
 		return
 	var total := spawner.waves.wave_count(arena)
-	hud.set_wave_text("Arena %d   Wave %d/%d   Enemies %d" % [arena + 1, wave + 1, total, count])
-	hud.show_banner("WAVE %d / %d" % [wave + 1, total], 1.5)
+	hud.set_wave_text("Round %d of %d     %d left" % [wave + 1, total, count])
+	hud.show_banner("ROUND %d OF %d" % [wave + 1, total], 1.5)
 
 func _on_wave_cleared(_arena: int, _wave: int) -> void:
 	hud.set_wave_text("")
@@ -352,11 +352,11 @@ func _on_arena_finished(arena: int) -> void:
 			story.start_boss()
 			return
 		state = &"final_clear"
-		hud.show_banner(story.text.texts.get("final_clear", "ARENA CLEAR"), 4.0)
+		hud.show_banner(story.text.texts.get("final_clear", "ACCOUNT CLOSED"), 4.0)
 		return
 	state = &"between"
 	next_arena = arena + 1
-	hud.show_banner("ARENA CLEAR - GO", 3.0)
+	hud.show_banner("BLOCK CLEAR - MOVE", 3.0)
 	set_gate(exit_gate(arena), true)
 	set_gate(entry_gate(arena + 1), true)
 
@@ -383,8 +383,8 @@ func _finish() -> void:
 		"grade": grade, "debt": TimeDebt.debt, "chips": pay["total"], "interest": pay["interest"]}
 	var secs := int(elapsed)
 	hud.hide_banner_now()
-	hud.show_clear("MISSION CLEAR        RANK %s\n\nClear time      %d:%02d\nHighest style   %s\nDamage taken    %d\nFalls           %d\nDebt left       %.1f s\nBorrowed        %.1f s\nChips            %d  (interest -%d)\nSaved total      %d" % [
-		grade, secs / 60, secs % 60, stats["rank"], int(damage_taken), deaths, TimeDebt.debt, TimeDebt.borrowed, pay["total"], pay["interest"], Save.model.chips])
+	hud.show_clear("JOB DONE        %s\n\nTime taken      %d:%02d\nBest tempo      %s\nDamage taken    %d\nFalls           %d\nDebt left       %.1f s\nBorrowed        %.1f s\nChips            %d  (interest -%d)\nSaved total      %d" % [
+		Standing.job(grade), secs / 60, secs % 60, Standing.TEMPO[StyleMeter.best_rank_index], int(damage_taken), deaths, TimeDebt.debt, TimeDebt.borrowed, pay["total"], pay["interest"], Save.model.chips])
 	hud.add_clear_button("Return to " + String(Campaign.TOWNS[_home()][0]), _return_to_hub)
 	mission_cleared.emit(stats)
 
@@ -397,7 +397,7 @@ func _return_to_hub() -> void:
 func _go_hub() -> void:
 	get_tree().paused = false
 	get_tree().root.set_meta("hub_spawn", "from_mission")
-	get_tree().change_scene_to_file(Campaign.TOWNS[_home()][1])
+	Wipe.go(self, Campaign.TOWNS[_home()][1])
 
 ## The town this mission started from.
 func _home() -> String:
@@ -412,7 +412,7 @@ func _on_player_respawned() -> void:
 		if story.boss_active:
 			story.restart_boss()
 			return
-		hud.show_banner("RETRY - ARENA %d" % (current_arena + 1) + ("" if current_arena == spawner.waves.hold_arena else ", WAVE %d" % (maxi(spawner.wave, 0) + 1)), 2.0)
+		hud.show_banner("WOUND BACK" + ("" if current_arena == spawner.waves.hold_arena else " - ROUND %d" % (maxi(spawner.wave, 0) + 1)), 2.0)
 		spawner.restart_wave(1.0)
 
 func _unhandled_input(event: InputEvent) -> void:

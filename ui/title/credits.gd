@@ -2,7 +2,7 @@ class_name Credits
 extends CanvasLayer
 ## Rolling credits. Any key or tap ends them.
 signal finished
-var label: Label
+var roll: VBoxContainer
 var t: float = 0.0
 
 static func open(parent: Node) -> Credits:
@@ -17,20 +17,30 @@ func _ready() -> void:
 	bg.color = Color(0.01, 0.01, 0.04, 0.96)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	label = Label.new()
-	label.text = (load("res://ui/title/title.gd") as GDScript).get_script_constant_map()["CREDITS"]
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 24)
-	label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	add_child(label)
-	label.position.y = 720
+	roll = VBoxContainer.new()
+	roll.add_theme_constant_override("separation", 2)
+	roll.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	roll.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	add_child(roll)
+	roll.add_child(TitleMark.new())
+	var words: String = (load("res://ui/title/title.gd") as GDScript).get_script_constant_map()["CREDITS"]
+	for block in words.split("\n\n").slice(1):       # each block: what, then who
+		var lines := block.strip_edges().split("\n")
+		var gap := Control.new()
+		gap.custom_minimum_size.y = 44
+		roll.add_child(gap)
+		for i in lines.size():
+			var head := i == 0 and lines.size() > 1
+			var l := Ui.label(lines[i], 18 if head else 32, Ui.BRASS if head else Ui.PAPER, true)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			roll.add_child(l)
+	roll.offset_top = 720
 
 func _process(delta: float) -> void:
 	t += delta
-	label.offset_top = 720.0 - t * 62.0
-	label.offset_bottom = label.offset_top + label.get_combined_minimum_size().y
-	if label.offset_bottom < -20.0:
+	roll.offset_top = 720.0 - t * 62.0
+	roll.offset_bottom = roll.offset_top + roll.get_combined_minimum_size().y
+	if roll.offset_bottom < -20.0:
 		_end()
 
 func _input(event: InputEvent) -> void:

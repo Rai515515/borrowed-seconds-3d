@@ -4,6 +4,9 @@ extends RefCounted
 ## your seconds are a dial. Fonts: "Borrowed Time", drawn for this game by tools/font/make_font.py.
 const TEXT: FontFile = preload("res://assets/fonts/BorrowedTime-Text.ttf")
 const TITLE: FontFile = preload("res://assets/fonts/BorrowedTime-Display.ttf")
+const SEAL: Texture2D = preload("res://assets/ui/seal.png")
+const GUILLOCHE: Texture2D = preload("res://assets/ui/guilloche.png")
+const PAPER_TEX: Texture2D = preload("res://assets/ui/paper.png")
 const INK := Color(0.050, 0.040, 0.085)        # night
 const INK2 := Color(0.115, 0.095, 0.165)
 const PAPER := Color(0.935, 0.885, 0.775)      # ticket paper: all reading text
@@ -14,7 +17,8 @@ const DEBT := Color(1.0, 0.27, 0.40)           # what you owe
 const LIFE := Color(0.58, 0.93, 0.62)
 const VOICE := {"MARA": TIME, "ITO": BRASS, "WEN": BRASS, "NILO": BRASS, "COLLECTOR": Color(1.0, 0.48, 0.32), "ORIN": Color(1.0, 0.62, 0.45),
 	"PAWNBROKER": Color(1.0, 0.82, 0.42), "OLD DEX": Color(1.0, 0.82, 0.42), "ECHO": Color(0.80, 0.62, 1.0), "PIP": Color(0.75, 1.0, 0.35),
-	"ORU": Color(1.0, 0.66, 0.30), "HARBOURMASTER": Color(0.55, 0.75, 1.0), "FOREMAN": Color(1.0, 0.42, 0.30)}
+	"ORU": Color(1.0, 0.66, 0.30), "HARBOURMASTER": Color(0.55, 0.75, 1.0), "FOREMAN": Color(1.0, 0.42, 0.30), "ILSE": Color(0.62, 0.92, 0.70),
+	"MARROW": Color(0.70, 0.82, 0.92), "TANSY": Color(1.0, 0.58, 0.77), "THE GIRL": Color(0.80, 0.84, 1.0)}
 static var _done: bool = false
 
 ## Puts the box shapes in the project theme (which already holds the font). Called once by the Save autoload.
@@ -49,11 +53,15 @@ static func ticket(accent: Color) -> TicketBox:
 	b.content_margin_top = 28
 	b.content_margin_bottom = 20
 	b.shadow = 7.0
+	b.print_tex = GUILLOCHE
+	b.print_col = Color(accent, 0.30)
+	b.print_px = 760.0
 	return b
 
 static func receipt() -> TicketBox:
 	var b := TicketBox.make(TicketBox.Kind.RECEIPT, PAPER, Color.TRANSPARENT, Color.TRANSPARENT, Vector2(26, 20))
 	b.shadow = 7.0
+	b.print_tex = PAPER_TEX
 	return b
 
 static func bar(fill_c: Color, back: bool) -> TicketBox:
@@ -80,6 +88,28 @@ static func on_paper(b: Button) -> void:
 		b.add_theme_stylebox_override(st[0], TicketBox.make(TicketBox.Kind.SLANT, st[1], Color.TRANSPARENT, BRASS, Vector2(18, 7)))
 	for c in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(c, PAPER)
+
+## Fills a speech slip: [photo, name, words].
+static func speech(panel: PanelContainer) -> Array:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	panel.add_child(h)
+	var ph := SpeakerPhoto.new()
+	ph.custom_minimum_size = Vector2(84, 84)
+	ph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(ph)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 1)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	var nm := label("", 16, PAPER, true, 6)
+	v.add_child(nm)
+	var words := label("", 20, PAPER, false, 6)
+	words.custom_minimum_size = Vector2(590, 0)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(words)
+	return [ph, nm, words]
 
 static func voice(who: String) -> Color:
 	return VOICE.get(who, PAPER)
@@ -115,7 +145,45 @@ static func modal(layer: CanvasLayer, panel: PanelContainer, accent: Color, min_
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", gap)
 	panel.add_child(v)
+	arrive(panel, shade)
 	return v
+
+## A ticket is slapped on the counter: a little too big and crooked, then straight.
+static func arrive(panel: Control, shade: Control = null) -> void:
+	panel.modulate.a = 0.0
+	var tw := panel.create_tween().set_parallel(true)
+	tw.tween_method(func(k: float) -> void:
+		panel.pivot_offset = panel.size * 0.5
+		panel.scale = Vector2.ONE * lerpf(1.07, 1.0, k)
+		panel.rotation = lerpf(-0.022, 0.0, k)
+		panel.modulate.a = minf(k * 2.0, 1.0), 0.0, 1.0, 0.20).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	if shade != null:
+		shade.modulate.a = 0.0
+		tw.tween_property(shade, "modulate:a", 1.0, 0.15)
+	Sfx.play(panel, "tick")
+
+static var _photos: Dictionary = {}
+static var _pictures: Dictionary = {}
+
+## Duet's pictures for what you can buy ("vitality", "coffee"...) and pick up ("rush"); a small seal for the rest.
+static func picture(id: String) -> Texture2D:
+	if not _pictures.has(id):                # kept, or a picture drawn only once is freed before the screen shows it
+		_pictures[id] = SEAL
+		for kind in ["attr", "move", "item", "pow"]:
+			var path := "res://assets/ui/icons/%s_%s.png" % [kind, id]
+			if ResourceLoader.exists(path):
+				_pictures[id] = load(path)
+	return _pictures[id]
+
+## Ticket photo of a speaker, or null. Mara is a voice with a stolen face until you meet her in Winder's Row.
+static func photo(who: String) -> Texture2D:
+	var f := who.to_lower().replace(" ", "_").replace("-", "_")
+	if f == "mara" and Save.model.talked("arrived_row"):
+		f = "mara_real"
+	if not _photos.has(f):
+		var path := "res://assets/ui/portraits/%s.png" % f
+		_photos[f] = load(path) if f != "" and ResourceLoader.exists(path) else null
+	return _photos[f]
 
 ## A chip: the six-sided coin of the city.
 static func chip(c: CanvasItem, at: Vector2, r: float, col: Color) -> void:

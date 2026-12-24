@@ -5,6 +5,7 @@ var objective: Label
 var sub_panel: PanelContainer
 var sub_name: Label
 var sub_text: Label
+var photo: SpeakerPhoto
 var _lines: Array = []          # queued [speaker, text] lines for the typewriter
 var _line_t: float = 0.0
 const CHARS_PER_S := 40.0
@@ -27,15 +28,10 @@ func _ready() -> void:
 	sub_panel.offset_bottom = -40
 	sub_panel.visible = false
 	sub_panel.add_theme_stylebox_override("panel", Ui.slip())
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 1)
-	sub_panel.add_child(v)
-	sub_name = Ui.label("", 16, Ui.PAPER, true)
-	v.add_child(sub_name)
-	sub_text = Ui.label("", 20)
-	sub_text.custom_minimum_size = Vector2(690, 0)
-	sub_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(sub_text)
+	var parts := Ui.speech(sub_panel)
+	photo = parts[0]
+	sub_name = parts[1]
+	sub_text = parts[2]
 	add_child(sub_panel)
 	StoryData.place_subtitle(sub_panel, sub_text)
 
@@ -67,6 +63,8 @@ func _process(delta: float) -> void:
 		(sub_panel.get_theme_stylebox("panel") as TicketBox).accent = Ui.voice(sub_name.text)
 	sub_text.text = StoryData.with_keys(String(line[1]))
 	_line_t += delta
+	photo.show_who(sub_name.text)
+	photo.talking = sub_text.visible_ratio < 1.0
 	sub_text.visible_characters = int(_line_t * CHARS_PER_S)
 	if _line_t > String(line[1]).length() / CHARS_PER_S + 1.8:
 		_lines.pop_front()

@@ -25,15 +25,17 @@ func _ready() -> void:
 	if OS.get_environment("SHOT_TOUCH") != "":
 		(load("res://ui/touch/touch_controls.gd") as GDScript).force = true
 	for id in ["1", "2", "3", "6"]:
-		Save.model.record_clear(id, ["A", "S", "B", "SS"][randi() % 4], 233.0)
+		Save.model.record_clear(id, {"1": "S", "2": "B", "3": "SSS", "6": "A"}[id], 233.0)
 	for f in ["opening", "hub_first_visit", "hub_after_first", "overtime_seen", "arrived_tide", "arrived_row"]:
 		Save.model.mark_talked(f)
 	Save.model.chips = 640
 	Save.model.levels["vitality"] = 2
 	Save.model.moves["gauntlets"] = true
 	await open("res://ui/title/title.tscn")
+	await get_tree().create_timer(0.6).timeout
 	await snap("01_title")
 	var ip := InfoPanel.open(world, "Start again from the beginning?\n\nYour old game will be replaced.", "Yes, start again")
+	await get_tree().create_timer(0.4).timeout
 	await snap("02_question")
 	ip.close()
 	await open("res://levels/hub/hub.tscn")
@@ -44,21 +46,23 @@ func _ready() -> void:
 	for s in [["04_board", func() -> Node: return MissionBoard.open(world, "market")], ["05_shop", func() -> Node: return Shop.open(world, "pawn")],
 			["06_stall", func() -> Node: return Shop.open(world, "gunsmith")], ["07_travel", func() -> Node: return TravelPanel.open(world, "market")]]:
 		var p: Node = s[1].call()
+		await get_tree().create_timer(0.6).timeout
 		await snap(s[0])
 		p.close()
 		await get_tree().process_frame
-	world._play_title_card("ACT TWO: LOW TIDE\nDEAD FREIGHT", "res://ui/title/title.tscn")
-	await get_tree().create_timer(0.6).timeout
+	world._play_title_card("ACT TWO: LOW TIDE\nDEAD FREIGHT", "res://levels/missions/mission_06.tscn")
+	await get_tree().create_timer(0.95).timeout
 	await snap("08_title_card")
 	world.set_process(false)
 	await open("res://levels/missions/mission_01.tscn")
 	var hud := world.get_node("Hud") as Hud
 	TimeDebt.seconds = 6.4
-	StyleMeter.points = 460.0
+	StyleMeter.points = 1180.0
+	StyleMeter._update_rank()
 	hud.debug_stress()
 	hud.set_objective("Clear the yard and free the crew")
-	hud._banner_queue.clear()
-	hud.banner.text = "ARENA CLEAR"
+	hud.hide_banner_now()
+	hud.show_banner("BLOCK CLEAR - MOVE", 3.0)
 	hud._line_t = 4.0
 	await get_tree().create_timer(0.7).timeout
 	await snap("09_fight")
@@ -75,19 +79,23 @@ func _ready() -> void:
 	boss.health.damage(300.0)
 	boss.stagger = 60.0
 	world.get_node("Player").health.damage(62.0)
+	await get_tree().create_timer(0.6).timeout
 	await snap("10_boss_debt")
 	hud.set_boss(null)
 	boss.queue_free()
-	hud.show_clear("MISSION CLEAR        RANK S\n\nClear time      4:33\nHighest style   SS\nDamage taken    189\nFalls           0\nDebt left       0.5 s\nBorrowed        12.4 s\nChips            646  (interest -72)\nSaved total      1286")
+	hud.show_clear("JOB DONE        PAID IN FULL\n\nTime taken      4:33\nBest tempo      RACING\nDamage taken    189\nFalls           0\nDebt left       0.5 s\nBorrowed        12.4 s\nChips            646  (interest -72)\nSaved total      1286")
 	hud.add_clear_button("Return to The Night Market", func() -> void: pass)
+	await get_tree().create_timer(2.0).timeout
 	await snap("11_rank")
 	hud.hide_clear()
 	var pm := PauseMenu.open(world)
+	await get_tree().create_timer(0.4).timeout
 	await snap("12_pause")
 	pm._open_touch_page()
 	await snap("13_touch_page")
 	pm.close()
 	var ec := EndingChoice.open(world, load("res://data/story/mission_05_story.tres"), true)
+	await get_tree().create_timer(0.4).timeout
 	await snap("14_ending")
 	ec._pick("pay")
 	var mem := (load("res://ui/memory/memory_m2.tscn") as PackedScene).instantiate() as MemoryPlayer
@@ -96,6 +104,24 @@ func _ready() -> void:
 	mem.t = 9.0
 	await snap("15_memory")
 	mem.queue_free()
+	var w := Wipe.new()
+	add_child(w)
+	w.mat.set_shader_parameter("aspect", 1.78)
+	w._set_k(0.38)
+	await snap("17_wipe")
+	w.queue_free()
+	TimeDebt.debt = 0.0
+	TimeDebt.seconds = 7.0
+	TimeDebt.overclock = true
+	StyleMeter.points = 300.0
+	StyleMeter._update_rank()
+	await get_tree().create_timer(0.35).timeout
+	hud.set_process(false)
+	TimeDebt.overclock = true
+	hud.fx.step(1.0, null)
+	await snap("18_borrow")
+	TimeDebt.overclock = false
+	hud.set_process(true)
 	var cr := Credits.open(world)
 	cr.t = 9.0
 	await snap("16_credits")

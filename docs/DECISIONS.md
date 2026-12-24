@@ -71,3 +71,7 @@ Rahul: a different main twist, either road (play very well OR borrow little) ope
 
 ## 2026-12-24 - Own typeface and UI look (Rahul's ask)
 Typeface "Borrowed Time" (Text + Display), drawn by `tools/font/make_font.py`; nothing copied from another font. UI kit in `ui/theme/`: `Ui` (colours, helpers), `TicketBox` (shapes), `TicketRow` (menu lines). Project theme `ui/theme/game_theme.tres` holds the font, `Ui.install()` (called by Save) adds the boxes. Chakra Petch is no longer used; its files are still in `assets/fonts` (it never showed before: the setting stood in the wrong section of project.godot).
+
+## 2026-12-24 - Own ratings instead of D..SSS (Rahul's ask)
+Words live in `data/standing.gd`. Fight = Tempo: LATE, WAKING, TICKING, ON TIME, AHEAD, RACING, TIMELESS. Job = stamp: DEFAULTED, OVERDUE, PART PAID, PAID, PAID IN FULL, IN CREDIT, DEBT FREE. The letters stay inside the code and saves only, so old saves work and no numbers changed. The better ending still needs index 4 or more everywhere: PAID IN FULL.
+UI effects kit in `ui/fx/`: Wipe (every scene change), ScreenFx (screen edge), Headline (falling letters), Stamp, SpeakerPhoto. Pictures in `assets/ui` are printed by `tools/ui_art/make_ui_art.py` from `tools/shot/shot_portraits.tscn` and `shot_jobs.tscn`; run again when new models arrive.

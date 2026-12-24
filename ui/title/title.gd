@@ -33,10 +33,16 @@ func _ready() -> void:
 func _build_menu() -> void:
 	ui = CanvasLayer.new()
 	add_child(ui)
-	var shade := ColorRect.new()
-	shade.color = Color(Ui.INK, 0.72)
-	shade.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-	shade.offset_right = 600
+	var shade := Control.new()          # the dark side of the picture, cut at one o'clock
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.draw.connect(func() -> void:
+		var h := shade.size.y
+		var d := h * TicketBox.LEAN
+		shade.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(500 + d, 0), Vector2(500, h), Vector2(0, h)]), Color(Ui.INK, 0.80))
+		shade.draw_line(Vector2(500 + d, 0), Vector2(500, h), Ui.BRASS, 5.0, true)
+		shade.draw_line(Vector2(520 + d, 0), Vector2(520, h), Color(Ui.BRASS, 0.45), 1.5, true)
+		shade.draw_texture_rect(Ui.SEAL, Rect2(-190, h - 390, 560, 560), false, Color(Ui.BRASS, 0.20)))
 	ui.add_child(shade)
 	menu = VBoxContainer.new()
 	menu.position = Vector2(64, 84)
@@ -48,30 +54,28 @@ func _build_menu() -> void:
 	menu.add_child(gap)
 	var started := Save.model.missions_cleared > 0 or Save.model.talked("hub_first_visit")
 	if started:
-		first = _button("CONTINUE   %d/%d" % [Campaign.number(Campaign.next_mission()), Campaign.ORDER.size()], _continue)
-	var fresh := _button("NEW GAME", _new_game.bind(started))
+		first = _button("CLOCK BACK IN", _continue, "continue, job %d of %d" % [Campaign.number(Campaign.next_mission()), Campaign.ORDER.size()])
+	var fresh := _button("TAKE A LOAN", _new_game.bind(started), "new game")
 	if first == null:
 		first = fresh
-	_button("CONTROLS", _controls)
-	_button("CREDITS", _credits)
+	_button("HOW IT WORKS", _controls, "controls")
+	_button("SIGNED BY", _credits, "credits")
 	if not OS.has_feature("web") and not OS.has_feature("mobile"):
-		_button("QUIT", func() -> void: get_tree().quit())
+		_button("CLOCK OUT", func() -> void: get_tree().quit(), "quit")
 	first.grab_focus()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
-func _button(text: String, act: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(430, 52)
-	b.add_theme_font_override("font", Ui.TITLE)
-	b.add_theme_font_size_override("font_size", 24)
+func _button(text: String, act: Callable, plain: String) -> Button:
+	var b := TicketRow.make(text, "", plain, 54)
+	b.custom_minimum_size.x = 540
+	b.small_note = true
+	b.note_col = Ui.DIM
 	b.pressed.connect(act)
 	menu.add_child(b)
 	return b
 
 func _continue() -> void:
-	get_tree().change_scene_to_file(Campaign.TOWNS[Save.model.town if Campaign.TOWNS.has(Save.model.town) else "market"][1])
+	Wipe.go(self, Campaign.TOWNS[Save.model.town if Campaign.TOWNS.has(Save.model.town) else "market"][1])
 
 func _new_game(ask: bool) -> void:
 	if not ask:
@@ -83,7 +87,7 @@ func _new_game(ask: bool) -> void:
 
 func _start_fresh() -> void:
 	Save.new_game()
-	get_tree().change_scene_to_file(Campaign.TOWNS["market"][1])
+	Wipe.go(self, Campaign.TOWNS["market"][1])
 
 func _controls() -> void:
 	var touch: bool = (load("res://ui/touch/touch_controls.gd") as GDScript).wanted()

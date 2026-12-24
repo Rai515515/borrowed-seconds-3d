@@ -209,4 +209,6 @@ Rahul's call: build the rest of the game now, do the hand test on the whole thin
 - [x] **A2** Duet Batches 4-7 in (see PROGRESS, 24 Dec).
 - [ ] **A3** Put in Duet's Art Order Book 2 models when `bs3d_art_c*` appear in Drive.
 - [x] **U1** Own typeface and new UI on every screen: title, HUD (wrist dial, rank stamp), receipts, shops, board, travel, pause, endings, touch buttons with pictures. Pictures: `tools/shot/shot_ui.tscn` (SHOT_TOUCH=1 for the phone layout).
-- [ ] **U2** Speaker portraits in the dialogue slip when Duet sends `por_*`.
+- [x] **U2** Speaker portraits in the dialogue slip (27 people, from the game's models and Duet's batch 8).
+- [x] **U3** Own ratings (Tempo and job stamps), effects kit, job pictures, title cards, new pause page.
+- [ ] **U4** When new models arrive: photograph portraits and job pictures again.

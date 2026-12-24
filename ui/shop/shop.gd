@@ -2,7 +2,7 @@ class_name Shop
 extends CanvasLayer
 ## "Pawn & Seconds". Three tabs; keyboard (arrows / WASD, Enter, Esc) or pad (stick, A, Start).
 signal closed
-const TABS := ["Attributes", "Moves", "Consumables"]
+const TABS := ["Body", "Tricks", "Pockets"]
 var tab: int = 0
 var store: String = "pawn"
 var tab_buttons: Array[Button] = []
@@ -90,6 +90,7 @@ func row_for(id: String) -> TicketRow:
 	var r := TicketRow.make(entry["name"], entry["effect"] + ("   [%s]" % how if how != "" else ""), note, 56)
 	r.chip = price >= 0
 	r.pips = pips
+	r.icon_tex = Ui.picture(id)
 	if price < 0:
 		r.note_col = Ui.LIFE
 	return r
@@ -112,6 +113,7 @@ func show_tab(t: int) -> void:
 func purchase(id: String) -> void:
 	var idx := ids_in(tab).find(id)
 	var had: bool = Save.model.owns(id)
+	var before: int = Save.model.chips
 	if ShopData.COATS.has(id) and (had or Save.buy(id)):
 		Save.model.coat = "" if Save.model.coat == id else id
 		Save.write()
@@ -122,7 +124,26 @@ func purchase(id: String) -> void:
 	else:
 		Sfx.play(self, "block")
 	show_tab(tab)
-	(list.get_child(idx) as Button).grab_focus()
+	var row := list.get_child(idx) as Button
+	for r in list.get_children():
+		(r as TicketRow).settle()        # the list is only dealt out when a tab opens
+	row.grab_focus()
+	if Save.model.chips < before:
+		_sold(row, before)
+
+## SOLD: stamped over the line, and the chips run down.
+func _sold(row: Button, before: int) -> void:
+	var st := Stamp.make("SOLD", Ui.DEBT, 32)
+	row.add_child(st)
+	st.reset_size()
+	st.position = Vector2(row.size.x * 0.58, (row.size.y - st.custom_minimum_size.y) * 0.5)
+	st.hit.connect(func() -> void: Sfx.play(self, "stamp"))
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void: chips_label.text = "%d CHIPS" % int(k), float(before), float(Save.model.chips), 0.4)
+	tw.tween_interval(0.7)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(st):
+			st.create_tween().tween_property(st, "modulate:a", 0.0, 0.25))
 
 func close() -> void:
 	get_tree().call_group("hud", "pop_modal", self)

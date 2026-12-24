@@ -25,7 +25,7 @@ static func place_subtitle(panel: Control, text: Label) -> void:
 	panel.offset_right = 370
 	panel.offset_top = 104
 	panel.offset_bottom = 104
-	text.custom_minimum_size.x = 630
+	text.custom_minimum_size.x = 548
 	text.add_theme_font_size_override("font_size", 18)
 	(panel.get_theme_stylebox("panel") as StyleBox).set_content_margin_all(6)
 	(panel.get_theme_stylebox("panel") as StyleBox).content_margin_left = 18

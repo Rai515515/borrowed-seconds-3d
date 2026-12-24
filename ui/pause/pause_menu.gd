@@ -22,7 +22,7 @@ static func open(parent: Node) -> PauseMenu:
 	parent.add_child(p)
 	return p
 
-func _line(box: VBoxContainer, text: String, dim: bool = false, size: int = 17) -> Label:
+func _line(box: Control, text: String, dim: bool = false, size: int = 17) -> Label:
 	var l := Label.new()
 	l.text = text
 	Ui.style(l, size, Ui.PAPER, size >= 30)
@@ -31,6 +31,50 @@ func _line(box: VBoxContainer, text: String, dim: bool = false, size: int = 17) 
 	box.add_child(l)
 	return l
 
+func _button(box: VBoxContainer, text: String, act: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size.y = 50
+	Ui.style(b, 22, Ui.PAPER, true)
+	b.remove_theme_color_override("font_color")
+	b.pressed.connect(act)
+	box.add_child(b)
+	return b
+
+## A key cap and what it does.
+func _key(box: VBoxContainer, key: String, what: String, dim: bool = false) -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	if dim:
+		h.modulate.a = 0.5
+	box.add_child(h)
+	var k := Ui.label(key, 15, Ui.BRASS if not dim else Ui.DIM, true)
+	var sb := TicketBox.make(TicketBox.Kind.SLANT, Color(Ui.INK2, 0.95), Color(Ui.BRASS, 0.5), Color.TRANSPARENT, Vector2(9, 3))
+	sb.content_margin_right = 20
+	k.add_theme_stylebox_override("normal", sb)
+	k.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(k)
+	var w := Ui.label(what, 17)
+	w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	h.add_child(w)
+
+## What you bought for your body: name and three marks.
+class Gauge extends Control:
+	var words := ""
+	var n := 0
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, 22)
+	func _draw() -> void:
+		Ui.text(self, Ui.TEXT, Vector2(4, 17), words, 17, Ui.PAPER if n > 0 else Ui.DIM)
+		for i in 3:
+			var r := Rect2(size.x - 86 + i * 28, 5, 22, 12)
+			if i < n:
+				draw_rect(r, Ui.BRASS)
+			else:
+				draw_rect(r, Color(Ui.PAPER, 0.35), false, 1.5)
+
 func _ready() -> void:
 	layer = 25
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -38,47 +82,48 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().call_group("hud", "push_modal", self)
 	panel = PanelContainer.new()
-	var root := Ui.modal(self, panel, Ui.TIME, Vector2(700, 0), 0)
+	var root := Ui.modal(self, panel, Ui.TIME, Vector2(1060, 0), 0)
 	(panel.get_theme_stylebox("panel") as TicketBox).content_margin_top = 24
 	main_box = VBoxContainer.new()
 	root.add_child(main_box)
 	var m: SaveModel = Save.model
-	_line(main_box, "PAUSED", false, 30)
-	_line(main_box, "%d CHIPS" % m.chips).add_theme_color_override("font_color", Ui.BRASS)
-	var levels: Array[String] = []        # four to a line: one each made the last button leave the screen
-	for id in ShopData.ATTRIBUTES:
-		levels.append("%s %d/3" % [ShopData.ATTRIBUTES[id]["name"], m.level(id)])
-	for i in range(0, levels.size(), 4):
-		_line(main_box, " · ".join(levels.slice(i, i + 4)))
-	_line(main_box, "")
 	var touch_ui: bool = TouchRef.wanted()
+	var head := HBoxContainer.new()
+	main_box.add_child(head)
+	_line(head, "TIME OUT", false, 40).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_line(head, "%d CHIPS" % m.chips, false, 30).add_theme_color_override("font_color", Ui.BRASS)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 34)
+	main_box.add_child(cols)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size.x = 400
+	left.add_theme_constant_override("separation", 10)
+	cols.add_child(left)
+	var resume := _button(left, "Resume" if touch_ui else "Resume (Esc)", close)
+	_button(left, "Touch controls", _open_touch_page)
+	var in_town := get_tree().current_scene != null and "town_id" in get_tree().current_scene
+	_button(left, "Save and go to the title" if in_town else "Walk out on the job", _return_to_hub)
+	for id in ShopData.ATTRIBUTES:
+		var g := Gauge.new()
+		g.words = ShopData.ATTRIBUTES[id]["name"]
+		g.n = m.level(id)
+		left.add_child(g)
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 5)
+	cols.add_child(right)
 	if touch_ui:   # BATCH 2 P1.5: touch hints instead of keyboard hints
-		_line(main_box, "Left half: drag to move · Right half: drag to look")
-		_line(main_box, "Right side: ATTACK · DODGE · JUMP · Pause button top-right")
-		_line(main_box, "GUN fires · LOCK locks on · hold BORROW to slow time · hold HEAL to heal")
+		_line(right, "Left half: drag to move.  Right half: drag to look.")
+		_line(right, "Hold BORROW to slow time.  Hold HEAL to heal.")
 	else:
-		_line(main_box, "J attack x4 · J J pause J rush · hold J heavy · K Tick · Shift dodge · Space jump")
-		_line(main_box, "Lock (Q) + S + J launcher · Lock + W + J stinger · in the air Lock + S + J helm breaker")
-		_line(main_box, "Hold E Overclock (slows enemies, burns Seconds) · hold F heal (3 Seconds)")
-	_line(main_box, "")
+		for k in [["J x4", "Slash.  J J, wait, J = flurry.  Hold J = heavy"], ["K", "Tick pistol"], ["Shift", "Dodge.  Just in time saves a second"], ["Q", "Lock on"],
+				["Q + S + J", "Launch.  In the air: helm breaker"], ["Q + W + J", "Stinger"], ["E", "Hold to borrow time"], ["F", "Hold to heal, 3 seconds"]]:
+			_key(right, k[0], k[1])
 	for id in ShopData.MOVES:
 		var mv: Dictionary = ShopData.MOVES[id]
 		var owned := m.owns(id)
 		var input_txt: String = String(mv.get("touch_input", mv["input"])) if touch_ui else String(mv["input"])
-		_line(main_box, "%s  [%s]  %s" % [mv["name"], input_txt, "" if owned else "- %d chips at the shop" % mv["price"]], not owned)
-	var resume := Button.new()
-	resume.text = "Resume" if touch_ui else "Resume (Esc)"
-	resume.pressed.connect(close)
-	main_box.add_child(resume)
-	var touch_btn := Button.new()
-	touch_btn.text = "Touch controls"
-	touch_btn.pressed.connect(_open_touch_page)
-	main_box.add_child(touch_btn)
-	var back := Button.new()
-	var in_town := get_tree().current_scene != null and "town_id" in get_tree().current_scene
-	back.text = "Save and go to the title screen" if in_town else "Leave the mission"
-	back.pressed.connect(_return_to_hub)
-	main_box.add_child(back)
+		_key(right, input_txt, String(mv["name"]) + ("" if owned else "   (%d chips)" % mv["price"]), not owned)
 	resume.grab_focus()
 	(load("res://ui/touch/touch_controls.gd") as GDScript).fit(self)
 
@@ -95,8 +140,8 @@ func _close_touch_page() -> void:
 	if touch_page != null:
 		touch_page.visible = false
 	main_box.visible = true
-	var b := main_box.get_child(0) as Button
-	for c in main_box.get_children():
+	var b: Button = null
+	for c in main_box.find_children("*", "Button", true, false):
 		if c is Button and (c as Button).text.begins_with("Resume"):
 			b = c
 	if b != null:
@@ -176,10 +221,10 @@ func _return_to_hub() -> void:
 	var here := get_tree().current_scene
 	if here != null and "town_id" in here:
 		Save.write()
-		get_tree().change_scene_to_file("res://ui/title/title.tscn")
+		Wipe.go(here, "res://ui/title/title.tscn")
 		return
 	var mc := here.get_node_or_null("MissionController") if here != null else null
-	get_tree().change_scene_to_file(Campaign.TOWNS[mc._home() if mc != null else "market"][1])
+	Wipe.go(here, Campaign.TOWNS[mc._home() if mc != null else "market"][1])
 
 func close() -> void:
 	Save.model.touch = TS.to_dict()

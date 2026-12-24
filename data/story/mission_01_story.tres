@@ -13,7 +13,7 @@ texts = {
 "boss_retry": "RETRY - THE COLLECTOR",
 "boss_down": "THE COLLECTOR IS DOWN",
 "boss_cracked": "MASK CRACKED",
-"final_clear": "ARENA CLEAR - head for the pawn shop"
+"final_clear": "BLOCK CLEAR - head for the pawn shop"
 }
 lines = {
 "intro": [["MARA", "Straight on, Dex. Somebody is shouting at Ito, and that is my job."], ["MARA", "Your wrist says ten. Hit people and it goes up. I did not design it. Well."]],

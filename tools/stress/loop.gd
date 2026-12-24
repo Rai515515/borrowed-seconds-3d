@@ -14,7 +14,7 @@ func frames(n: int) -> void:
 
 func in_scene(path: String) -> bool:
 	var s := get_tree().current_scene
-	for i in 600:
+	for i in 2400:         # the first clear plays a memory scene on the way home
 		s = get_tree().current_scene
 		if s != null and s.scene_file_path == path:
 			await frames(5)

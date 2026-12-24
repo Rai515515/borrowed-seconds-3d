@@ -57,7 +57,7 @@ func _refresh() -> void:
 	debt_value.text = "%.1f" % TimeDebt.debt
 	chips_label.text = "CHIPS  %d" % Save.model.chips
 	var r := _best_rank()
-	rank_label.text = "BEST RANK  %s" % (r if r != "" else "-")
+	rank_label.text = Standing.job(r) if r != "" else "NO RECORD"
 	# Render the viewport only when something changed (or flickers): idle tower = 0 extra draw calls.
 	var sig := sec_value.text + "|" + debt_value.text + "|" + chips_label.text + "|" + rank_label.text
 	if sig == _last_sig and _last_mod.is_equal_approx(modulate):
