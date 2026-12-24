@@ -136,7 +136,14 @@ func _sold(row: Button, before: int) -> void:
 	var st := Stamp.make("SOLD", Ui.DEBT, 32)
 	row.add_child(st)
 	st.reset_size()
-	st.position = Vector2(row.size.x * 0.58, (row.size.y - st.custom_minimum_size.y) * 0.5)
+	st.anchor_left = 0.60          # by anchors: the fresh row has no width yet
+	st.anchor_right = 0.60
+	st.anchor_top = 0.5
+	st.anchor_bottom = 0.5
+	st.offset_left = 0.0
+	st.offset_right = st.custom_minimum_size.x
+	st.offset_top = -st.custom_minimum_size.y * 0.5
+	st.offset_bottom = st.custom_minimum_size.y * 0.5
 	st.hit.connect(func() -> void: Sfx.play(self, "stamp"))
 	var tw := create_tween()
 	tw.tween_method(func(k: float) -> void: chips_label.text = "%d CHIPS" % int(k), float(before), float(Save.model.chips), 0.4)
