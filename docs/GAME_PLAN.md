@@ -1,6 +1,6 @@
-# BORROWED SECONDS 3D: Full Game Plan (draft 3, 24 Dec 2026)
+# BORROWED SECONDS 3D: Full Game Plan (draft 4, 25 Dec 2026)
 
-Replaces draft 1. **Spoilers.** Story details are in `BS3D_Story_Bible.md`.
+Replaces draft 3. **Spoilers.** Story details are in `BS3D_Story_Bible.md`.
 
 | Mark | Meaning |
 |---|---|
@@ -19,7 +19,7 @@ Replaces draft 1. **Spoilers.** Story details are in `BS3D_Story_Bible.md`.
 | People to talk to | 3 | about 20 |
 | Stores | 1 | 6 |
 | Side jobs | 0 | 9 |
-| Endings | 3 | 3, all rewritten |
+| Endings | 3 | 1, plus an earned extra scene |
 | Title screen, credits | no | yes |
 
 ## 2. The game from first screen to last
@@ -27,7 +27,7 @@ Replaces draft 1. **Spoilers.** Story details are in `BS3D_Story_Bible.md`.
 | # | Mission | Only here | New enemy | Ends with |
 |---|---|---|---|---|
 | 1 | First Loan | Street chase, hold the court | Clocker, Rusher, Pinger | Boss: the Collector. Memory 1 |
-| 2 | Interest Rates | Rooftops, 3 relays, hold the roof | Winder | The Collector only watches. Memory 2 |
+| 2 | Interest Rates | Rooftops, 3 relays, hold the roof | Winder | Memory 2. Then Ito's confession |
 | 3 | Repossession | Rescue Wen and Nilo, your fists, Rewind Dash | Bailiff | **You built the Dial** |
 
 ### Act Two: Low Tide (harbour town)
@@ -40,18 +40,18 @@ Replaces draft 1. **Spoilers.** Story details are in `BS3D_Story_Bible.md`.
 ### Act Three: Winder's Row (clockmakers' street)
 | # | Mission | Only here | New enemy | Ends with |
 |---|---|---|---|---|
-| 7 | Paper Trail | Bookcases that slide every 8 seconds, 3 pages | Mender, Skipper | "You are not forty years old, Dex" |
+| 7 | Paper Trail | Bookcases that slide every 8 seconds, 3 pages | Mender, Skipper | The original drawings |
 | 8 | The Old Workshop | Conveyor belts, guard the bench | Mixes | Boss: the Foreman. Memory 4 |
 | 9 | Foreclosure | Home in ruins, walls that follow your debt | All mixed | Boss: the Collector. **Orin is free** |
 
 ### Act Four: The Tower
 | # | Mission | Only here | New enemy | Ends with |
 |---|---|---|---|---|
-| 10 | The Long Stair | Five landings, no rest | Lancer | Ilse remembers a visitor |
-| 11 | The Board | Elites, then a fight with yourself | - | Boss: Echo. **His face** |
-| 12 | The Pawnbroker | The lift, the last fight, the choice | - | One of three endings |
+| 10 | The Long Stair | Five landings, no rest | Lancer | The Regent offers a deal |
+| 11 | The Mirror Hall | Elites, then your own recorded moves | - | Boss: Mirror Sentinel. Memory 5 |
+| 12 | The Regent | The lift, two-part fight, command links, the console | - | **The mask comes off** |
 
-After the end: credits, the market shows your ending, replays, Overtime (endless pit).
+After the end: the city, Ito's stall, credits, replays, Overtime (endless pit).
 
 ## 3. Towns
 | Town | Opens | Stores | Side jobs |
@@ -84,33 +84,32 @@ After the end: credits, the market shows your ending, replays, Overtime (endless
 | Pinger | Do you look up? | 🟢 Duet |
 | Winder | Can you wait? | 🟢 Duet |
 | Bailiff | Do you know more than one attack? | 🟢 Duet |
-| Deckhand | Can you use Heavy? | 🟡 stand-in |
-| Harpooner | Do you read the floor? | 🟡 stand-in |
-| Ticker | Can you use an enemy as a weapon? | 🟡 stand-in |
-| Cuckoo | Do you notice what drops from above? | 🟡 stand-in |
-| Mender | Who do you hit first? | 🟡 stand-in |
-| Skipper | Do you check behind you? | 🟡 stand-in |
-| Lancer | Can you dodge twice? | 🟡 stand-in |
+| Deckhand | Can you use Heavy? | 🟢 Duet |
+| Harpooner | Do you read the floor? | 🟢 Duet |
+| Ticker | Can you use an enemy as a weapon? | 🟢 Duet |
+| Cuckoo | Do you notice what drops from above? | 🟢 Duet |
+| Mender | Who do you hit first? | 🟢 Duet |
+| Skipper | Do you check behind you? | 🟢 Duet |
+| Lancer | Can you dodge twice? | 🟢 Duet |
 | Gold elite | Same enemy, no flinching, triple pay | 🟢 |
 
 | Boss | Trick | Model |
 |---|---|---|
 | Collector | Patterns, blinks behind you | 🟢 Duet |
-| Harbourmaster | Low anchor swing, lane charges, floor that rings | 🟡 stand-in |
-| Foreman | Rings that travel outward | 🟡 stand-in |
-| Echo | Fights like you, dodges like you | 🟡 stand-in |
-| Pawnbroker | All of it at once, with hammer and chain | 🟢 Duet |
+| Harbourmaster | Low anchor swing, lane charges, floor that rings | 🟢 Duet |
+| Foreman | Rings that travel outward | 🟢 Duet |
+| Mirror Sentinel | Fights like you, dodges like you | 🟢 Duet |
+| The Regent | All of it at once, with hammer and chain. Two command links shield him in the last phase | 🟢 Duet |
 
 ## 6. Where each part stands
 | Part | State |
 |---|---|
-| All 12 missions start to finish | 🟢 |
-| 3 towns, stores, jobs, travel | 🟢 |
-| Title, credits, endings, memories | 🟢 |
-| Ito, his family, citizens, the clerk, the Pawnbroker, fists, pistol, sword, cells, relays, gates, clock tower, memory scenes | 🟢 Duet, in the game |
-| 7 new enemies, 3 act bosses, Mara in person, Orin, Ilse, Oru, Marrow, Tansy | 🟡 stand-in bodies until Duet delivers Art Order Book 2 |
-| Level art for all missions but the first | 🟡 built from simple pieces with real textures |
-| Sound and music | 🟡 placeholder. **Needs your pick of style** |
+| All 12 missions, 3 towns, stores, jobs, travel | 🟢 |
+| New story (Rahul's script), 27 conversations with cutting cameras, 5 memories, prologue, ending | 🟢 |
+| Every person, enemy and boss is Duet's own model | 🟢 |
+| Docks, ferry, bank, archive, workshop, tower, Low Tide, Winder's Row built from Duet's kits | 🟢 |
+| Dark synth music (13 loops) and 20 sound effects | 🟡 made, **nobody has listened to them yet** |
+| Regent's mask | 🟡 built from simple shapes in code, reads well |
 | Played by a human | 🔴 |
 | Tested on a phone | 🔴 |
 | Store release | 🔴 |
@@ -118,12 +117,10 @@ After the end: credits, the market shows your ending, replays, Overtime (endless
 ## 7. What happens next
 | Step | Who | Done when |
 |---|---|---|
-| 1. Tell Duet to read "Art Order Book 2" and the note of 24 Dec | Rahul | Files called `bs3d_art_c...` appear in Drive |
-| 2. Put the models in | Claude Code | Checker passes, pictures look right |
-| 3. Play Missions 1 to 3 | Rahul | Notes on what feels bad |
-| 4. Fix feel everywhere at once | Claude Code | Second play feels better |
-| 5. Music and sound | Rahul picks, Claude Code builds | You keep the sound on |
-| 6. Phone build and speed | Both | Smooth on your phone |
-| 7. Store page | Both | It installs |
+| 1. Phone build (APK) of this version | Claude | It installs |
+| 2. Play Missions 1 to 3 with sound on | Rahul | Notes: what felt bad, what sounded bad |
+| 3. Fix feel and sound everywhere at once | Claude | Second play feels better |
+| 4. Speed on the phone | Both | 30 frames a second in the biggest fight |
+| 5. Store page | Both | It installs from the store |
 
-**Biggest risk:** a bot can prove the game can be finished. It cannot tell us if it is fun. Step 3 is worth more than any new feature.
+**Biggest risk, unchanged:** a bot proves the game can be finished. It cannot tell us if it is fun.

@@ -75,3 +75,10 @@ Typeface "Borrowed Time" (Text + Display), drawn by `tools/font/make_font.py`; n
 ## 2026-12-24 - Own ratings instead of D..SSS (Rahul's ask)
 Words live in `data/standing.gd`. Fight = Tempo: LATE, WAKING, TICKING, ON TIME, AHEAD, RACING, TIMELESS. Job = stamp: DEFAULTED, OVERDUE, PART PAID, PAID, PAID IN FULL, IN CREDIT, DEBT FREE. The letters stay inside the code and saves only, so old saves work and no numbers changed. The better ending still needs index 4 or more everywhere: PAID IN FULL.
 UI effects kit in `ui/fx/`: Wipe (every scene change), ScreenFx (screen edge), Headline (falling letters), Stamp, SpeakerPhoto. Pictures in `assets/ui` are printed by `tools/ui_art/make_ui_art.py` from `tools/shot/shot_portraits.tscn` and `shot_jobs.tscn`; run again when new models arrive.
+
+## 2026-12-25 - New story from Rahul's script (replaces "the Pawnbroker is you")
+The Regent is Frank, father of Dexter and Mara; hidden until the last fight. One ending plus an earned extra scene. Borrowed seconds are Tower loans. Music: dark synth. Details in `docs/STORY.md`.
+Kept although the script does not name them: the Foreman, Night Ferry as its own mission, side jobs, Overtime (already built and working).
+Files keep old working names inside the code only: `enemies/pawnbroker/` = the Regent (class `Regent`), boss id `echo` = the Mirror Sentinel. Old ending scenes `ending_break`, `ending_pay`, `ending_gift` and `memory_m4` are unused, not deleted.
+Echo stays on 57 bones: every clip it uses plays on it, and the 12 extra coat bones are not needed for a boss.
+Music has no autoload: `core/music.gd` hangs one node on the root when first used.

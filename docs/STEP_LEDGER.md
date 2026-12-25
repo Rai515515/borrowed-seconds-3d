@@ -207,8 +207,16 @@ Rahul's call: build the rest of the game now, do the hand test on the whole thin
 - [x] **B1** Bot plays all 12 missions (`tools/playtest_bot/campaign.sh`).
 - [x] **F1** Bookcases no longer freeze when leaned on; pause menu fits again; best-ending limit 30 borrowed seconds.
 - [x] **A2** Duet Batches 4-7 in (see PROGRESS, 24 Dec).
-- [ ] **A3** Put in Duet's Art Order Book 2 models when `bs3d_art_c*` appear in Drive.
+- [x] **A3** Duet's Art Order Book 2 models in (25 Dec, see DRAFT 5).
 - [x] **U1** Own typeface and new UI on every screen: title, HUD (wrist dial, rank stamp), receipts, shops, board, travel, pause, endings, touch buttons with pictures. Pictures: `tools/shot/shot_ui.tscn` (SHOT_TOUCH=1 for the phone layout).
 - [x] **U2** Speaker portraits in the dialogue slip (27 people, from the game's models and Duet's batch 8).
 - [x] **U3** Own ratings (Tempo and job stamps), effects kit, job pictures, title cards, new pause page.
-- [ ] **U4** When new models arrive: photograph portraits and job pictures again.
+- [x] **U4** Portraits and job pictures taken again (25 Dec).
+
+## DRAFT 5: RAHUL'S SCRIPT, DUET'S KITS, MUSIC (cloud, 25 Dec, branch `draft3-cloud`)
+- [x] **A1** c1-c5 imported: 7 enemies, 3 bosses, 6 people, 4 citizens, 3 kits, 7 icons. Stand-in tints and outfits switch off by themselves.
+- [x] **A2** `grey_level.gd` knows four kits; docks, ferry, bank, archive, workshop, tower, both towns re-dressed. Market kit solids stood 15-85 m from their pieces (Duet found it): fixed. A stray 14 m block stood in the second landing of mission 10: removed.
+- [x] **B1** `ui/story/talk_scene.gd` (conversations), `data/story/scenes.gd` (words), `ui/memory/story_sets.gd` (films), memories go on by tap, hold = skip.
+- [x] **B2** Regent's mask, unmasking, command links, beaten not killed, root console, one ending + extra scene.
+- [x] **C** `tools/music/make_music.py`: 13 loops, 20 effects. `core/music.gd`. MUSIC and SOUND sliders in the pause menu.
+- [ ] **D** Rahul plays it, with sound.

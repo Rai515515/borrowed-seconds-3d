@@ -1,6 +1,6 @@
 # Backlog
 - Feel pass by hand (camera, combat, boss fairness); the bot only proves it can be beaten.
-- Real sounds and music (current beeps are placeholders).
+- Music and effects exist since 25 Dec but were never heard by a person.
 - A held wind-up pose while charging Heavy.
 - Laptop 1 % low fell to about 30 FPS with mixed enemies (was 55 with Clockers only): profile.
 - Phone test and touch controls for the new actions (overclock, heal, pause).
