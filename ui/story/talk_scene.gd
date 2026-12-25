@@ -2,7 +2,8 @@ class_name TalkScene
 extends CanvasLayer
 ## A conversation: the game holds still, the camera cuts between the people talking, one line at a time.
 ## Tap / any key: finish the line, then the next one. SKIP (or Esc) ends the scene. Text lives in data/story/scenes.gd.
-## lines = [speaker, text]; speaker "" = narration; speaker "@" = a cue: cue(text) is called and nothing is shown.
+## lines = [speaker, text]; speaker "" = narration; speaker "@" = a cue: cue(text) is called and nothing is shown
+## (built in: "wide", "look NAME", "hold SECONDS", "pose NAME CLIP").
 ## actors = speaker name -> the figure in the world. Somebody without a figure is a voice (radio, loudspeaker).
 signal finished
 const CHARS_PER_S := 46.0
@@ -96,7 +97,21 @@ func _keep_moving(n: Node3D) -> void:
 		_modes.append([a, a.process_mode])
 		a.process_mode = Node.PROCESS_MODE_ALWAYS
 
+## Any figure, any clip: Player, enemy, townsperson or a bare visual.
+static func pose(n: Node3D, clip: StringName) -> void:
+	if not is_instance_valid(n):
+		return
+	if n is HubNpc:
+		(n as HubNpc).play_clip(clip)
+	elif n is PlayerVisual:
+		(n as PlayerVisual).play(clip, 1.0, 0.25)
+	elif "visual" in n and n.get("visual") is PlayerVisual:
+		(n.get("visual") as PlayerVisual).play(clip, 1.0, 0.25)
+
 func _set_stage() -> void:
+	for k in actors:                    # nobody is caught in the middle of a jump
+		if actors[k] is Player:
+			pose(actors[k], &"Idle")
 	for s in stage:
 		var n := s[0] as Node3D
 		if not is_instance_valid(n):
@@ -181,6 +196,8 @@ func _cue(what: String) -> void:
 		_shoot(what.trim_prefix("look "))
 	elif what == "wide":
 		_wide()
+	elif what.begins_with("pose "):
+		pose(actors.get(what.get_slice(" ", 1)), StringName(what.get_slice(" ", 2)))
 	elif cue.is_valid():
 		cue.call(what)
 
@@ -207,6 +224,9 @@ func _next() -> void:
 	_text.visible_characters = 0
 	_typed = 0.0
 	_photo.show_who(who)
+	for k in actors:
+		if actors[k] is HubNpc and is_instance_valid(actors[k]):
+			(actors[k] as HubNpc).play_clip(&"Idle_Talking" if k == who else &"Idle")
 	_shoot(who)
 
 # ---------- the camera ----------

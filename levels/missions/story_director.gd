@@ -56,7 +56,8 @@ func _intro() -> void:
 			who = {"MARA": figure("MARA", at + Vector3(-1.8, 0, -0.9))}
 		"11":
 			who = {"MARA": figure("MARA", at + Vector3(-1.9, 0, -0.6)), "ORIN": figure("ORIN", at + Vector3(1.9, 0, -0.5))}
-	talk(INTRO[mc.mission_id], who, [], func() -> void: say("intro"))
+	var on_floor := Vector3(at.x, mc.floor_y(at + Vector3(0, 0.5, 0)) + 0.02, at.z)
+	talk(INTRO[mc.mission_id], who, [[mc.player, on_floor, on_floor + Vector3(0, 0, -3)]], func() -> void: say("intro"))
 
 ## Somebody who is really there. The same person is moved, never doubled.
 func figure(who: String, at: Vector3, look: Vector3 = Vector3.INF) -> HubNpc:
