@@ -82,3 +82,10 @@ Kept although the script does not name them: the Foreman, Night Ferry as its own
 Files keep old working names inside the code only: `enemies/pawnbroker/` = the Regent (class `Regent`), boss id `echo` = the Mirror Sentinel. Old ending scenes `ending_break`, `ending_pay`, `ending_gift` and `memory_m4` are unused, not deleted.
 Echo stays on 57 bones: every clip it uses plays on it, and the 12 extra coat bones are not needed for a boss.
 Music has no autoload: `core/music.gd` hangs one node on the root when first used.
+
+## 2026-12-25 (evening) - Rahul: music is really good; models look bad; wants real sounds; UI must not change
+- Music stays as it is. UI look is frozen.
+- Humans get rebuilt by Duet on a CC0 human base (Quaternius Universal Base Characters), one test first: `docs/ART_ORDER_BOOK_3.md`. The old 5,000-triangle limit was wrong for people seen in close-ups.
+- Sounds: modelled in `tools/music/make_sounds.py`, nothing downloaded. `core/ambience.gd` hangs one node on the root when first used, like `core/music.gd` (no autoload).
+- 4x edge smoothing is on (`anti_aliasing/quality/msaa_3d=2`). If a phone struggles, this is the first thing to turn down.
+- The first 20 effects are kept in `tools/music/old_sfx/`, not in the game.

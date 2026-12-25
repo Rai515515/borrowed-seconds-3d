@@ -309,6 +309,10 @@ func _update_time(delta: float) -> void:
 	fx.step(delta, player.health if player != null and is_instance_valid(player) else null)
 	buffs.queue_redraw()
 
+## Whose voice comes out of his wrist: the loudspeakers, whoever says so, and Mara until she climbs the Tower with him.
+static func _on_radio(line: Array) -> bool:
+	return line[0] == "CITY BROADCAST" or String(line[1]).begins_with("(on the radio)") or (line[0] == "MARA" and not Save.model.cleared("4"))
+
 func _update_story(delta: float) -> void:
 	var blocked := overlays_open() or (_sub_on_top and banner.visible)
 	if not _lines.is_empty():
@@ -319,6 +323,8 @@ func _update_story(delta: float) -> void:
 				sub_name.add_theme_color_override("font_color", Ui.voice(line[0]))
 				(sub_panel.get_theme_stylebox("panel") as TicketBox).accent = Ui.voice(line[0])
 			sub_text.text = StoryData.with_keys(line[1])
+			if _line_t == 0.0 and _on_radio(line):
+				Ambience.sound("radio", -4.0)
 			_line_t += delta
 			photo.show_who(line[0])
 			photo.talking = sub_text.visible_ratio < 1.0

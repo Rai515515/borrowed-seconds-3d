@@ -220,3 +220,7 @@ Rahul's call: build the rest of the game now, do the hand test on the whole thin
 - [x] **B2** Regent's mask, unmasking, command links, beaten not killed, root console, one ending + extra scene.
 - [x] **C** `tools/music/make_music.py`: 13 loops, 20 effects. `core/music.gd`. MUSIC and SOUND sliders in the pause menu.
 - [ ] **D** Rahul plays it, with sound.
+- [x] **E1** 58 kinds of sound, 12 places, footsteps from the feet themselves, cutscene and film sounds; `tests/sim/sim_sounds`.
+- [x] **E2** Edge smoothing; coat colours leave `*_skin` materials alone (ready for the new people).
+- [ ] **E3** Duet: Mara test (Art Order Book 3, section 3). Grade it in the game, close up, arms down.
+- [ ] **E4** Then waves 1 to 3, one at a time. Portraits and job pictures again after each wave.

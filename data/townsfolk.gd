@@ -27,7 +27,7 @@ const PEOPLE := {
 			"4": [["MARA", "I grew up right there. That is my crate. Somebody has put cabbages on it."]],
 			"11": [["MARA", "I am not nervous. You are nervous. Buy something from the shop."]],
 			"12": [["MARA", "One key, five archives, three idiots. We have never been better prepared."]],
-			"end": [["MARA", "I am opening a repair shop. You are in it. This is not a question."]]}},
+			"end": [["MARA", "The sign is up. It says REPAIRS. Orin painted it, so it is a little to the left."]]}},
 		{"id": "orin", "name": "Orin", "kind": "citizen_a", "gear": "orin", "tint": Color(0.85, 0.7, 0.65), "at": [-4.6, 7.0], "from": "4", "lines": {
 			"4": [["ORIN", "I hit you with a scythe eleven times. I counted. Let me buy you a drink."]],
 			"12": [["ORIN", "I stood in front of him every day, and I never once saw his face. He made sure of it."]],

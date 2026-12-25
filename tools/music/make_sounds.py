@@ -373,8 +373,8 @@ def places():
 # ---------- out ----------
 LEVEL = {}      # name -> (maker, takes, loudness in the game: loudest 80 ms, A-weighted, dB)
 def add(name, f, takes, db): LEVEL[name] = (f, takes, db)
-for g, n in [("wet", 6), ("stone", 6), ("wood", 6), ("metal", 6), ("water", 5)]: add("step_" + g, (lambda g=g: step(g)), n, -31 if g != "water" else -28)
-add("step_mech", step_mech, 5, -31); add("step_big", lambda: step_mech(True), 4, -23)
+for g, n in [("wet", 6), ("stone", 6), ("wood", 6), ("metal", 6), ("water", 5)]: add("step_" + g, (lambda g=g: step(g)), n, -27.5 if g != "water" else -25)
+add("step_mech", step_mech, 5, -28); add("step_big", lambda: step_mech(True), 4, -23)
 for n, f, k, d in [("swing", swing, 5, -24), ("swing_heavy", swing_heavy, 3, -21), ("swing_fist", swing_fist, 3, -24), ("hit", hit, 5, -16.5), ("heavy", heavy, 4, -13.5), ("hit_fist", hit_fist, 4, -15.5), ("hurt", hurt, 3, -16), ("block", block, 3, -16),
     ("kill", kill, 4, -17), ("dodge", dodge, 3, -25), ("jump", jump, 3, -28), ("land", land, 3, -26), ("shot", shot, 4, -18), ("reload", reload, 2, -26), ("lock", lock, 1, -28), ("tele", tele, 3, -19), ("tele_heavy", tele_heavy, 2, -17), ("orb", orb, 2, -22), ("roar", roar, 2, -14),
     ("slam", slam, 3, -14), ("boom", boom, 3, -13), ("break", crash, 3, -17), ("gate_up", lambda: gate(True), 2, -21), ("gate_down", lambda: gate(False), 2, -18), ("pickup", coins, 4, -24), ("heal", heal, 1, -23), ("buy", buy, 2, -22), ("nope", nope, 1, -25), ("stamp", stamp, 2, -19), ("tick", click, 3, -29),
@@ -386,6 +386,9 @@ def aweight(x):
     A = 1.2589 * (12194 ** 2 * f ** 2) / ((f + 20.6 ** 2) * np.sqrt((f + 107.7 ** 2) * (f + 737.9 ** 2)) * (f + 12194 ** 2)); return np.fft.irfft(X * A, len(x))
 def loud(x, win=.08):
     y = aweight(np.r_[np.zeros(200), x, np.zeros(int(win * SR))]) ** 2; n = int(win * SR); c = np.cumsum(np.r_[0, y]); return 10 * np.log10(((c[n:] - c[:-n]) / n).max() + 1e-12)
+BED = -28.0      # places: about 8 dB under the calm music (-20 LUFS)
+def lufs(x):
+    e = subprocess.run(["ffmpeg", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", "ebur128", "-f", "null", "-"], input=x.T.astype("<f4").tobytes(), capture_output=True).stderr.decode(); return float(e.rsplit("I:", 1)[1].split()[0])
 def save_wav(path, x):
     from scipy.io import wavfile; wavfile.write(path, SR, (np.clip(x, -1, 1) * 32767).astype(np.int16))
 def main():
@@ -399,6 +402,6 @@ def main():
             save_wav("%s/%s_%d.wav" % (SFX, name, k + 1), x); print("%-12s %d  %.2f s  peak %5.1f dB  loud %6.1f" % (name, k + 1, len(x) / SR, 20 * np.log10(np.abs(x).max()), loud(x)))
     rng = np.random.default_rng(9)
     for name, L in places().items():
-        x = np.stack([filt(np.r_[c, c], 30)[L.n:] for c in L.x]); m = 10 * np.log10(np.mean([np.mean(aweight(c) ** 2) for c in x])); x *= 10 ** ((-37 - m) / 20); peak = np.abs(x).max(); x = np.tanh(x / .7) * .7 if peak > .7 else x
+        x = np.stack([filt(np.r_[c, c], 30)[L.n:] for c in L.x]); x *= .5 / np.abs(x).max(); x *= 10 ** ((BED - lufs(x)) / 20); peak = np.abs(x).max(); x = np.tanh(x / .7) * .7 if peak > .7 else x
         raw = (np.clip(x.T, -1, 1) * 32767).astype("<i2").tobytes(); subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "libvorbis", "-q:a", "3", "%s/amb_%s.ogg" % (AMB, name)], input=raw, check=True); print("amb_%s peak %.1f dB" % (name, 20 * np.log10(np.abs(x).max())))
 if __name__ == "__main__": main()

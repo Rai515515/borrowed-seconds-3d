@@ -380,7 +380,7 @@ func _on_boss_defeated() -> void:
 	_clear_fight()
 	for i in 4:
 		HitSpark.spawn(get_tree().current_scene, boss.global_position + Vector3(0, 2.4, 0), Color(0.95, 0.95, 1.0), 2.5)
-	Sfx.play(get_tree().current_scene, "tear" if mc.mission_id in ["1", "4"] else "kill")
+	Sfx.play(get_tree().current_scene, {"1": "tear", "4": "tear", "5": "slam"}.get(mc.mission_id, "kill"))
 	PopText.spawn(get_tree().current_scene, boss.global_position + Vector3(0, 3.2, 0), _t("boss_cracked"), Color(1.0, 1.0, 1.0))
 	mc.state = &"final_clear"
 	var go := func() -> void:

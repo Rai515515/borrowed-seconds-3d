@@ -1,6 +1,6 @@
 extends Node3D
 func _ready() -> void:
-	get_viewport().msaa_3d = Viewport.MSAA_4X if OS.get_environment("AA") == "1" else Viewport.MSAA_DISABLED
+	get_viewport().msaa_3d = Viewport.MSAA_8X
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR

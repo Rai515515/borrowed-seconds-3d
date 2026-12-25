@@ -19,7 +19,7 @@ lines = {
 "intro": [["MARA", "The boardroom. No board. Every chair has the same coat over it."], ["ORIN", "He votes a lot."]],
 "a1_start": [["ORIN", "His best. Gold on all of them."]],
 "a1_clear": [["MARA", "There is one door left before his. I do not like the mirrors."]],
-"a2_start": [["MARA", "Mirrors. I don't like this."]],
+"a2_start": [["MARA", "Keep your eyes on the floor, Dexter. Too many of you in here."]],
 "boss": [["TOWER SYSTEM", "TRIAL ONE."], ["MARA", "That's not another you, Dexter. It's a recording with a sword."]],
 "phase2": [["TOWER SYSTEM", "FAMILIAR PATTERN. COUNTERED."], ["MARA", "It knows what you did last time. So do something else!"]],
 "phase3": [["TOWER SYSTEM", "PROFILE OUT OF DATE."], ["ORIN", "It doesn't know what to do! Dark slices, Dexter!"]],

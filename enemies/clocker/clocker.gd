@@ -83,7 +83,7 @@ func _ready() -> void:
 	visual.glow_color = data.telegraph_color
 	if data.body_scale != 1.0:
 		pivot.scale = Vector3.ONE * data.body_scale
-	if data.id == &"echo":                # it learned to walk from him
+	if data.id in [&"echo", &"pawnbroker"]:                # one learned to walk from him, the other wears shoes
 		visual.walks_like("ground")
 	else:
 		visual.walks_like("step_big" if data.body_scale >= 1.2 or self is Collector else "step_mech", -5.0)
