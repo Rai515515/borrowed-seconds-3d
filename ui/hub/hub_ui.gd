@@ -11,6 +11,7 @@ var _line_t: float = 0.0
 const CHARS_PER_S := 40.0
 
 func _ready() -> void:
+	add_to_group("hub_ui")
 	layer = 10
 	(load("res://ui/fps_counter.gd") as GDScript).attach(self)
 	objective = Ui.label("", 20, Ui.BRASS)

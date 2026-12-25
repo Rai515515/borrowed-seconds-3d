@@ -103,7 +103,7 @@ func _ready() -> void:
 	Events.player_died.connect(func() -> void:
 		deaths += 1
 		Save.model.falls += 1
-		hud.show_banner("YOU FELL - SOMETHING WINDS YOU BACK", 2.0))
+		hud.show_banner("YOU FELL - TRY AGAIN", 2.0))
 	story = StoryDirector.new()
 	story.name = "Story"
 	add_child(story)
@@ -390,6 +390,7 @@ func _finish() -> void:
 
 ## The recovered memory plays once, on the way out of the mission.
 func _return_to_hub() -> void:
+	hud.hide_clear()
 	if story.play_memory(_go_hub):
 		return
 	_go_hub()

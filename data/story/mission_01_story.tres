@@ -7,32 +7,32 @@ script = ExtResource("1")
 provisional = false
 title = "FIRST LOAN"
 memory_scene = "res://ui/memory/memory_m1.tscn"
-memory_lines = [["", "A narrow bed. A thin old hand in a young one."], ["", "On her wrist, something small and round is ticking. It is not for sale. It is a present."], ["MARA", "Mum. That was the afternoon she got to sit in the sun again."], ["MARA", "You gave her that, Dex. Hold on to it. The next ones are harder."]]
+memory_lines = [["", "A narrow bed by a window. Her wrist clock is running very low."], ["", "The neighbours have given what they could. A few hours. A morning."], ["YOUNG DEXTER", "I made this for you."], ["MOTHER", "Is it working?"], ["YOUNG DEXTER", "It keeps time."], ["MOTHER", "Then it must be very important."], ["", "The afternoon sun reaches her face."], ["MOTHER", "You see, Dexter? They gave me a little more time today."], ["YOUNG DEXTER", "I wish I could give you all of mine."], ["MOTHER", "Don't say that."], ["MOTHER", "Time isn't valuable because you keep it. It's valuable because you choose to share it."]]
 texts = {
 "boss_name": "THE COLLECTOR",
 "boss_retry": "RETRY - THE COLLECTOR",
 "boss_down": "THE COLLECTOR IS DOWN",
 "boss_cracked": "MASK CRACKED",
-"final_clear": "BLOCK CLEAR - head for the pawn shop"
+"final_clear": "THE CASE IS YOURS - take it to the pawn shop door"
 }
 lines = {
-"intro": [["MARA", "Straight on, Dex. Somebody is shouting at Ito, and that is my job."], ["MARA", "Your wrist says ten. Hit people and it goes up. I did not design it. Well."]],
+"intro": [["MARA", "Straight on, Dexter. Somebody is shouting at Ito, and the courier came through here."], ["MARA", "Hitting them moves time back to your wrist. They took it off people in this street."]],
 "a1_start": [["ITO", "Not the stall! Take the pots! Not the good pot!"], ["MARA", "Those are not customers. Go and be rude to them."]],
 "pinger": [["MARA", "Drone overhead. Shoot it down ({GUN})."]],
-"a1_clear": [["ITO", "The runner in white! He has a case full of memories, and one has your name on it!"], ["MARA", "After him. Six shots ({GUN}) and he drops it."]],
-"courier": [["MARA", "There he goes. Six tags."]],
-"courier_got": [["PIP", "Not the face! It is not here, I gave it to the Collector. I just carry things!"], ["MARA", "Let him go, Dex. He is shaking."]],
-"courier_lost": [["MARA", "Gone. But he was running to the plaza. The Collector is in the plaza."]],
+"a1_clear": [["ITO", "The runner! White jacket, metal case!"], ["MARA", "That's him. Follow the case. Don't let him disappear."]],
+"courier": [["MARA", "There he goes. Six shots ({GUN}) and he drops it."]],
+"courier_got": [["PIP", "Not the face! I don't have it, I gave it to the Collector! I just carry things!"], ["MARA", "Let him go, Dexter. He's shaking."]],
+"courier_lost": [["MARA", "He's gone. But he was running to the plaza. The case is in the plaza."]],
 "a2_start": [["MARA", "Locked shutter. Give me sixty seconds and keep them off you."], ["MARA", "If it gets crowded, {BORROW} and slow the room."]],
 "a2_clear": [["MARA", "Open. I used to do that with a hairpin when we were late home."]],
-"a3_start": [["MARA", "Too quiet. The Collector lets other people get tired first."]],
-"boss": [["COLLECTOR", "There you are. He wants you in one piece. He is very particular about that."], ["MARA", "Watch the floor. It shows you where he will hit."]],
-"phase2": [["COLLECTOR", "You were quicker, before. We both were."], ["MARA", "He steps through time now. He comes out behind you."]],
-"debt_half": [["MARA", "Careful. Whatever you are borrowing, it is not coming from me."]],
-"debt_paid": [["MARA", "Paid back. Good. I do not like not knowing whose they are."]],
-"debt_cap": [["COLLECTOR", "That much? He will feel that. I will collect early."]],
+"a3_start": [["MARA", "Too quiet. Somebody is waiting for that case."]],
+"boss": [["MARA", "Watch the floor. It shows you where he will hit."]],
+"phase2": [["COLLECTOR", "You were quicker before."], ["DEXTER", "Before what?"], ["COLLECTOR", "We both were."], ["MARA", "He steps through time now. He comes out behind you."]],
+"debt_half": [["MARA", "Careful. That's a loan, Dexter. The Tower writes down every second of it."]],
+"debt_paid": [["MARA", "Paid back. Good. Now they have nothing on you."]],
+"debt_cap": [["COLLECTOR", "Credit limit. From here it is automatic."]],
 "perch": [["MARA", "They throw things, you know. Come down."]],
-"boss_dead": [["COLLECTOR", "He will only wind me up again."], ["MARA", "He dropped your memory. And a key. Pawn shop door, go."]]
+"boss_dead": [["MARA", "Dexter! The case! He dropped the case!"]]
 }
 objectives = {
 "intro": "Reach the market square",
@@ -43,5 +43,5 @@ objectives = {
 "alley2": "Push on to the Pawn Plaza",
 "a3": "Clear the plaza",
 "boss": "Defeat the Collector",
-"end": "Take the key to the pawn shop door"
+"end": "Take the case to the pawn shop door"
 }

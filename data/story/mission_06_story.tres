@@ -14,25 +14,25 @@ texts = {
 "pod_word": "CREW FREE"
 }
 lines = {
-"intro": [["MARA", "Low Tide docks. The key to every Dial is in the Drowned Bank, out in the bay."], ["MARA", "First we need a boat, and the Harbourmaster has shut the port. Go and open it."]],
-"a1_start": [["MARA", "Containers. Half of them are full of other people's Tuesdays."]],
-"a1_clear": [["MARA", "Through the pier. Oru says her crew is locked up in the fish market."]],
-"a2_start": [["MARA", "Two lit cages at the back. Those are the ferry crew."]],
+"intro": [["MARA", "Oru's crew is locked up behind the fish market. First you have to get through the container yard."]],
+"a1_start": [["MARA", "Containers. Sealed time, stacked like fish."]],
+"a1_clear": [["MARA", "Through the pier. The crew is on the other side."]],
+"a2_start": [["MARA", "Two lit cages at the back. Those are Oru's people."]],
 "pod_left": [["MARA", "Get the crew out. We need somebody who can drive."]],
-"pod_1": [["DOCKER", "He stopped our wages, then our watches. Get my brother!"]],
-"pod_2": [["DOCKER", "Boat runs. The crane is jamming the channel. Smash the motor and she will swing clear."]],
+"pod_1": [["DOCKER", "We stopped carrying it. We found out where it comes from. Get my brother!"]],
+"pod_2": [["DOCKER", "They make prisoners hand over what they have left. We weren't going to sail that. Smash the crane motor and the channel is clear."]],
 "a2_clear": [["MARA", "Crane next. Big yellow thing. You cannot miss it."]],
 "a3_start": [["MARA", "The motor is under the hook."]],
 "relay_left": [["MARA", "Hit the crane motor."]],
-"relay_1": [["ORU", "Channel is open! Whoever you are, you are hired!"]],
-"a3_clear": [["MARA", "The landing, Dex. Oru is bringing her round."]],
+"relay_1": [["ORU", "(on the radio) Channel's open! That's my crew I hear! Get to the landing!"]],
+"a3_clear": [["MARA", "The landing, Dexter. Oru is bringing her round."]],
 "timegate": [["MARA", "Dash into it. You remember how."]],
 "a4_start": [["MARA", "One more crowd. The gold one is the shift boss."]],
-"a4_clear": [["MARA", "Get aboard. There is a tunnel under the sea wall, so I may lose y-"], ["MARA", "..."]],
-"debt_half": [["MARA", "Dex. Breathe. Pay some back."]],
+"a4_clear": [["MARA", "Get aboard. The ferry goes out under the sea wall, so I may lose y-"], ["MARA", "..."]],
+"debt_half": [["MARA", "Dexter. Breathe. Pay some back."]],
 "debt_paid": [["MARA", "Better."]],
 "perch": [["MARA", "They throw things, you know. Come down."]],
-"debt_cap": [["PAWNBROKER", "You will be the death of me."]]
+"debt_cap": [["CITY BROADCAST", "One account in Low Tide has reached its limit. Collection is on its way."]]
 }
 objectives = {
 "intro": "Get into the container yard",

@@ -17,24 +17,24 @@ texts = {
 "relay_word": "PUMP"
 }
 lines = {
-"intro": [["MARA", "The bank floods with every tide. When the bell rings, stand on a desk."]],
-"a1_start": [["MARA", "The first hall. Be quick, Debtor."]],
+"intro": [["MARA", "The lower halls flood with every tide. When the bell rings, stand on a desk."]],
+"a1_start": [["MARA", "The first hall. Be quick, Dexter."]],
 "tide": [["MARA", "The water. Get up."]],
-"a1_clear": [["MARA", "Go on. The vault opens to your hand and nobody else's."]],
+"a1_clear": [["MARA", "Go on. The central vault is below."]],
 "timegate": [["MARA", "That is not important. Go to the vault."]],
-"a2_start": [["MARA", "The tellers. They still count, under the water."]],
-"relay_left": [["MARA", "The pump keeps the vault shut. Break it."]],
-"relay_1": [["MARA", "Good. The door is letting go."]],
-"a2_clear": [["MARA", "The vault is ahead. Put your hand on the lock and hold the key up, so I can see it."]],
-"a3_start": [["MARA", "Almost there, Debtor."]],
+"a2_start": [["MARA", "The counting hall. The drainage pump is at the back."]],
+"relay_left": [["MARA", "The pump holds the vault shut. Break it."]],
+"relay_1": [["MARA", "Good. The water is letting go of the door."]],
+"a2_clear": [["MARA", "The vault is ahead. When you have the key, hold it up, so I can see it."]],
+"a3_start": [["MARA", "Almost there, Dexter."]],
 "boss": [["HARBOURMASTER", "No unpaid boots in my bank! Name, number, reason for visit!"], ["ORU", "(on the radio) He swings that anchor low! Jump it!"]],
 "phase2": [["HARBOURMASTER", "I have a FORM for this!"], ["ORU", "He is calling his men! Watch the lanes on the floor!"]],
 "phase3": [["HARBOURMASTER", "Thirty years, and nobody has EVER opened that vault!"], ["ORU", "When the whole floor rings, jump in time with it!"]],
-"debt_half": [["MARA", "More, Debtor."]],
+"debt_half": [["MARA", "Take more, Dexter."]],
 "debt_paid": [["MARA", "Why would you pay?"]],
-"perch": [["MARA", "Come down, Debtor."]],
-"debt_cap": [["MARA", "Perfect."]],
-"boss_dead": [["MARA", "The key. Hold it up. Thank you, my boy."], ["MARA", "DEX? Dex! That was not me! I have been shouting at a dead line for two days!"]]
+"perch": [["MARA", "Come down, Dexter."]],
+"debt_cap": [["MARA", "Very good."]],
+"boss_dead": [["ORU", "(on the radio) He's down! Take the key and let's go, the tide's turning!"]]
 }
 objectives = {
 "intro": "Go into the bank",

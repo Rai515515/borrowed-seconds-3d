@@ -79,6 +79,24 @@ const SETS := {
 	"echo": [
 		[HEAD, "ball", Vector3(0.27, 0.33, 0.16), Vector3(0, 0.09, 0.10), Color(0.92, 0.72, 0.30), false],
 		[HEAD, "box", Vector3(0.20, 0.025, 0.02), Vector3(0, 0.12, 0.185), Color(1.0, 0.85, 0.4), true]],
+	# the Regent's mask and cowl: a clock with no hands where a face should be
+	"regent": [
+		[HEAD, "ball", Vector3(0.40, 0.46, 0.44), Vector3(0, 0.10, -0.045), Color(0.20, 0.05, 0.07), false],
+		[HEAD, "ball", Vector3(0.31, 0.40, 0.30), Vector3(0, 0.08, 0.045), Color(0.10, 0.09, 0.11), false],
+		[HEAD, "tube", Vector3(0.36, 0.03, 0.36), Vector3(0, 0.105, 0.185), Color(0.70, 0.54, 0.24), false, Vector3(90, 0, 0)],
+		[HEAD, "tube", Vector3(0.32, 0.03, 0.32), Vector3(0, 0.105, 0.195), Color(0.86, 0.82, 0.72), false, Vector3(90, 0, 0)],
+		[HEAD, "box", Vector3(0.028, 0.06, 0.014), Vector3(0.000, 0.240, 0.215), Color(1.0, 0.80, 0.36), true],
+		[HEAD, "box", Vector3(0.018, 0.045, 0.012), Vector3(0.067, 0.222, 0.215), Color(1.0, 0.80, 0.36), true],
+		[HEAD, "box", Vector3(0.018, 0.045, 0.012), Vector3(0.117, 0.173, 0.215), Color(1.0, 0.80, 0.36), true],
+		[HEAD, "box", Vector3(0.028, 0.06, 0.014), Vector3(0.135, 0.105, 0.215), Color(1.0, 0.80, 0.36), true],
+		[HEAD, "box", Vector3(0.018, 0.045, 0.012), Vector3(0.117, 0.038, 0.215), Color(1.0, 0.80, 0.36), true],
+		[HEAD, "box", Vector3(0.018, 0.045, 0.012), Vector3(0.068, -0.012, 0.215), Color(1.0, 0.80, 0.36), true],
+		[HEAD, "box", Vector3(0.028, 0.06, 0.014), Vector3(0.000, -0.030, 0.215), Color(1.0, 0.80, 0.36), true],
+		[HEAD, "box", Vector3(0.018, 0.045, 0.012), Vector3(-0.067, -0.012, 0.215), Color(1.0, 0.80, 0.36), true],
+		[HEAD, "box", Vector3(0.018, 0.045, 0.012), Vector3(-0.117, 0.037, 0.215), Color(1.0, 0.80, 0.36), true],
+		[HEAD, "box", Vector3(0.028, 0.06, 0.014), Vector3(-0.135, 0.105, 0.215), Color(1.0, 0.80, 0.36), true],
+		[HEAD, "box", Vector3(0.018, 0.045, 0.012), Vector3(-0.117, 0.172, 0.215), Color(1.0, 0.80, 0.36), true],
+		[HEAD, "box", Vector3(0.018, 0.045, 0.012), Vector3(-0.068, 0.222, 0.215), Color(1.0, 0.80, 0.36), true]],
 	# townspeople
 	"mara_real": [
 		[HEAD, "ball", Vector3(0.30, 0.26, 0.30), Vector3(0, 0.16, -0.03), Color(0.12, 0.10, 0.14), false],

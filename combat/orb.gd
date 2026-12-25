@@ -48,7 +48,7 @@ func _ready() -> void:
 	add_child(_mi)
 	set_model("orb")
 
-## "orb" (Pinger), "clock_hand" (the Collector), "coin" (the Pawnbroker). Models point along +Z (Blender -Y).
+## "orb" (Pinger), "clock_hand" (the Collector), "coin" (the Regent). Models point along +Z (Blender -Y).
 static var _coin_mat: StandardMaterial3D
 
 func set_model(what: String) -> void:

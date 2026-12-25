@@ -16,7 +16,8 @@ const TIME := Color(0.30, 0.90, 0.97)          # seconds
 const DEBT := Color(1.0, 0.27, 0.40)           # what you owe
 const LIFE := Color(0.58, 0.93, 0.62)
 const VOICE := {"MARA": TIME, "ITO": BRASS, "WEN": BRASS, "NILO": BRASS, "COLLECTOR": Color(1.0, 0.48, 0.32), "ORIN": Color(1.0, 0.62, 0.45),
-	"PAWNBROKER": Color(1.0, 0.82, 0.42), "OLD DEX": Color(1.0, 0.82, 0.42), "ECHO": Color(0.80, 0.62, 1.0), "PIP": Color(0.75, 1.0, 0.35),
+	"DEXTER": Color(0.94, 0.95, 1.0), "YOUNG DEXTER": Color(0.94, 0.95, 1.0), "REGENT": Color(1.0, 0.36, 0.36), "FRANK": Color(1.0, 0.72, 0.52),
+	"CITY BROADCAST": Color(1.0, 0.36, 0.36), "TOWER SYSTEM": Color(0.80, 0.62, 1.0), "MOTHER": Color(1.0, 0.86, 0.62), "YOUNG MARA": Color(0.55, 0.92, 1.0), "PIP": Color(0.75, 1.0, 0.35),
 	"ORU": Color(1.0, 0.66, 0.30), "HARBOURMASTER": Color(0.55, 0.75, 1.0), "FOREMAN": Color(1.0, 0.42, 0.30), "ILSE": Color(0.62, 0.92, 0.70),
 	"MARROW": Color(0.70, 0.82, 0.92), "TANSY": Color(1.0, 0.58, 0.77), "THE GIRL": Color(0.80, 0.84, 1.0)}
 static var _done: bool = false
@@ -178,6 +179,7 @@ static func picture(id: String) -> Texture2D:
 ## Ticket photo of a speaker, or null. Mara is a voice with a stolen face until you meet her in Winder's Row.
 static func photo(who: String) -> Texture2D:
 	var f := who.to_lower().replace(" ", "_").replace("-", "_")
+	f = {"dexter": "dex", "young_mara": "the_girl"}.get(f, f)
 	if f == "mara" and Save.model.talked("arrived_row"):
 		f = "mara_real"
 	if not _photos.has(f):

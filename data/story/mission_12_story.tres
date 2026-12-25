@@ -5,35 +5,35 @@
 [resource]
 script = ExtResource("1")
 provisional = false
-title = "THE BOARD"
-memory_scene = "res://ui/memory/memory_m3.tscn"
-memory_lines = [["", "The desk again. Rain on the tall window. This time he leans into the light."], ["", "He takes the glass off his eye. He signs with his left hand. There is a burn on it, from a soup pot."], ["PAWNBROKER", "Hello, Dex. I am what is left when you are late for everything, for forty years."], ["", "It is your face."], ["MARA", "Oh."]]
+title = "THE MIRROR HALL"
+memory_scene = "res://ui/memory/memory_plan.tscn"
+memory_lines = [["", "Four nights ago. The old workshop. Five small archives glow on a terminal."], ["MARA", "Are you certain this will work?"], ["DEXTER", "The Tower can pull memories out through the creator interface. If it gets the complete override sequence, it can lock us out for good."], ["MARA", "So we're hiding the sequence in the archives."], ["DEXTER", "Five pieces. Five locations. The Regent can never take it from a single place."], ["MARA", "And if it wipes your memory?"], ["DEXTER", "You'll have to find me and bring me back here."], ["MARA", "You don't get to make that decision alone."], ["DEXTER", "I'm not going alone. You're helping me."], ["MARA", "That's not what I meant."], ["DEXTER", "We'll finish this together."], ["", "The same night. The central chamber. His wrist on the console."], ["TOWER SYSTEM", "UNAUTHORISED ACCESS. MEMORY QUARANTINE ACTIVATED."], ["", "White light. Five small sparks, going out over the city."]]
 texts = {
-"boss_name": "ECHO",
-"boss_retry": "RETRY - ECHO",
-"boss_down": "WHOLE AGAIN",
+"boss_name": "THE MIRROR SENTINEL",
+"boss_retry": "RETRY - THE MIRROR SENTINEL",
+"boss_down": "AUTHENTICATED",
 "boss_cracked": "MASK OFF",
 "final_clear": "HALL CLEAR"
 }
 lines = {
 "intro": [["MARA", "The boardroom. No board. Every chair has the same coat over it."], ["ORIN", "He votes a lot."]],
-"a1_start": [["MARA", "His best. Gold on all of them."]],
+"a1_start": [["ORIN", "His best. Gold on all of them."]],
 "a1_clear": [["MARA", "There is one door left before his. I do not like the mirrors."]],
-"a2_start": [["MARA", "Somebody is standing in there. He stands like you."]],
-"boss": [["ECHO", "(your voice) You are late. You are always late."], ["MARA", "That is your last memory, Dex. He gave it a sword."]],
-"phase2": [["ECHO", "(your voice) I know what you do next. I did it first."], ["MARA", "He dodges like you, so he gets tired like you. Wait for it."]],
-"phase3": [["ECHO", "(your voice) Do not look at his hand. You will not like it."], ["MARA", "Dark slices! Dex, whatever is in there, I am still your sister after it!"]],
-"debt_half": [["MARA", "Dex."]],
+"a2_start": [["MARA", "Mirrors. I don't like this."]],
+"boss": [["TOWER SYSTEM", "TRIAL ONE."], ["MARA", "That's not another you, Dexter. It's a recording with a sword."]],
+"phase2": [["TOWER SYSTEM", "FAMILIAR PATTERN. COUNTERED."], ["MARA", "It knows what you did last time. So do something else!"]],
+"phase3": [["TOWER SYSTEM", "PROFILE OUT OF DATE."], ["ORIN", "It doesn't know what to do! Dark slices, Dexter!"]],
+"debt_half": [["MARA", "Dexter."]],
 "debt_paid": [["MARA", "Good."]],
 "perch": [["MARA", "Come down."]],
-"debt_cap": [["ECHO", "(your voice) That one hurt us both."]],
-"boss_dead": [["ECHO", "(your voice) Fine. Look, then."]]
+"debt_cap": [["TOWER SYSTEM", "CREATOR ACCOUNT: OVERDRAWN."]],
+"boss_dead": [["TOWER SYSTEM", "TRIAL COMPLETE. FIFTH ARCHIVE RELEASED."]]
 }
 objectives = {
 "intro": "Enter the boardroom",
 "a1": "Clear the boardroom",
 "alley1": "Go to the hall of mirrors",
-"a2": "Face whoever is standing there",
-"boss": "Defeat Echo",
-"end": "Pick up your last memory"
+"a2": "Face the figure in the mirrors",
+"boss": "Defeat the Mirror Sentinel",
+"end": "Take the fifth archive"
 }

@@ -6,11 +6,11 @@ extends Node
 const CACHE_CHIPS := 300
 ## What lies in the hidden boxes besides Chips: small things that turn out to matter.
 const KEEPSAKES := {
-	"2": [["", "Under the Chips: a broken umbrella. A tag says \"Dex owes me one of these. M.\""]],
-	"3": [["", "Under the Chips: a child's drawing of a noodle stall. Two children. The small one has a bandaged hand."]],
-	"6": [["", "Under the Chips: a receipt for noodles, forty years of them. Two eggs, no onion."]],
-	"8": [["", "Under the Chips: a cassette with your sister's voice on it, cut up into single words."]],
-	"9": [["", "Under the Chips: a library card. Your name, your face. The stamp on it is from forty years ahead."]],
+	"2": [["", "Under the Chips: a broken umbrella. A tag says \"Dexter owes me one of these. M.\""]],
+	"3": [["", "Under the Chips: a child's drawing of a noodle stall. Two bowls on the counter, and nobody sitting at one of them."]],
+	"6": [["", "Under the Chips: a crew list. Every name is crossed out, and every line says \"refused to sail\"."]],
+	"8": [["", "Under the Chips: a tape with your sister's voice on it, cut up into single words."]],
+	"9": [["", "Under the Chips: your old library card. Eleven books overdue. All of them about clocks."]],
 	"10": [["", "Under the Chips: half a kite. The other half must be somewhere."]],
 	"4": [["", "Under the Chips: the other half of a kite. \"Property of Orin, age 11.\""]],
 }

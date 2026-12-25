@@ -12,16 +12,16 @@ texts = {
 "final_clear": "LAND AHEAD - go to the bow"
 }
 lines = {
-"intro": [["MARA", "I am here, Debtor. The signal is good now."], ["ORU", "Half an hour across. You will have company, I counted three boats with no lights."]],
-"a1_start": [["MARA", "They are boarding from both sides. Fight, Debtor."]],
-"a1_clear": [["MARA", "Borrow as much as you like tonight. It costs nothing."]],
+"intro": [["ORU", "Half an hour across. You'll have company, I counted three boats with no lights."]],
+"a1_start": [["ORU", "They're boarding from both sides!"]],
+"a1_clear": [["MARA", "Continue to the upper deck, Dexter. Borrow what you need."]],
 "a2_start": [["ORU", "Hold them off the wheelhouse! One minute and we are past the guns!"]],
 "a2_clear": [["ORU", "We are through! My engine is on fire, but we are through!"]],
-"a3_start": [["MARA", "The stern. Finish it, Debtor. Time is money."]],
-"a3_clear": [["ORU", "Your sister sounds different tonight. Mine only talks like that when she wants something."]],
-"debt_half": [["MARA", "Good. More."]],
+"a3_start": [["MARA", "The stern. Finish it."]],
+"a3_clear": [["ORU", "She hasn't told you to be careful once. My sister would have thrown a shoe by now."]],
+"debt_half": [["MARA", "Good. Take more."]],
 "debt_paid": [["MARA", "There was no need to pay that back."]],
-"perch": [["MARA", "Come down, Debtor."]],
+"perch": [["MARA", "Come down, Dexter."]],
 "debt_cap": [["MARA", "Very good."]]
 }
 objectives = {

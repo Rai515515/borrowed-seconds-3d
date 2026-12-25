@@ -13,23 +13,23 @@ texts = {
 "relay_word": "PAGE"
 }
 lines = {
-"intro": [["MARA", "He has seen the key, so he will change the lock. We have to cut a new one."], ["MARA", "The drawings are in the city archive. Yours. He filed everything, the maniac."]],
+"intro": [["MARA", "The restricted section. The archive filed your drawings under three different machines."], ["MARA", "I'm right behind you. Well. I'm on the roof, on your wrist, keeping watch."]],
 "a1_start": [["MARA", "Three filing machines. Each one is sitting on a page."]],
 "relay_left": [["MARA", "Open up that filing machine."]],
-"relay_1": [["MARA", "Page one. Your handwriting has not improved."]],
+"relay_1": [["MARA", "Sheet one. Your handwriting has not improved."]],
 "a1_clear": [["MARA", "Next room. Mind the shelves, they move."]],
-"a2_start": [["MARA", "They reshelve themselves every few seconds. You would have loved this place."]],
-"relay_2": [["MARA", "Page two. Huh. There are notes on this in the same hand. In ink that is forty years old."]],
-"a2_clear": [["MARA", "You are not forty years old, Dex."]],
-"timegate": [["MARA", "Go on through. I will wait."]],
-"a3_start": [["MARA", "Last page is in the deep stacks."]],
-"relay_3": [["MARA", "Page three. That is the whole key. Get out before somebody asks for your library card."]],
+"a2_start": [["MARA", "The shelves move every few seconds. You would have loved this place. You DID love this place."]],
+"relay_2": [["MARA", "Sheet two. The marks match the master key. It's really them."]],
+"a2_clear": [["DEXTER", "Did I always write in the margins?"], ["MARA", "You wrote \"no\" in the margins. Mostly to yourself."]],
+"timegate": [["MARA", "Go on through. I'll wait."]],
+"a3_start": [["MARA", "Last sheet is in the deep stacks."]],
+"relay_3": [["MARA", "Sheet three. That's the whole key. Get out before somebody asks for your library card."]],
 "a3_clear": [["MARA", "The rotunda, then the street."]],
 "a4_start": [["MARA", "Of course. All of them at once."]],
-"debt_half": [["MARA", "That is half your limit. I am the real one, so I am allowed to nag."]],
+"debt_half": [["MARA", "That's half your limit. I'm the real one, so I'm allowed to nag."]],
 "debt_paid": [["MARA", "Thank you."]],
 "perch": [["MARA", "Get off the furniture."]],
-"debt_cap": [["COLLECTOR", "He is on the floor. What are you DOING to him?"]]
+"debt_cap": [["CITY BROADCAST", "Account at its limit. Location: city archive."], ["MARA", "Dexter! He can SEE you!"]]
 }
 objectives = {
 "intro": "Enter the archive",

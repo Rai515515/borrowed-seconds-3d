@@ -17,7 +17,7 @@ lines = {
 "bailiff": [["MARA", "Shield. {HEAVY}, or your fists."]],
 "pinger": [["MARA", "Drone."]],
 "perch": [["MARA", "Up there you are only a better target."]],
-"debt_cap": [["COLLECTOR", "Put it on the tab."]]
+"debt_cap": [["CITY BROADCAST", "Account at its limit. The house thanks you."]]
 }
 objectives = {
 "intro": "Step into the pit",

@@ -314,7 +314,7 @@ func _maybe_dodge() -> bool:
 		if dodged_windups.has(key) or ignored_windups.has(key):
 			continue
 		var reach := maxf(3.2, mv.radius + 1.0) if mv.lunge_speed <= 0.0 else 8.5
-		if c is Pawnbroker:
+		if c is Regent:
 			reach = 6.3 if mv.id == &"pawnbroker_sweep" else 5.0
 		if mv.id == &"boss_sweep":
 			reach = 6.0

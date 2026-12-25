@@ -11,7 +11,7 @@ var best_rank: Dictionary = {}    # mission id ("1") -> best rank letter (D..SSS
 var best_time: Dictionary = {}    # mission id ("1") -> best clear time in seconds
 var overtime_unlocked: bool = false
 var talked_flags: Dictionary = {} # talked_* flags: flag name -> true
-var ending: String = ""          # the last ending chosen: "pay", "break", "gift" (the hub shows it)
+var ending: String = ""          # "restored" once the Dial is mended (older saves: "pay", "break", "gift")
 var borrowed: Dictionary = {}     # mission id -> fewest seconds borrowed past zero in one clear
 var falls: int = 0                # every time he went down, all game: somebody has been counting
 var town: String = "market"       # where he is: Continue starts here
@@ -103,7 +103,7 @@ func note_borrowed(mission: String, amount: float) -> void:
 	if not borrowed.has(mission) or amount < float(borrowed[mission]):
 		borrowed[mission] = snappedf(amount, 0.1)
 
-## The best ending: S or better on every mission, OR hardly anything borrowed. `last` = this run's grade for the finale.
+## The earned last scene: S or better on every mission, OR hardly anything borrowed. `last` = this run's grade for the finale.
 func gift_open(last: String) -> bool:
 	var all_s := true
 	for id in Campaign.ORDER:
@@ -152,6 +152,8 @@ func from_dict(d: Dictionary) -> void:
 	overtime_unlocked = bool(d.get("overtime_unlocked", false))
 	talked_flags = d.get("talked", {}) if d.get("talked") is Dictionary else {}
 	ending = String(d.get("ending", ""))
+	if ending in ["pay", "break", "gift"]:
+		ending = "restored"
 	best_floor = int(d.get("best_floor", 0))
 	borrowed = d.get("borrowed", {}) if d.get("borrowed") is Dictionary else {}
 	falls = int(d.get("falls", 0))

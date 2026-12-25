@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/memory/memory_player.gd" id="1"]
+[ext_resource type="Script" path="res://ui/memory/story_sets.gd" id="2"]
+
+[node name="Memory" type="CanvasLayer"]
+script = ExtResource("1")
+extras = ExtResource("2")
+layout = "kids"
+shots = [[0, Vector3(3.6, 2.2, 3.6), Vector3(2.6, 1.7, 2.4), Vector3(0, 0.7, -1.4), Vector3(0, 0.8, -1.4)], [1, Vector3(-0.4, 1.25, 1.5), Vector3(-0.2, 1.2, 1.0), Vector3(0, 0.95, -2.2), Vector3(0, 0.95, -2.2)], [4, Vector3(-2.8, 1.7, 2.8), Vector3(-3.6, 2.3, 3.6), Vector3(0, 0.8, -1.4), Vector3(0, 0.7, -1.4)]]

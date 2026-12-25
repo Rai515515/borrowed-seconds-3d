@@ -5,39 +5,36 @@
 [resource]
 script = ExtResource("1")
 provisional = false
-title = "THE PAWNBROKER"
+title = "THE REGENT"
 memory_scene = ""
 memory_lines = []
 texts = {
-"boss_name": "THE PAWNBROKER",
-"boss_retry": "RETRY - THE PAWNBROKER",
-"boss_down": "ACCOUNT CLOSED",
-"boss_cracked": "LOUPE CRACKED",
-"final_clear": "ACCOUNT CLOSED",
-"ending_ask": "The great clock is yours. In the whole climb you borrowed {BORROWED} seconds, and he paid for all of them.",
-"ending_ask_gift": "The great clock is yours. You came all this way and hardly wasted a moment, so there is enough left to do it properly.",
-"ending_pay": "SETTLE UP. Give him back what you borrowed. He gets to rest, and you get an ordinary life.",
-"ending_break": "BREAK THE CLOCK. Every second goes home tonight. No more borrowing, for anyone.",
-"ending_gift": "SHARE IT OUT. Open the Dial the way you built it: time can be given, never lent. Everybody stays."
+"boss_name_2": "FRANK, THE REGENT",
+"boss_name": "THE REGENT",
+"boss_retry": "RETRY - THE REGENT",
+"boss_down": "THE CLOCK SLOWS DOWN",
+"boss_cracked": "COMMAND LINK BROKEN",
+"final_clear": "THE CONSOLE IS OPEN"
 }
 lines = {
-"intro": [["MARA", "So the man who robbed the city is you. In forty years. With a halo."], ["MARA", "I am going to need a minute. No, I am not. Come on."]],
-"lift": [["ORIN", "So every second Dex borrows past zero..."], ["MARA", "...comes off the end of his own life. Off HIM. That is why he coughs."], ["MARA", "And that is who winds you back every time you fall. If you die, he never was."]],
-"boss": [["PAWNBROKER", "You fell {FALLS} times since the noodle stall. I picked you up every time. I had to."], ["MARA", "The chain comes low. Jump it."]],
-"phase2": [["PAWNBROKER", "I had all the time in the world, and nobody left to be late for. So I came back for more."], ["MARA", "Do not borrow inside the blue circles. They burn double."]],
-"phase3": [["PAWNBROKER", "I am not a monster. I am only frightened. You will see, one day."], ["MARA", "He will not see it, because he has us! Dark slices, Dex!"]],
-"debt_half": [["PAWNBROKER", "(clutching his chest) You feel that? No. You will."]],
+"ending_extra": [["", "Some weeks later. The hall where the inquiry sits."], ["", "Frank still has a hundred years on his wrist. The judge has not asked for them back yet."], ["", "There is a queue for the doctor. He has been standing beside it since six."], ["NILO", "Why are you giving me yours?"], ["FRANK", "I had time to spare."], ["", "It is the first time in his life that nobody made him, and he made nobody."], ["MARA", "It doesn't fix it."], ["DEXTER", "No."], ["", "She throws him half an orange. He catches it."]],
+"ending_table": [["ITO", "You're back."], ["DEXTER", "We are."], ["ITO", "Did you fix it?"], ["MARA", "We shut down the debt system."], ["ITO", "Then perhaps I can stop keeping the second bowl."], ["DEXTER", "You can still make two."], ["", "Ito brings out the bowls. There is one extra."], ["ORIN", "Who's that one for?"], ["ITO", "Whoever needs it."], ["MARA", "Remember what Mother used to say?"], ["DEXTER", "Time means nothing when you keep it for yourself."], ["MARA", "And?"], ["DEXTER", "It means everything when you give it to someone else."], ["", "Nobody was late."]],
+"ending_restored": [["", "Morning. The wrist clocks still tick. The numbers in red are gone."], ["", "A woman gives a few minutes to a stranger who was hurt."], ["", "A worker gives an hour to the old man next door."], ["", "A family sits around somebody whose clock is running low."], ["", "Not everyone is saved. Some people still have very little time. What was done cannot be undone overnight."], ["", "But nobody has to hand over their life to pay back a loan."]],
+"links": [["FRANK", "No. NO. I need that!"], ["MARA", "He's cut off! Now!"]],
+"intro": [["MARA", "This is the lift you came down in. Four nights ago. Mostly falling."]],
+"lift": [["ORIN", "Whatever is up there, it's one man."], ["MARA", "One man and every clock in the city."], ["DEXTER", "Then we start with the man."]],
+"boss": [["MARA", "The chain comes low. Jump it!"]],
+"phase2": [["FRANK", "I kept them alive. All of them."], ["MARA", "Don't borrow inside the blue circles. They burn double."]],
+"phase3": [["MARA", "He's drawing power from the regulator! Break the two command links!"], ["ORIN", "We'll jam the rest! Dark slices, Dexter!"]],
+"debt_half": [["REGENT", "You see? Even you need the system."]],
 "debt_paid": [["MARA", "Good. Finish it."]],
-"debt_cap": [["PAWNBROKER", "My boy. Please."]],
-"boss_dead": [["PAWNBROKER", "Well. I taught you that one. Or you taught me."], ["MARA", "Dex. It is your clock. Go and touch it."]],
-"ending_pay": [["", "You turn the clock back by hand, and give him what you borrowed. {BORROWED} seconds. He counts them, out of habit."], ["PAWNBROKER", "Do you know, I have not had an evening off in forty years."], ["", "He falls asleep in his chair with his shoes off. In the morning there is only the coat, and a note."], ["", "\"Two eggs, no onion. Do not be late.\""], ["MARA", "We are going home. You are washing up."]],
-"ending_break": [["", "You put the blade through the glass. Every stolen second in the city goes home at once."], ["PAWNBROKER", "Ha! Good. Then I never have to become him."], ["", "He is laughing when he goes. It is your laugh. On ten thousand wrists, the numbers go out."], ["MARA", "What time is it?"], ["ORIN", "No idea."], ["MARA", "Lovely."]],
-"ending_gift": [["", "You open the Dial the way you first built it. You cannot lend with it. You can only give."], ["", "You give the old man an hour. Mara gives him one. Orin, after a while, gives him one too."], ["PAWNBROKER", "I do not know what to do with this."], ["MARA", "You sit down. You eat. You tell us how you ruined everything, and we shout at you."], ["", "At Ito's stall there are five bowls out. Nobody is late."]]
+"debt_cap": [["REGENT", "That is the end of your credit."]],
+"boss_dead": []
 }
 objectives = {
 "intro": "Walk to the tower lift",
 "lift": "Ride up",
-"a1": "Face him",
-"boss": "Defeat the Pawnbroker",
-"end": "Touch the great clock"
+"a1": "Face the Regent",
+"boss": "Defeat the Regent",
+"end": "Go to the central console"
 }

@@ -11,31 +11,31 @@ memory_lines = []
 texts = {
 "boss_name": "THE COLLECTOR",
 "boss_retry": "RETRY - THE COLLECTOR",
-"boss_down": "ORIN IS FREE",
+"boss_down": "THE MASK IS BROKEN",
 "boss_cracked": "MASK BROKEN",
 "final_clear": "PLAZA CLEAR"
 }
 lines = {
-"intro": [["PAWNBROKER", "Attention. The Night Market is closed. Every loan is due tonight. I am sorry. I really am."], ["MARA", "He is doing this because we are close. Go home and stop it."]],
-"a1_start": [["MARA", "All the clocks stopped at a minute to midnight. He always was dramatic."]],
+"intro": [["CITY BROADCAST", "All outstanding loans in the Night Market are due tonight. Collection begins immediately."], ["MARA", "That's home. We have to get through the market to reach the Tower road."]],
+"a1_start": [["MARA", "They stopped every clock in the square, so nobody can see how long they have."]],
 "a1_clear": [["MARA", "People are hiding in the arcade. Keep going."]],
 "shift": [["MARA", "The walls moved! They follow your debt. Owe less and they behave."]],
 "a2_start": [["MARA", "This court is not standing still. Neither should you."]],
-"a2_clear": [["MARA", "Dex, listen. The man under that mask is Orin. Do not break him. Just stop him."]],
+"a2_clear": [["MARA", "Dexter, listen. If it's Orin under there, don't break him. Break the mask."]],
 "a3_start": [["MARA", "Some of these walls are cracked through. A few good hits would do it."]],
 "a3_clear": [["MARA", "He used to fix kites. Orin, I mean. Badly."]],
 "timegate": [["MARA", "Dash into it. You remember how."]],
 "a4_start": [["MARA", "Watch the canal. They like it down there."]],
-"a4_clear": [["MARA", "He is in the plaza. The mask is what winds him. Crack the mask."]],
+"a4_clear": [["MARA", "He's in the plaza. I'm coming down there. Don't argue."]],
 "a5_start": [["MARA", "Last street. Everybody we know is behind those shutters."]],
-"debt_half": [["MARA", "Half your limit, Dex."]],
+"debt_half": [["MARA", "Half your limit, Dexter."]],
 "debt_paid": [["MARA", "Good. Now go and get him."]],
-"boss": [["COLLECTOR", "Back again. I am supposed to bring you in whole. He never says why."], ["MARA", "Orin! It is Mara! You owe me a kite!"]],
-"phase2": [["COLLECTOR", "...Kite?"], ["MARA", "It is working! Hit the mask!"]],
-"phase3": [["COLLECTOR", "There were three stools. Why do I know that there were three stools?"], ["MARA", "When the floor lights up, stand in the dark slices."]],
+"boss": [["MARA", "The mask, Dexter! Only the mask!"]],
+"phase2": [["COLLECTOR", "There were... three stools."], ["MARA", "There were! Orin, there WERE!"]],
+"phase3": [["COLLECTOR", "Order. Obey. Order. Ki- Obey."], ["MARA", "It's punishing him! When the floor lights up, stand in the dark slices!"]],
 "perch": [["MARA", "Up there you are only a better target."]],
-"debt_cap": [["COLLECTOR", "The old man is screaming. Can you not hear him?"]],
-"boss_dead": [["ORIN", "...Dex? You look terrible."], ["MARA", "So do you, you idiot. So do you. Get him to the shop, the market is safe."]]
+"debt_cap": [["COLLECTOR", "Limit. Collect. ...I don't want to."]],
+"boss_dead": []
 }
 objectives = {
 "intro": "Go home to the Night Market",

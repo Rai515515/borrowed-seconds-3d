@@ -33,17 +33,67 @@ func setup(controller: MissionController) -> void:
 	mc.spawner.wave_started.connect(_on_wave)
 	if first_mission:
 		_make_ito()
-	say("intro")
 	objective("intro")
+	if INTRO.has(mc.mission_id):
+		_intro.call_deferred()
+	else:
+		say("intro")
+
+# ---------- conversations (TalkScene, text in data/story/scenes.gd) ----------
+const INTRO := {"7": "m7_wall", "10": "m10_floor", "11": "m11_offer"}
+const AFTER := {"1": "m1_after", "2": "m2_after", "3": "m3_after", "9": "m9_after", "10": "m10_after", "12": "m12_after"}
+const BOSS := {"1": "m1_boss", "4": "m4_boss", "12": "m12_boss", "5": "m5_boss"}
+const WON := {"4": "m4_won", "8": "m8_key", "5": "m5_mercy"}
+var figures: Dictionary = {}         # speaker -> somebody standing in the level (HubNpc)
+
+func _intro() -> void:
+	var at := mc.player.global_position
+	var who := {}
+	match mc.mission_id:
+		"7":
+			who = {"ORU": figure("ORU", at + Vector3(1.9, 0, -1.1))}
+		"10":
+			who = {"MARA": figure("MARA", at + Vector3(-1.8, 0, -0.9))}
+		"11":
+			who = {"MARA": figure("MARA", at + Vector3(-1.9, 0, -0.6)), "ORIN": figure("ORIN", at + Vector3(1.9, 0, -0.5))}
+	talk(INTRO[mc.mission_id], who, [], func() -> void: say("intro"))
+
+## Somebody who is really there. The same person is moved, never doubled.
+func figure(who: String, at: Vector3, look: Vector3 = Vector3.INF) -> HubNpc:
+	if not figures.has(who) or not is_instance_valid(figures[who]):
+		var gear: String = {"MARA": "mara_real", "ORIN": "orin", "ORU": "oru"}[who]
+		var n := HubNpc.spawn("citizen_a", gear)
+		mc.level.add_child(n)
+		figures[who] = n
+	var f := figures[who] as HubNpc
+	f.global_position = Vector3(at.x, mc.floor_y(at + Vector3(0, 1.0, 0)), at.z)
+	f.face_point(mc.player.global_position if look == Vector3.INF else look)
+	return f
+
+## Plays a conversation once per save; `then` always runs, also when it was seen before.
+func talk(id: String, who: Dictionary = {}, places: Array = [], then: Callable = Callable(), cue: Callable = Callable()) -> void:
+	if not Scenes.has(id) or Save.model.talked("scene_" + id):
+		if cue.is_valid():
+			for l in Scenes.of(id):
+				if l[0] == "@":
+					cue.call(l[1])
+		if then.is_valid():
+			then.call()
+		return
+	Save.model.mark_talked("scene_" + id)
+	hud.hide_banner_now()
+	hud._lines.clear()
+	var actors := {"DEXTER": mc.player}
+	actors.merge(who)
+	var t := TalkScene.play(mc, Scenes.of(id), actors, places, cue)
+	if then.is_valid():
+		t.finished.connect(then)
 
 func say(beat: String, once: bool = true) -> void:
 	if once and _said.has(beat):
 		return
 	_said[beat] = true
-	var list: Array = text.lines.get(beat, [])
-	if TimeDebt.debt >= TimeDebt.credit_line - 0.001:   # all her seconds are spent: she has none left to talk with
-		list = list.filter(func(l: Array) -> bool: return l[0] != "MARA")
-	hud.say(list)
+	hud.say(text.lines.get(beat, []))
 
 func objective(beat: String) -> void:
 	hud.set_objective(text.objectives.get(beat, ""))
@@ -83,7 +133,11 @@ func _on_arena_started(a: int) -> void:
 
 func _on_arena_cleared(a: int) -> void:
 	if not first_mission:
-		say("a%d_clear" % (a + 1))
+		if mc.mission_id == "10" and a == 2 and not Save.model.talked("scene_m10_key"):
+			var bench := mc.player.global_position + Vector3(-1.7, 0, -0.8)
+			talk("m10_key", {"MARA": figure("MARA", bench)}, [], func() -> void: say("a3_clear"))
+		else:
+			say("a%d_clear" % (a + 1))
 		objective("alley%d" % (a + 1) if a < mc.arena_count - 1 else ("end" if text.objectives.has("end") else "a%d" % (a + 1)))
 		hud.set_timer(-1.0)
 		if mc.mission_id == "2" and a == 0:
@@ -122,7 +176,7 @@ func _spawn_courier(at: Vector3 = Vector3(0, 0.05, -19.5), path: Array[Vector3] 
 		courier_done = true
 		say("courier_lost"))
 
-## Debt is Mara's time: she reacts when it gets deep, and again when it is paid back (once per fight).
+## Debt is a loan from the Tower: somebody reacts when it gets deep, and again when it is paid back (once per fight).
 var _deep: bool = false
 
 func _watch_debt() -> void:
@@ -181,12 +235,80 @@ func _t(key: String) -> String:
 func start_boss() -> void:
 	boss_active = true
 	mc.state = &"arena"
-	say("boss")
 	objective("boss")
 	hud.set_wave_text("")
 	_spawn_boss()
-	hud.boss_title(_t("boss_name"), BOSS_TITLE_S)
+	var go := func() -> void:
+		say("boss")
+		hud.boss_title(_t("boss_name"), BOSS_TITLE_S)
+		_to_the_side()
+	if not BOSS.has(mc.mission_id):
+		go.call()
+		return
+	var c := boss.centre
+	var who := {}
+	var places := [[mc.player, c + Vector3(0, 0.05, 3.4), c], [boss, c + Vector3(0, 0.05, -2.8), c + Vector3(0, 0, 3)]]
+	match mc.mission_id:
+		"1", "4":
+			who["COLLECTOR"] = boss
+	if mc.mission_id in ["4", "12", "5"]:
+		who["MARA"] = figure("MARA", c + Vector3(-2.0, 0, 4.6), c)
+	if mc.mission_id in ["12", "5"]:
+		who["ORIN"] = figure("ORIN", c + Vector3(2.0, 0, 4.7), c)
+	if mc.mission_id == "12":
+		who["TOWER SYSTEM"] = boss
+	if mc.mission_id == "5":
+		who["REGENT"] = boss
+	talk(BOSS[mc.mission_id], who, places, go)
 
+## Friends step out of the fight (they have no body to bump into).
+func _to_the_side() -> void:
+	if boss == null or not is_instance_valid(boss):
+		return
+	var r := 9.6 if mc.mission_id == "5" else 11.5
+	for k in {"MARA": -1.0, "ORIN": 1.0}:
+		if figures.has(k):
+			figure(k, boss.centre + Vector3((-1.0 if k == "MARA" else 1.0) * r, 0, 1.5), boss.centre)
+
+## The end of the first phase: the mask comes off (once per save as a scene, every time as a fact).
+var revealed: bool = false
+
+func _reveal() -> void:
+	revealed = true
+	var g := boss as Regent
+	var c := g.centre
+	var cue := func(what: String) -> void:
+		if what == "mask_off" and is_instance_valid(g):
+			g.drop_mask()
+		elif what == "named":
+			hud.boss_name.text = _t("boss_name_2")
+	var then := func() -> void:
+		say("phase2")
+		_to_the_side()
+	if mc.player.state_name == &"dead":
+		cue.call("mask_off")
+		cue.call("named")
+		return
+	get_tree().call_group("orbs", "queue_free")
+	var who := {"REGENT": g, "FRANK": g, "MARA": figure("MARA", c + Vector3(-2.1, 0, 3.6), c), "ORIN": figure("ORIN", c + Vector3(2.2, 0, 3.9), c)}
+	talk("m5_reveal", who, [[mc.player, c + Vector3(0, 0.05, 2.6), c], [g, c + Vector3(0, 0.05, -2.2), c + Vector3(0, 0, 3)]], then, cue)
+
+## Phase 3: two command links between his wrist and the regulator.
+func _links() -> void:
+	var g := boss as Regent
+	for s in [-1.0, 1.0]:
+		var at := Node3D.new()
+		at.name = "link_%s" % ("l" if s < 0 else "r")
+		mc.level.add_child(at)
+		at.global_position = g.centre + Vector3(7.4 * s, 0, 0)
+		at.rotation.y = PI / 2 * s
+		var t := MissionTarget.make("relay", mc.level, at, false)
+		g.links.append(t)
+		t.broken.connect(func(_x: MissionTarget) -> void:
+			PopText.spawn(get_tree().current_scene, at.global_position + Vector3(0, 3.0, 0), "LINK BROKEN", Color(1.0, 0.85, 0.3))
+			if is_instance_valid(g) and not g.linked():
+				say("links")
+				g.add_stagger(9999.0))
 func _spawn_boss() -> void:
 	var zone := mc.level.get_node("arena_%02d_zone" % mc.arena_count) as Node3D
 	var scene := mc.boss_scene if mc.boss_scene != null else load("res://enemies/collector/collector.tscn") as PackedScene
@@ -201,8 +323,13 @@ func _spawn_boss() -> void:
 	boss.global_position = boss.centre + Vector3(0, 0.05, -6)
 	boss.warp_in(1.0)
 	boss.phase_changed.connect(func(p: int) -> void:
+		mc.loot.grace()
+		if boss is Regent and p == 2:
+			_reveal()
+			return
 		say("phase%d" % p)
-		mc.loot.grace())
+		if boss is Regent and p == 3:
+			_links())
 	boss.summon_requested.connect(func(types: Array) -> void:
 		for i in types.size():
 			if minions.filter(func(m: Variant) -> bool: return is_instance_valid(m) and m.is_alive()).size() < 4:
@@ -210,6 +337,9 @@ func _spawn_boss() -> void:
 	boss.defeated.connect(_on_boss_defeated)
 	hud.set_boss(boss)
 	hud.boss_name.text = _t("boss_name")
+	if boss is Regent and revealed:                 # he does not put it back on for a second try
+		(boss as Regent).drop_mask(true)
+		hud.boss_name.text = _t("boss_name_2")
 
 func _clear_fight() -> void:
 	for m in minions:
@@ -218,6 +348,11 @@ func _clear_fight() -> void:
 	minions.clear()
 	get_tree().call_group("orbs", "queue_free")
 	get_tree().call_group("floor_marks", "queue_free")
+	if is_instance_valid(boss) and boss is Regent:
+		for l in (boss as Regent).links:
+			if is_instance_valid(l):
+				l.queue_free()
+		(boss as Regent).links.clear()
 
 ## Checkpoint: dying to the boss restarts the boss, not the arena.
 func restart_boss() -> void:
@@ -235,44 +370,103 @@ func restart_boss() -> void:
 func _on_boss_defeated() -> void:
 	boss_beaten = true
 	boss_active = false
+	_boss_at = boss.global_position
 	TimeDebt.slow_mo(0.05, 0.5)
 	_clear_fight()
 	for i in 4:
 		HitSpark.spawn(get_tree().current_scene, boss.global_position + Vector3(0, 2.4, 0), Color(0.95, 0.95, 1.0), 2.5)
 	Sfx.play(get_tree().current_scene, "break")
 	PopText.spawn(get_tree().current_scene, boss.global_position + Vector3(0, 3.2, 0), _t("boss_cracked"), Color(1.0, 1.0, 1.0))
-	say("boss_dead")
-	objective("end")
 	mc.state = &"final_clear"
-	hud.show_banner(_t("boss_down"), 3.0)
+	var go := func() -> void:
+		say("boss_dead")
+		objective("end")
+		hud.show_banner(_t("boss_down"), 3.0)
+	if WON.has(mc.mission_id):
+		_won.call_deferred(go)
+	else:
+		go.call()
 
+func _won(go: Callable) -> void:
+	if get_tree() == null:
+		return
+	if not Save.model.talked("scene_" + WON[mc.mission_id]):
+		await get_tree().create_timer(1.3).timeout
+	if not is_inside_tree():
+		return
+	var p := mc.player.global_position
+	var b: Vector3 = _boss_at if _boss_at != Vector3.INF else p + Vector3(0, 0, -2)
+	var to := Vector3(b.x - p.x, 0, b.z - p.z)
+	to = to.normalized() if to.length() > 0.3 else Vector3(0, 0, -1)
+	var side := to.cross(Vector3.UP)
+	match mc.mission_id:
+		"4":
+			var o := figure("ORIN", b, p)
+			talk("m4_won", {"ORIN": o, "MARA": figure("MARA", b - to * 1.5 - side * 1.7, b)}, [[mc.player, b - to * 2.1 + Vector3(0, 0.05, 0), b]], go)
+		"8":
+			talk("m8_key", {}, [], go)
+		"5":
+			var who := {"FRANK": boss, "MARA": figure("MARA", b - to * 2.2 - side * 2.0, b), "ORIN": figure("ORIN", b - to * 2.4 + side * 2.1, b)}
+			talk("m5_mercy", who, [[mc.player, b - to * 2.2 + Vector3(0, 0.05, 0), b]], go)
+
+var _boss_at: Vector3 = Vector3.INF
 # ---------- memories and the ending ----------
-## Plays this mission's memory the first time it is recovered. Returns false when there is nothing to play.
+## Plays this mission's memory the first time it is recovered, then what they say about it. False when there is nothing to play.
 func play_memory(after: Callable) -> bool:
 	var flag := "memory_%s" % mc.mission_id
-	if text.memory_scene == "" or Save.model.talked(flag):
+	if Save.model.talked(flag) or (text.memory_scene == "" and not AFTER.has(mc.mission_id)):
 		return false
 	Save.model.mark_talked(flag)
-	Save.write()
-	var mem := (load(text.memory_scene) as PackedScene).instantiate() as MemoryPlayer
-	mem.captions = text.memory_lines
-	mem.finished.connect(func(_skipped: bool) -> void: after.call())
-	mc.add_child(mem)
+	hud.clear_panel.visible = false
+	var talk_now := func() -> void:
+		var p := mc.player.global_position
+		var f := mc.player.facing
+		var who := {}
+		if mc.mission_id in ["9", "10", "12"]:
+			who["MARA"] = figure("MARA", p + f * 1.6 - f.cross(Vector3.UP) * 0.9)
+		if mc.mission_id == "12":
+			who["ORIN"] = figure("ORIN", p + f * 1.7 + f.cross(Vector3.UP) * 1.2)
+		talk(AFTER.get(mc.mission_id, ""), who, [], after)
+		Save.write()
+	if text.memory_scene == "":
+		talk_now.call()
+	else:
+		_film(text.memory_scene, text.memory_lines, talk_now)
 	return true
 
-func wants_ending() -> bool:
-	return text.texts.has("ending_pay")
+func _film(path: String, captions: Array, then: Callable) -> void:
+	var mem := (load(path) as PackedScene).instantiate() as MemoryPlayer
+	mem.captions = captions
+	mem.finished.connect(func(_skipped: bool) -> void: then.call())
+	mc.add_child(mem)
 
-## The last choice. The third way only shows for S everywhere or hardly any borrowing (SaveModel.gift_open).
+func wants_ending() -> bool:
+	return text.lines.has("ending_restored")
+
+## The console, Frank's fate, the city, Ito's stall; the extra scene for S everywhere or hardly any borrowing; credits.
 func play_ending(after: Callable) -> void:
 	Save.model.note_borrowed(mc.mission_id, TimeDebt.borrowed)
 	hud.hide_banner_now()
-	var ask := EndingChoice.open(mc, text, Save.model.gift_open(mc.current_grade()))
-	ask.chosen.connect(func(id: String) -> void:
-		Save.model.mark_talked("ending_" + id)
-		Save.model.ending = id
+	var extra: bool = Save.model.gift_open(mc.current_grade())
+	RootConsole.open(mc).restored.connect(func() -> void:
+		Save.model.ending = "restored"
+		Save.model.mark_talked("ending_restored")
+		if extra:
+			Save.model.mark_talked("ending_extra")
 		Save.write()
-		var mem := (load("res://ui/memory/ending_%s.tscn" % id) as PackedScene).instantiate() as MemoryPlayer
-		mem.captions = text.lines.get("ending_" + id, [])
-		mem.finished.connect(func(_skipped: bool) -> void: Credits.open(mc).finished.connect(func() -> void: after.call()))
-		mc.add_child(mem))
+		var credits := func() -> void: Credits.open(mc).finished.connect(func() -> void: after.call())
+		var last := func() -> void:
+			if extra:
+				_film("res://ui/memory/ending_extra.tscn", text.lines["ending_extra"], credits)
+			else:
+				credits.call()
+		var table := func() -> void: _film("res://ui/memory/ending_table.tscn", text.lines["ending_table"], last)
+		var city := func() -> void: _film("res://ui/memory/ending_city.tscn", text.lines["ending_restored"], table)
+		var c := mc.player.global_position
+		var who := {"MARA": figure("MARA", c + Vector3(-1.8, 0, 1.4)), "ORIN": figure("ORIN", c + Vector3(1.9, 0, 1.6))}
+		if is_instance_valid(boss):
+			boss.global_position = c + Vector3(0.3, 0, 3.2)
+			boss.visual.play(&"Idle")
+			boss.pivot.rotation.y = 0.0
+			who["FRANK"] = boss
+		talk("m5_fate", who, [[mc.player, c, c + Vector3(0.3, 0, 3.2)]], city))

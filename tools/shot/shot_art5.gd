@@ -1,5 +1,5 @@
 extends Node
-## The Pawnbroker with his weapons in the tower, the memories and the "break" ending. Saves to $SHOT_OUT.
+## The Regent with his weapons in the tower, the memories and the "break" ending. Saves to $SHOT_OUT.
 var out := OS.get_environment("SHOT_OUT")
 
 func snap(n: String) -> void:
@@ -40,9 +40,9 @@ func _ready() -> void:
 	pl.health.max_health = 99999
 	pl.health.heal_full()
 	mc.set_physics_process(true)
-	while not mc.story.boss is Pawnbroker:
+	while not mc.story.boss is Regent:
 		await get_tree().process_frame
-	var b := mc.story.boss as Pawnbroker
+	var b := mc.story.boss as Regent
 	await get_tree().create_timer(0.4).timeout
 	var cam := Camera3D.new()
 	add_child(cam)

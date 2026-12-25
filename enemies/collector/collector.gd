@@ -17,7 +17,7 @@ const OVERDUE_HP := 0.15
 var phase: int = 1
 var max_phase: int = 3                    # Mission 1 only shows the first two; the clock face is kept for Mission 4
 var stagger: float = 0.0
-var stagger_mult: float = 1.0            # how hard he is to stun (the Pawnbroker: more)
+var stagger_mult: float = 1.0            # how hard he is to stun (the Regent: more)
 var centre: Vector3 = Vector3(0, 0, -76)   # arena centre for Midnight
 var move: MoveData
 var attack_name: String = ""

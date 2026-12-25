@@ -23,6 +23,7 @@ func setup(h: Node) -> void:
 		hub.hub_ui.say(Townsfolk.ARRIVE[town])
 		Save.model.mark_talked("arrived_" + town)
 		Save.write()
+		_scene.call_deferred("oru_meet" if town == "tide" else "reunion")
 		return
 	if Save.model.missions_cleared < 1 and not Save.model.talked("opening"):
 		_play_opening()
@@ -39,12 +40,51 @@ func setup(h: Node) -> void:
 		var n := int(Campaign.ORDER[k])
 		if Campaign.town_of(str(n)) == town and Save.model.cleared(str(n)) and not Save.model.talked("hub_after_m%d" % n):
 			_speak("after_m%d" % n)
+			if SCENES.has(n):
+				_scene.call_deferred(SCENES[n])
 			Save.model.mark_talked("hub_after_m%d" % n)
 			break
 	if TimeDebt.debt > 0.01 and not Save.model.talked("hub_after_debt"):
 		_speak("after_debt")
 		Save.model.mark_talked("hub_after_debt")
 	Save.write()
+
+const SCENES := {2: "betrayal", 3: "home_m3", 6: "ferry_go"}
+
+func _npc(id: String) -> HubNpc:
+	return hub.people.npcs.get(id) if hub.people != null else null
+
+## A conversation in town: Dexter is put in front of the person (behind a black screen), then the camera takes over.
+func _scene(id: String) -> void:
+	if Save.model.talked("scene_" + id) or not is_inside_tree():
+		return
+	var main: HubNpc = hub.ito
+	var who := {}
+	match id:
+		"oru_meet", "ferry_go":
+			main = _npc("oru")
+			who = {"ORU": main}
+		"reunion":
+			main = _npc("mara_real")
+			who = {"MARA": main}
+		"home_m3":
+			who = {"ITO": main}
+			for k in {"wen": "WEN", "nilo": "NILO"}:
+				if _npc(k) != null:
+					who[k.to_upper()] = _npc(k)
+		_:
+			who = {"ITO": main}
+	if main == null:
+		return
+	Save.model.mark_talked("scene_" + id)
+	Save.write()
+	var p := hub.player as Player
+	who["DEXTER"] = p
+	var f := main.global_basis.z
+	f.y = 0
+	var at := main.global_position + f.normalized() * (2.0 if main != hub.ito else 2.5)
+	at.y = p.global_position.y if absf(p.global_position.y - at.y) < 0.4 else hub.ground_y(at.x, at.z) + 0.05
+	TalkScene.play(hub, Scenes.of(id), who, [[p, at, main.global_position]])
 
 ## Tip timer: one tip every tip_every_s while the player is free to move.
 func tick(delta: float) -> void:
@@ -68,9 +108,6 @@ func say_before(mission: int) -> void:
 
 ## Player interacts with Mara: story line first, then rotating tips.
 func on_mara_talk() -> void:
-	if Save.model.ending == "gift":
-		_speak("after_gift")
-		return
 	if Save.model.missions_cleared < 1:
 		if not Save.model.talked("hub_met_mara"):
 			_speak("before_m1")
@@ -108,13 +145,13 @@ func on_ito_talk() -> void:
 static func mara_here() -> bool:
 	return Save.model.ending == "" and not Save.model.cleared("8")
 
-## Four cards on black before the very first visit. Skippable.
+## The failed attempt on the Tower, before the very first visit; then he wakes at the noodle stall. Skippable.
 func _play_opening() -> void:
 	Save.model.mark_talked("opening")
 	Save.write()
-	var mem := MemoryPlayer.new()
-	mem.duration_s = 24.0
+	var mem := (load("res://ui/memory/prologue.tscn") as PackedScene).instantiate() as MemoryPlayer
 	mem.captions = TEXT.lines["opening"]
+	mem.finished.connect(func(_s: bool) -> void: _scene("wake"))
 	hub.add_child(mem)
 
 func _say_tip() -> void:

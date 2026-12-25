@@ -1,6 +1,8 @@
-class_name Pawnbroker
+class_name Regent
 extends Collector
-## THE PAWNBROKER, final boss. Same three-phase body as the Collector (stagger, roar, stolen Seconds) with his own attacks:
+## THE REGENT, final boss (files keep the old working title "pawnbroker"). His face is hidden until the first phase ends
+## (drop_mask). In phase 3 two command links feed him from the regulator: while one stands he hardly takes damage.
+## When he is beaten he goes down on one knee: he is not killed. Same three-phase body as the Collector (stagger, roar, stolen Seconds) with his own attacks:
 ##  sweep  - chain at hip height, 6 m round him: jump it (or stand further out)
 ##  coins  - three quick flicks, each a fan of three: dodge through or slash back
 ##  slam   - stamp-hammer in front of him
@@ -15,6 +17,9 @@ const FREEZE_RADIUS := 2.8
 const FREEZE_S := 10.0
 const FLICKS := 3
 const MINE: Array[String] = ["sweep", "coins", "slam", "freeze"]
+const SHIELD := 0.25
+var masked: bool = true
+var links: Array[MissionTarget] = []
 var freezes: Array = []        # [centre, seconds left]
 var _flick: int = 0
 var _chained: bool = false
@@ -24,6 +29,7 @@ var _hammer: BoneAttachment3D
 func _ready() -> void:
 	super()
 	stagger_mult = 1.35
+	visual.wear("regent")
 	for n in MINE:
 		_moves[n] = load("res://data/enemies/pawnbroker_%s.tres" % n)
 	var lamp := OmniLight3D.new()   # oxblood on a dark floor: he carries his own light
@@ -44,6 +50,63 @@ func _ready() -> void:
 	h.rotation_degrees = visual.weapon_rot_deg
 	_hammer.add_child(h)
 	_hammer.visible = false
+
+## The mask and the cowl come off and fall to the floor. `at_once` = he starts without them (a retry after the reveal).
+func drop_mask(at_once: bool = false) -> void:
+	if not masked:
+		return
+	masked = false
+	var ba := visual.skeleton.get_node_or_null("Gear_DEF-head") as Node3D
+	if ba == null:
+		return
+	for mi in ba.get_children():
+		visual._meshes.erase(mi)
+		if at_once or not is_inside_tree():
+			mi.queue_free()
+			continue
+		var from := (mi as Node3D).global_transform
+		ba.remove_child(mi)
+		get_tree().current_scene.add_child(mi)
+		(mi as Node3D).global_transform = from
+		var to := from.origin + facing() * 1.1
+		to.y = global_position.y + 0.12
+		var tw := (mi as Node3D).create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw.tween_interval(0.25)
+		tw.tween_property(mi, "global_position", to, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(mi, "rotation", (mi as Node3D).rotation + Vector3(1.5, 0.5, 0.3), 0.65)
+		tw.tween_callback(func() -> void: Sfx.play(get_tree().current_scene, "break"))
+		tw.tween_interval(20.0)
+		tw.tween_callback(mi.queue_free)
+	if not at_once and is_inside_tree():
+		for i in 3:
+			HitSpark.spawn(get_tree().current_scene, global_position + Vector3(0, 2.7, 0), Color(1.0, 0.85, 0.4), 1.6)
+
+func linked() -> bool:
+	return links.any(func(l: Variant) -> bool: return is_instance_valid(l) and l.is_alive())
+
+func receive_hit(info: HitInfo) -> bool:
+	if linked():
+		var full := info.damage
+		info.damage = full * SHIELD
+		var got := super(info)
+		info.damage = full
+		return got
+	return super(info)
+
+## Beaten, not dead: down on one knee until the story is done with him.
+func _die(_info: HitInfo) -> void:
+	_dead = true
+	_reset_attack()
+	remove_from_group("targetable")
+	remove_from_group("clockers")
+	died.emit(self)
+	Events.enemy_died.emit(self)
+	set_physics_process(false)
+	hurtbox.set_deferred("monitorable", false)
+	visual.set_telegraph(0.0)
+	visual.set_glow(Color(0, 0, 0, 0))
+	visual.play(&"B3_Boss_Stagger", 1.0, 0.2)
+	visual.anim.animation_finished.connect(func(_n: StringName) -> void: visual.play(&"Crouch_Idle", 1.0, 0.4), CONNECT_ONE_SHOT)
 
 func _choose_attack(dist: float) -> void:
 	var pool: Array[String] = ["coins", "coins", "sweep"]

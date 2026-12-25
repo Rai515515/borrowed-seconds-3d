@@ -1,5 +1,5 @@
 extends Node3D
-## The best ending: Ito's stall, one long table, five bowls, everybody sitting. Built from what the game already has.
+## The last scene of the story: Ito's stall, one table, and a bowl for whoever needs it. Built from what the game already has.
 func _ready() -> void:
 	var g := GreyLevel.new()      # only used as a builder here
 	g.layout = "table"
@@ -7,7 +7,7 @@ func _ready() -> void:
 	g.layout = "table"
 	add_child(g)
 	var people := [["citizen_b", "mara_real", Vector3(-1.5, 0, -0.9), 0.0], ["citizen_a", "orin", Vector3(-0.5, 0, -0.9), 0.0],
-		["citizen_a", "old_man", Vector3(0.6, 0, -0.9), 0.0], ["citizen_b", "wife", Vector3(1.6, 0, -0.9), 0.0],
+		["citizen_b", "wife", Vector3(1.6, 0, -0.9), 0.0],
 		["ito", "", Vector3(2.7, 0, -0.1), -1.5], ["citizen_a", "child", Vector3(-2.6, 0, 0.1), 1.5]]
 	for p in people:
 		var n := HubNpc.spawn(p[0], p[1])
@@ -16,7 +16,12 @@ func _ready() -> void:
 		n.rotation.y = p[3]
 		if p[1] == "child":
 			n.scale = Vector3.ONE * 0.68
-		n.play_clip(&"Idle_Talking" if p[1] in ["old_man", "child"] else &"Idle")
+		n.play_clip(&"Idle_Talking" if p[1] in ["orin", "child"] else &"Idle")
+	var dexter := (load("res://player/visual/player_visual.tscn") as PackedScene).instantiate() as PlayerVisual
+	dexter.yaw_offset = 0.0
+	add_child(dexter)
+	dexter.position = Vector3(0.6, 0, -0.9)
+	dexter.play(&"Idle")
 	var warm := OmniLight3D.new()
 	warm.light_color = Color(1.0, 0.75, 0.45)
 	warm.light_energy = 3.0

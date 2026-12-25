@@ -7,30 +7,30 @@ script = ExtResource("1")
 provisional = false
 title = "REPOSSESSION"
 memory_scene = "res://ui/memory/memory_m3.tscn"
-memory_lines = [["", "A desk. Good paper. Rain on a tall window."], ["PAWNBROKER", "Sign here, and every wrist in the city will wear your work."], ["", "A left hand signs. It is yours. The drawing on the desk is the clock on every wrist you have ever seen."], ["MARA", "You built the Dial, Dex. You meant it so people could GIVE time. He sold it so they could owe it."], ["MARA", "I should have told you. You looked so happy, not knowing."]]
+memory_lines = [["", "A desk. Rain on the window. The first plans of the Dial."], ["OFFICIAL", "The city needs a permanent network. Your invention could reach every district."], ["YOUNG DEXTER", "The Dial was never supposed to be owned by the administration."], ["OFFICIAL", "It won't be. We only need central access, to coordinate transfers and prevent fraud."], ["YOUNG DEXTER", "No compulsory withdrawals. No interest. No automatic deductions."], ["OFFICIAL", "Those safeguards will be written into the agreement."], ["", "You read it. You sign it."], ["", "Then the same network, years later. Every wrist on one ledger. Every ledger full of debt."]]
 texts = {
 "final_clear": "THE GATE IS OPEN - walk out"
 }
 lines = {
-"intro": [["MARA", "They took Wen and little Nilo, and the price was your route. Ito paid it. I would have, too."], ["MARA", "The depot is behind these blocks. We are going through it."]],
+"intro": [["MARA", "The depot is behind these blocks. Confiscated clocks, seized furniture, and people."], ["ITO", "(on the radio) Wen has a grey coat. Nilo is small. Please."]],
 "a1_start": [["MARA", "A Bailiff. Combos bounce off that shield: {HEAVY} to break it, or get behind him."]],
 "a1_clear": [["MARA", "Look at the furniture in the rain. Nobody had time to pack."]],
-"a2_start": [["MARA", "The two lit cells at the back. Wen and Nilo."]],
+"a2_start": [["MARA", "The two lit cells at the back. That's the detention section."]],
 "pod_left": [["MARA", "The yard is quiet. Break the cells open."]],
-"pod_1": [["WEN", "The other one! Leave me, get the little one!"]],
-"pod_2": [["WEN", "You always did have bad manners and good timing."], ["NILO", "He is the one from the picture! The one who broke the soup pot!"]],
-"a2_clear": [["MARA", "They know the way home. We have shopping to do."]],
-"timegate": [["MARA", "Stopped time again. The trick is on its way, I think."]],
-"a3_start": [["PAWNBROKER", "You will find the vault, I expect. Read the paper before you judge me. You will see I kept it tidy."], ["MARA", "Do not answer him. He likes it."]],
-"a3_clear": [["MARA", "The vault is where he keeps what he takes off people. Some of it is yours."]],
-"gauntlets": [["MARA", "Your old fists. You built those to lift engines. {SWITCH} to change weapon."], ["MARA", "And the Rewind Dash is back: dodge INTO stopped time."]],
-"a4_start": [["MARA", "They brought every shield they own. Show them the engine lifters."]],
+"pod_1": [["ITO", "(on the radio) Wen? Nilo? Can you hear me?"], ["WEN", "Ito? Get the little one! Get him first!"]],
+"pod_2": [["NILO", "Papa?"], ["ITO", "I'm here. You're safe. I'm at the service entrance."], ["WEN", "Thank you."], ["DEXTER", "Get them out of here."]],
+"a2_clear": [["MARA", "They're clear. The archive signal is further in, with the evidence."]],
+"timegate": [["MARA", "Stopped time again. I know what you need for that, and it's in this building."]],
+"a3_start": [["CITY BROADCAST", "Attention, depot staff. Property of the administration is not to leave the building."], ["DEXTER", "They're not property."]],
+"a3_clear": [["MARA", "The evidence vault. Everything they ever took off you is in there."]],
+"gauntlets": [["MARA", "Your iron fists. You built those to lift engines. {SWITCH} to change weapon."], ["MARA", "And the Rewind Dash is back: dodge INTO stopped time."]],
+"a4_start": [["MARA", "That's the depot's commander, and every shield he owns. The archive opens when he's down."]],
 "winder": [["MARA", "Spinner. Let it get dizzy."]],
 "pinger": [["MARA", "Drone, up high."]],
-"debt_half": [["MARA", "Easy. Borrowing is a habit, you know. It runs in the city."]],
-"debt_paid": [["MARA", "Clean again. Mum would be proud."]],
+"debt_half": [["MARA", "Easy. This whole building runs on people who meant to pay it back next week."]],
+"debt_paid": [["MARA", "Clean again."]],
 "perch": [["MARA", "Up there you are only a better target."]],
-"debt_cap": [["COLLECTOR", "He has taken to his bed. Stop that."]]
+"debt_cap": [["COLLECTOR", "Your file is open, Dexter. It's getting thick."]]
 }
 objectives = {
 "intro": "Find the Bailiffs' depot",
@@ -41,5 +41,5 @@ objectives = {
 "alley2": "Go through the conveyor lane",
 "a3": "Clear the Sorting Hall",
 "alley3": "Look in the vault",
-"a4": "Break out through the depot gate"
+"a4": "Defeat the depot commander"
 }

@@ -1,7 +1,7 @@
 extends Node
 ## Missions 2-5 and Overtime, start to finish without fighting: node names, floors under every marker, a walkable path from
 ## the start through every arena to the end, relays / pods holding the gate, Gauntlets + Rewind Dash, time gates, caches,
-## walls that move with Debt, the Pawnbroker, the three endings, unlock order.
+## walls that move with Debt, the Regent, the three endings, unlock order.
 ## Run: godot --headless --fixed-fps 60 res://tests/sim/sim_missions.tscn
 var fails := 0
 var max_lights := 14
@@ -199,8 +199,8 @@ func run() -> void:
 		check(mc.arena_count == 1, "M5: one arena")
 		player.global_position = marker("lift_centre") + Vector3(0, 0.1, 0)
 		check(await wait_until(func() -> bool: return mc.pieces.lift_state == 2, 700), "the lift arrives")
-		check(await wait_until(func() -> bool: return mc.story.boss != null, 200), "the Pawnbroker is waiting")
-		check(mc.story.boss is Pawnbroker and absf(mc.story.boss.centre.y) < 0.5, "right boss, on the floor (%.2f)" % mc.story.boss.centre.y)
+		check(await wait_until(func() -> bool: return mc.story.boss != null, 200), "the Regent is waiting")
+		check(mc.story.boss is Regent and absf(mc.story.boss.centre.y) < 0.5, "right boss, on the floor (%.2f)" % mc.story.boss.centre.y)
 		if ending == "pay":
 			await pawnbroker_moves()
 		await step(90)
@@ -266,9 +266,9 @@ func run() -> void:
 	check(copy.best_floor == 2, "best floor survives saving")
 	Save.reset()
 
-## Each Pawnbroker attack: hits where it should, misses where the player's answer is.
+## Each Regent attack: hits where it should, misses where the player's answer is.
 func pawnbroker_moves() -> void:
-	var b := mc.story.boss as Pawnbroker
+	var b := mc.story.boss as Regent
 	await step(80)
 	b.attack_cooldown = 0.0
 	for case in [["sweep", 3.0, 0.0, true], ["sweep", 3.0, 1.2, false], ["sweep", 8.0, 0.0, false], ["slam", 2.0, 0.0, true], ["slam", 7.0, 0.0, false], ["coins", 6.0, 0.0, true]]:

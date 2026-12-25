@@ -1,9 +1,9 @@
 class_name MemoryPlayer
 extends CanvasLayer
 ## Plays one memory: a vignette set in its own dark world (greyscale props + its one neon accent), a slow camera
-## push, fade in and out, 10-15 s. Tap or press any key / pad button to skip. Pauses the game while it runs and
-## puts the pause state back after. Mission memories and the endings use it (StoryDirector).
-## `captions` = [speaker, line] pairs shown one after another in equal shares of the time.
+## push, fade in and out. Tap or press any key / pad button for the next line; hold it (or press Esc) to skip the lot.
+## Pauses the game while it runs and puts the pause state back after. Mission memories and the endings use it (StoryDirector).
+## `captions` = [speaker, line] pairs; each stays long enough to read. With captions their lengths set the running time.
 ## Skipping happens on RELEASE, so no button is still held when the game resumes.
 signal finished(skipped: bool)
 const FADE_S := 0.8
@@ -11,11 +11,19 @@ const SKIP_GUARD_S := 0.4
 
 @export var vignette: PackedScene
 @export var extras: Script                       # optional Node3D script that adds pieces (e.g. the hands)
-@export_range(10.0, 40.0) var duration_s: float = 12.0
+@export_range(10.0, 90.0) var duration_s: float = 12.0
 @export var cam_from: Vector3 = Vector3(2.6, 2.1, 2.4)
 @export var cam_to: Vector3 = Vector3(0.85, 1.42, 0.65)
 @export var look_from: Vector3 = Vector3(0.0, 0.8, -0.2)
 @export var look_to: Vector3 = Vector3(0.24, 0.80, -0.05)
+@export var layout: String = ""                 # which set the `extras` script builds (StorySets)
+## Cuts: [first caption, camera from, to, look from, to]. Empty = the one move above.
+@export var shots: Array = []
+const HOLD_S := 0.7
+var _starts: Array[float] = []      # when each caption begins
+var _shown: int = -1
+var _held: float = 0.0
+var set_node: Node3D                # what `extras` built: gets caption_shown(i)
 
 var captions: Array = []
 var _cap: Label
@@ -29,6 +37,12 @@ var _fade: ColorRect
 func _ready() -> void:
 	layer = 60
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if not captions.is_empty():
+		duration_s = FADE_S
+		for c in captions:
+			_starts.append(duration_s)
+			duration_s += 1.9 + String(c[1]).length() * 0.052
+		duration_s += FADE_S + 0.6
 	_build()
 	_was_paused = get_tree().paused
 	get_tree().paused = true
@@ -60,13 +74,16 @@ func _build() -> void:
 	sun.light_energy = 0.9
 	view.add_child(sun)
 	if vignette != null:
-		var set_node := vignette.instantiate() as Node3D
-		view.add_child(set_node)
+		var base := vignette.instantiate() as Node3D
+		view.add_child(base)
 		if extras != null:
-			var e := extras.new() as Node3D
-			set_node.add_child(e)
+			set_node = _extra()
+			base.add_child(set_node)
 	elif extras != null:
-		view.add_child(extras.new() as Node3D)
+		set_node = _extra()
+		view.add_child(set_node)
+	if set_node != null and "sky" in set_node:
+		env.background_color = set_node.get("sky")
 	_cam = Camera3D.new()
 	_cam.fov = 45.0
 	view.add_child(_cam)
@@ -76,6 +93,21 @@ func _build() -> void:
 	_fade.color = Color.BLACK
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_fade)
+	if not captions.is_empty():
+		var shade := TextureRect.new()             # the words must be readable over a bright picture
+		var g := GradientTexture2D.new()
+		g.gradient = Gradient.new()
+		g.gradient.set_color(0, Color(0.01, 0.01, 0.03, 0.0))
+		g.gradient.set_color(1, Color(0.01, 0.01, 0.03, 0.88))
+		g.fill_to = Vector2(0, 1)
+		shade.texture = g
+		shade.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		shade.offset_top = -250
+		shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shade.stretch_mode = TextureRect.STRETCH_SCALE
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(shade)
+		move_child(shade, _fade.get_index())
 	_cap = Label.new()
 	_cap.add_theme_font_size_override("font_size", 24)
 	_cap.add_theme_constant_override("outline_size", 8)
@@ -90,7 +122,7 @@ func _build() -> void:
 	_cap.offset_bottom = -64
 	add_child(_cap)
 	var hint := Label.new()
-	hint.text = "tap or press any key to skip"
+	hint.text = "tap: next    hold: skip"
 	hint.add_theme_font_size_override("font_size", 16)
 	hint.modulate = Color(1, 1, 1, 0.5)
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -100,25 +132,73 @@ func _build() -> void:
 	hint.offset_bottom = -12
 	add_child(hint)
 
+func _extra() -> Node3D:
+	var e := extras.new() as Node3D
+	if layout != "":
+		e.set("layout", layout)
+	return e
+
 func _process(delta: float) -> void:
 	if not running:
 		return
+	if not _pressed.is_empty():
+		_held += delta
+		if _held >= HOLD_S:
+			_end(true)
+			return
 	t += delta
 	if t >= duration_s:
 		_end(false)
 		return
 	_update()
 
+func _line_now() -> int:
+	var i := -1
+	for k in _starts.size():
+		if t >= _starts[k]:
+			i = k
+	return i
+
 func _update() -> void:
-	var k := smoothstep(0.0, 1.0, t / duration_s)
-	_cam.look_at_from_position(cam_from.lerp(cam_to, k), look_from.lerp(look_to, k), Vector3.UP)
-	if not captions.is_empty():
-		var line: Array = captions[mini(int(t / duration_s * captions.size()), captions.size() - 1)]
+	var a := 0.0
+	var b := duration_s
+	var cam := [0, cam_from, cam_to, look_from, look_to]
+	for sh in shots:
+		if sh[0] == 0 or (_starts.size() > sh[0] and t >= _starts[sh[0]]):
+			cam = sh
+			a = _starts[sh[0]] if sh[0] > 0 else 0.0
+		elif _starts.size() > sh[0]:
+			b = _starts[sh[0]]
+			break
+	var k := smoothstep(0.0, 1.0, clampf((t - a) / maxf(b - a, 0.1), 0.0, 1.0))
+	_cam.look_at_from_position((cam[1] as Vector3).lerp(cam[2], k), (cam[3] as Vector3).lerp(cam[4], k), Vector3.UP)
+	var i := _line_now()
+	if i != _shown and i >= 0:
+		_shown = i
+		var line: Array = captions[i]
 		_cap.text = line[1] if line[0] == "" else "%s\n%s" % [line[0], line[1]]
+		_cap.add_theme_color_override("font_color", Ui.voice(line[0]) if line[0] != "" else Ui.PAPER)
+		if set_node != null and set_node.has_method("caption_shown"):
+			set_node.caption_shown(i)
 	_fade.color.a = 1.0 - clampf(minf(t, duration_s - t) / FADE_S, 0.0, 1.0)
+
+## The next line, or the end when this was the last.
+func advance() -> void:
+	var i := _line_now()
+	if i + 1 < _starts.size():
+		t = _starts[i + 1]
+		_update()
+	else:
+		_end(true)
 
 func _input(event: InputEvent) -> void:
 	if not running:
+		return
+	if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventKey and (event as InputEventKey).keycode == KEY_ESCAPE and event.is_pressed() and t >= SKIP_GUARD_S:
+		get_viewport().set_input_as_handled()
+		_end(true)
 		return
 	if event is InputEventKey or event is InputEventJoypadButton or event is InputEventScreenTouch or event is InputEventMouseButton:
 		get_viewport().set_input_as_handled()
@@ -127,7 +207,9 @@ func _input(event: InputEvent) -> void:
 			if t >= SKIP_GUARD_S and not event.is_echo():
 				_pressed[id] = true
 		elif _pressed.has(id):
-			_end(true)
+			_pressed.erase(id)
+			_held = 0.0
+			advance()
 
 func _index_of(event: InputEvent) -> int:
 	if event is InputEventKey:

@@ -12,20 +12,20 @@ texts = {
 "final_clear": "THE TOP - go through the doors"
 }
 lines = {
-"intro": [["MARA", "The tower. Orin says there are five landings and no lift until the top."], ["ORIN", "I have carried people up these stairs. I would like to un-carry them."]],
+"intro": [],
 "a1_start": [["ORIN", "Lancers. They charge twice. Everybody forgets the second one."]],
-"a1_clear": [["MARA", "One."]],
+"a1_clear": [["ORIN", "I've carried people up these stairs. I would like to un-carry them."]],
 "a2_start": [["ORIN", "White coats at the back. They mend the others. I hated those."]],
-"a2_clear": [["MARA", "Two. Look at the wall. All those little lights are wrists."]],
-"a3_start": [["PAWNBROKER", "You could stop climbing. I would leave the market alone. I would send noodles."]],
-"a3_clear": [["MARA", "He sounded lonely. Do not you dare feel sorry for him. I am doing it for both of us."]],
+"a2_clear": [["MARA", "Look at the wall. All those little lights are wrists."]],
+"a3_start": [["ORIN", "Locked passage! You two get the mechanism, I'll hold them!"], ["DEXTER", "Don't get yourself killed."], ["ORIN", "I survived your cooking. I'll survive this."]],
+"a3_clear": [["MARA", "It's open! Orin! ORIN!"], ["ORIN", "I'm here. I'm here. You left me the big ones."]],
 "a4_start": [["ORIN", "Fourth landing. The floor moves. I fell off it twice."]],
-"a4_clear": [["ILSE", "(on the radio) Dexter. The man came to my door the year you were born. He already knew where I keep the key."]],
+"a4_clear": [["MARA", "One more. Then a room Orin won't talk about."]],
 "a5_start": [["MARA", "Last landing. He has sent everybody he has."]],
-"debt_half": [["MARA", "Not now, Dex. Save it."]],
+"debt_half": [["MARA", "Not now, Dexter. Not in HIS house."]],
 "debt_paid": [["MARA", "Good."]],
 "perch": [["ORIN", "They do throw things. I taught them."]],
-"debt_cap": [["PAWNBROKER", "(coughing)"]]
+"debt_cap": [["REGENT", "You are using my system to climb my stairs."]]
 }
 objectives = {
 "intro": "Climb",

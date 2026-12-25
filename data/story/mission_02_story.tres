@@ -7,34 +7,34 @@ script = ExtResource("1")
 provisional = false
 title = "INTEREST RATES"
 memory_scene = "res://ui/memory/memory_m2.tscn"
-memory_lines = [["", "A rooftop. Summer. A girl with her feet over the edge, laughing."], ["THE GIRL", "You are late again. You are always late."], ["", "She throws you half an orange. You catch it left-handed."], ["MARA", "That is me, by the way. Your sister. I was wondering when you would notice."], ["MARA", "I am real, I am hiding, and I am not saying where on an open line."]]
+memory_lines = [["", "A rooftop. Summer. A little girl with her feet over the edge, laughing."], ["", "She throws half an orange at you. You catch it."], ["YOUNG MARA", "You're getting better!"], ["YOUNG DEXTER", "I let you win."], ["YOUNG MARA", "You always say that!"]]
 texts = {
-"final_clear": "MEMORY WHOLE - go to the far edge of the roof"
+"final_clear": "ARCHIVE WHOLE - go to the far edge of the roof"
 }
 lines = {
-"intro": [["MARA", "They are nervous. Your next memory is going by air, in three pieces, through three relays."], ["MARA", "Use the planks at the gaps. I can catch a signal. I cannot catch you."]],
+"intro": [["MARA", "The next archive is moving across the rooftop relay network. Three stations, all on the old Dial lines."], ["DEXTER", "And someone is carrying it?"], ["MARA", "No. It transfers by itself. Break the connections before it moves again. And use the planks at the gaps."]],
 "a1_start": [["MARA", "First relay is up on the deck. Funny. They were already waiting."]],
 "pinger": [["MARA", "More drones. {GUN}, and do not stand still."]],
 "relay_left": [["MARA", "They are down, but the relay is still sending. Hit it until it stops."]],
-"relay_1": [["MARA", "First piece. It is warm. Summer, I think."]],
+"relay_1": [["MARA", "One. It's slowing down."], ["CITY BROADCAST", "Citizens are reminded that all outstanding time loans remain subject to the terms of their contracts."]],
 "a1_clear": [["MARA", "And there is Pip again, with somebody's wages. He knows the planks. Follow his feet."]],
 "courier": [["MARA", "Six tags, same as last time."]],
 "courier_got": [["PIP", "You again! Look, if you ever need to go somewhere, and not be shot, ask me!"]],
 "courier_lost": [["MARA", "He is quick. The relays matter more."]],
-"a2_start": [["MARA", "The next relay is on the far ring. Take a ramp."]],
+"a2_start": [["CITY BROADCAST", "Failure to repay may result in automatic collection. Please borrow responsibly."], ["MARA", "That's the Regent's administration. They control every major relay in the city."]],
 "winder": [["MARA", "That one spins. Keep away until it is dizzy, then hit it."]],
-"relay_2": [["MARA", "Second piece. Somebody is laughing."], ["PAWNBROKER", "Good evening. You are breaking things on my roof, my boy. And please borrow less. It gives me a cough."]],
-"a2_clear": [["MARA", "\"My boy.\" He says it like he has practised."]],
-"timegate": [["MARA", "Stopped time. You used to walk through that like a door, before they emptied your head."]],
+"relay_2": [["MARA", "Two. It has nowhere left to go but here."]],
+"a2_clear": [["DEXTER", "Who is the Regent?"], ["MARA", "The man who controls the Tower. Nobody outside his inner circle knows who he is."]],
+"timegate": [["MARA", "Stopped time. You used to walk through that like a door."]],
 "a3_start": [["MARA", "Last relay, in the middle of the antennas."]],
-"relay_3": [["MARA", "Third piece. Oh. I know this one. Come on, let us find open sky."]],
+"relay_3": [["MARA", "That's it! It's caught. Get to open sky and I can pull it down."]],
 "a3_clear": [["MARA", "The helipad. Not far."]],
-"a4_start": [["MARA", "Fifty seconds and it is whole. Hold the roof for me."]],
-"a4_clear": [["COLLECTOR", "Nice evening. I am only watching. The cook said you would come this way."], ["MARA", "The cook. Ito?"]],
-"debt_half": [["MARA", "That is a lot of borrowed. Somebody, somewhere, is short."]],
-"debt_paid": [["MARA", "There. All square."]],
+"a4_start": [["MARA", "Fifty seconds and it's whole. Hold the roof for me."]],
+"a4_clear": [["COLLECTOR", "Nice evening. I'm only watching. The cook said you would come this way."], ["MARA", "The cook. ...Ito?"]],
+"debt_half": [["MARA", "Every time you borrow, you light up on the Tower's map. Pay some back."]],
+"debt_paid": [["MARA", "There. Off their books."]],
 "perch": [["MARA", "Up there you are only a better target."]],
-"debt_cap": [["COLLECTOR", "I can hear him coughing from here."]]
+"debt_cap": [["COLLECTOR", "Overdue. I hear it from here."]]
 }
 objectives = {
 "intro": "Cross to the first roof",
@@ -45,5 +45,5 @@ objectives = {
 "alley2": "Climb past the billboard",
 "a3": "Clear the field and break the last relay",
 "alley3": "Cross to the helipad",
-"a4": "Hold the roof while Mara puts the memory together"
+"a4": "Hold the roof while Mara pulls the archive down"
 }

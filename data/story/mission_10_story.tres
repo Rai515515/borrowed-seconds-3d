@@ -6,8 +6,8 @@
 script = ExtResource("1")
 provisional = false
 title = "THE OLD WORKSHOP"
-memory_scene = "res://ui/memory/memory_m1.tscn"
-memory_lines = [["", "The same small room. Three stools, one heater. Mum asleep in the corner."], ["MARA", "You, me and Orin. We ran on soup and other people's broken watches."], ["ORIN", "If this works, Dex, nobody ever has to leave early again."], ["", "He is laughing. He has a burn on his sleeve and no mask."], ["MARA", "I looked for Orin for four years. I think you have been fighting him."]]
+memory_scene = "res://ui/memory/memory_workshop.tscn"
+memory_lines = [["", "The original workshop. One small heater. A broken kite on the floor."], ["YOUNG MARA", "It's your fault!"], ["YOUNG DEXTER", "You tied the wrong string!"], ["ORIN", "Both of you are useless."], ["", "Mara throws a cloth at him. All three of them laugh."], ["", "Three stools. One heater. Nobody is in a hurry."]]
 texts = {
 "boss_name": "THE FOREMAN",
 "boss_retry": "RETRY - THE FOREMAN",
@@ -17,26 +17,26 @@ texts = {
 "relay_word": "POWER BOX"
 }
 lines = {
-"intro": [["MARA", "Home. You, me and Orin, three stools and one heater. He turned it into a factory."], ["MARA", "We cut the key on your old bench. If the Foreman lets us."]],
+"intro": [["MARA", "Our old workshop. They turned it into a factory."], ["MARA", "Your invention used to let people give. Now this place makes the thing that takes."]],
 "a1_start": [["MARA", "The belts pull. Use them, or let them carry somebody else."]],
 "a1_clear": [["MARA", "They make nine thousand Dials a day in here. You made one."]],
 "timegate": [["MARA", "That was the coal store. We hid biscuits in it."]],
 "a2_start": [["MARA", "Two power boxes at the back. Without them the big doors stay shut."]],
-"relay_left": [["MARA", "The power box, Dex."]],
+"relay_left": [["MARA", "The power box, Dexter."]],
 "relay_1": [["MARA", "One."]],
 "relay_2": [["MARA", "Two. Lights out for the night shift."]],
-"a2_clear": [["MARA", "Assembly hall. I will talk your bench awake, it needs about a minute."]],
-"a3_start": [["MARA", "Fifty-five seconds. It is cutting. Keep them off the belts."]],
-"a3_clear": [["MARA", "It is cut! It is even straight. Now, the Foreman is standing on the way out."]],
+"a2_clear": [["MARA", "Your old cutting bench is in the next hall. With the drawings and the old key as a template, it needs about a minute."]],
+"a3_start": [["MARA", "Fifty-five seconds. It's cutting. Keep them off the belts."]],
+"a3_clear": [["MARA", "It's cut! It's even straight."]],
 "a4_start": [["MARA", "Every one of these gears was a drawing on our kitchen wall."]],
-"boss": [["FOREMAN", "UNAUTHORISED PERSON ON THE FLOOR. ORDERS: NO MARKS ON THE FACE."], ["MARA", "Why does he care about your face?"]],
+"boss": [["FOREMAN", "UNAUTHORISED PERSON ON THE FLOOR."], ["MARA", "That's the Foreman. The machine that builds the clocks."]],
 "phase2": [["FOREMAN", "PRODUCTION WILL CONTINUE."], ["MARA", "The rings go outward. Jump each one as it reaches you."]],
 "phase3": [["FOREMAN", "OVERTIME IS NOT PAID."], ["MARA", "He is shaking himself apart. Stay between the lanes."]],
 "debt_half": [["MARA", "Pay some back. I mean it."]],
 "debt_paid": [["MARA", "Good."]],
 "perch": [["MARA", "Down. Mum said no standing on the bench."]],
-"debt_cap": [["PAWNBROKER", "(very quietly) Please."]],
-"boss_dead": [["FOREMAN", "SHIFT... OVER."], ["MARA", "There is a tin behind the bench. It is yours. It is the fourth one."]]
+"debt_cap": [["FOREMAN", "DEFECTIVE ACCOUNT. REMOVE FROM LINE."]],
+"boss_dead": [["FOREMAN", "SHIFT... OVER."], ["MARA", "The humming is under your workbench. It's the fourth archive."]]
 }
 objectives = {
 "intro": "Go in through the loading door",
@@ -49,5 +49,5 @@ objectives = {
 "alley3": "Take the key and leave",
 "a4": "Get past the Foreman",
 "boss": "Defeat the Foreman",
-"end": "Open the tin"
+"end": "Take the fourth archive"
 }
