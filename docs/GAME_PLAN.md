@@ -117,7 +117,7 @@ After the end: the city, Ito's stall, credits, replays, Overtime (endless pit).
 ## 7. What happens next
 | Step | Who | Done when |
 |---|---|---|
-| 1. Phone build (APK) of this version | Claude | It installs |
+| 1. Phone build (APK) of this version. Needs the laptop: the cloud cannot reach the Android tools | Claude Code on the laptop | It installs |
 | 2. Play Missions 1 to 3 with sound on | Rahul | Notes: what felt bad, what sounded bad |
 | 3. Fix feel and sound everywhere at once | Claude | Second play feels better |
 | 4. Speed on the phone | Both | 30 frames a second in the biggest fight |
