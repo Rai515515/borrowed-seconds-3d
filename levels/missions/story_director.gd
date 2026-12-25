@@ -297,6 +297,7 @@ func _reveal() -> void:
 ## Phase 3: two command links between his wrist and the regulator.
 func _links() -> void:
 	var g := boss as Regent
+	g.link_jammed.connect(func(first: bool) -> void: hud.say([["MARA", "Got one! Go!"]] if first else [["ORIN", "That one's mine!"]]))
 	for s in [-1.0, 1.0]:
 		var at := Node3D.new()
 		at.name = "link_%s" % ("l" if s < 0 else "r")

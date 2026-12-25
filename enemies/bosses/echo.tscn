@@ -4,9 +4,13 @@
 [ext_resource type="Resource" path="res://data/enemies/echo.tres" id="2"]
 [ext_resource type="Script" path="res://enemies/bosses/act_boss.gd" id="3"]
 [ext_resource type="PackedScene" path="res://assets/models/debtor/bs3d_hero_debtor.glb" id="4"]
+[ext_resource type="PackedScene" path="res://assets/models/chrono_blade/bs3d_weapon_chrono_blade.glb" id="5"]
 
 [node name="Echo" instance=ExtResource("1")]
 script = ExtResource("3")
 data = ExtResource("2")
 summon_types = [["skipper"], ["lancer"]]
 model_override = ExtResource("4")
+
+[node name="Visual" parent="Pivot" index="0"]
+weapon = ExtResource("5")

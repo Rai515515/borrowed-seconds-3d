@@ -221,6 +221,11 @@ func _physics_process(_d: float) -> void:
 	# alley ambushes are fought too
 	var close := cs.filter(func(c: Clocker) -> bool: return not (c is Courier) and flat_dist(c.global_position, player.global_position) < 11.0)
 	var fight := (mc.state == &"arena" and not cs.is_empty()) or (mc.state == &"between" and not close.is_empty())
+	if is_instance_valid(mc.story.boss) and mc.story.boss is Regent and (mc.story.boss as Regent).linked():
+		for l in (mc.story.boss as Regent).links:
+			if is_instance_valid(l) and l.is_alive():
+				_smash(l)
+				return
 	if fight:
 		_fight(cs)
 	elif mc.state == &"arena" and mc.pieces.pending(mc.current_arena) != null:

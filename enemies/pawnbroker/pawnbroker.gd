@@ -17,8 +17,11 @@ const FREEZE_RADIUS := 2.8
 const FREEZE_S := 10.0
 const FLICKS := 3
 const MINE: Array[String] = ["sweep", "coins", "slam", "freeze"]
-const SHIELD := 0.25
+const SHIELD := 0.35             # what gets through while a command link stands
 var masked: bool = true
+const JAM_S := 16.0             # Mara, then Orin, jams a link if you leave it alone this long
+signal link_jammed(first: bool)
+var _jam_t: float = 0.0
 var links: Array[MissionTarget] = []
 var freezes: Array = []        # [centre, seconds left]
 var _flick: int = 0
@@ -215,6 +218,15 @@ func boss_update(s: StringName, t: float, d: float) -> void:
 	super(s, t, d)
 
 func _physics_process(delta: float) -> void:
+	if linked():
+		_jam_t += delta * TimeDebt.world_scale
+		if _jam_t >= JAM_S:
+			_jam_t = 0.0
+			for l in links:
+				if is_instance_valid(l) and l.is_alive():
+					link_jammed.emit(links.all(func(x: Variant) -> bool: return is_instance_valid(x) and x.is_alive()))
+					l._break()
+					break
 	var inside := false
 	var p := get_player()
 	for i in range(freezes.size() - 1, -1, -1):

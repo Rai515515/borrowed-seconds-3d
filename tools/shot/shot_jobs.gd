@@ -1,6 +1,8 @@
 extends Node
 ## A picture of every mission's place for the job board, seen from the start and from each arena (SHOT_OUT = folder).
 func _ready() -> void:
+	for k in Scenes.S:
+		Save.model.mark_talked("scene_" + k)
 	Save.persist = false
 	for i in range(1, 13):
 		var w := (load("res://levels/missions/mission_%02d.tscn" % i) as PackedScene).instantiate()

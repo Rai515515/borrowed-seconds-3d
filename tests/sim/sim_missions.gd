@@ -224,7 +224,7 @@ func run() -> void:
 		var hp := fr.health.current
 		blow.damage = 40.0
 		fr.receive_hit(blow)
-		check(absf(hp - fr.health.current - 10.0) < 0.6, "a link takes three quarters of the damage (%.1f)" % (hp - fr.health.current))
+		check(absf(hp - fr.health.current - 14.0) < 0.6, "a link takes most of the damage (%.1f)" % (hp - fr.health.current))
 		for l in fr.links.duplicate():
 			hit(l)
 			await step(2)

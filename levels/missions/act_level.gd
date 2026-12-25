@@ -442,7 +442,7 @@ func _build_mission11() -> void:
 	zone("zone_a4")
 	belt(1, 0, 118, 18, 4, 90, 9.0)
 	finish_zones(["amber", "magenta", "amber"])
-	_sky(-20, 20, 40, 0)
+	_sky(-20, 20, 420, 0)      # we are inside the Clock Tower: its outline used to stand in the second landing
 
 ## File 12 "The Board": the hall of faces. Boss: Echo.
 func _build_mission12() -> void:
