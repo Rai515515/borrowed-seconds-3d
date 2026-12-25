@@ -2,7 +2,7 @@ extends Node3D
 ## Head-and-shoulders photos of everybody who speaks, from the game's own models (transparent PNG, SHOT_OUT = folder).
 ## tools/ui_art/make_ui_art.py then prints them as ticket photos into assets/ui/portraits.
 const OTHERS := {
-	"collector": "res://enemies/collector/collector.tscn", "pawnbroker": "res://enemies/pawnbroker/pawnbroker.tscn",
+	"collector": "res://enemies/collector/collector.tscn", "regent": "res://enemies/pawnbroker/pawnbroker.tscn", "frank": "res://assets/models/pawnbroker/bs3d_boss_pawnbroker.glb",
 	"echo": "res://enemies/bosses/echo.tscn", "foreman": "res://enemies/bosses/foreman.tscn", "harbourmaster": "res://enemies/bosses/harbourmaster.tscn",
 	"dex": "res://player/visual/player_visual.tscn", "the_girl": "res://assets/models/vignettes/bs3d_npc_memory_girl.glb"}
 var cam: Camera3D
@@ -43,7 +43,7 @@ func _ready() -> void:
 			done[who] = true
 			var n := HubNpc.spawn(p["kind"], p.get("gear", ""))
 			add_child(n)
-			if p.has("tint"):
+			if p.has("tint") and GearKit.own_model(p.get("gear", "-"), "npc") == null:
 				n.tint_body(p["tint"])
 			await _photo(n, who)
 	for s in [["ito", "ito"], ["mara", "mara"]]:

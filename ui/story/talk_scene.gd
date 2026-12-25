@@ -28,6 +28,7 @@ var _shot_t: float = 0.0
 var _last_face: String = ""
 var _side: Dictionary = {}
 var _voices: int = 0
+var _shot_set: bool = false
 var _modes: Array = []                # [node, its process mode] of what keeps moving while the game is paused
 var _hidden: Array[CanvasLayer] = []
 var _panel: PanelContainer
@@ -77,6 +78,13 @@ func _ready() -> void:
 		_cam.fov = 38.0
 		add_child(_cam)
 		_cam.current = true
+		var key := OmniLight3D.new()          # a soft light by the lens: faces can be read in the darkest street
+		key.light_color = Color(1.0, 0.90, 0.80)
+		key.light_energy = 1.5
+		key.omni_range = 4.6
+		key.shadow_enabled = false
+		_cam.add_child(key)
+		key.position = Vector3(0.7, 0.5, 0.1)
 	_set_stage()
 	_next()
 
@@ -212,6 +220,9 @@ static func head_of(n: Node3D) -> Vector3:
 func _shoot(who: String) -> void:
 	if _cam == null:
 		return
+	if who == "" and _shot_set:       # narration: stay where we are
+		return
+	_shot_set = true
 	if not actors.has(who) or not is_instance_valid(actors[who]):
 		_voices += 1
 		if _last_face == "" or not actors.has(_last_face):       # a voice: watch whoever is listening
@@ -282,6 +293,7 @@ func _wide() -> void:
 			far = d.length() + 1.4
 			line = Vector3(d.x, 0, d.z).normalized()
 	_last_face = ""
+	_shot_set = true
 	_from = mid + line.rotated(Vector3.UP, PI / 2) * far * 1.7 + Vector3(0, 0.5, 0)
 	_look = mid - Vector3(0, 0.4, 0)
 	_drift = line * 0.3

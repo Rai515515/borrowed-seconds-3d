@@ -1,7 +1,7 @@
 extends Node
 ## Missions 2-5 and Overtime, start to finish without fighting: node names, floors under every marker, a walkable path from
 ## the start through every arena to the end, relays / pods holding the gate, Gauntlets + Rewind Dash, time gates, caches,
-## walls that move with Debt, the Regent, the three endings, unlock order.
+## walls that move with Debt, the Regent, the unmasking, the ending, unlock order.
 ## Run: godot --headless --fixed-fps 60 res://tests/sim/sim_missions.tscn
 var fails := 0
 var max_lights := 14
@@ -190,52 +190,86 @@ func run() -> void:
 	check(Save.model.cleared("4"), "M4 saved")
 
 	print("Mission 5")
-	for ending in ["pay", "break", "gift"]:
-		if ending == "gift":
+	for extra in [false, true]:
+		if extra:
 			for id in Campaign.ORDER:
 				Save.model.best_rank[id] = "S"
-		Save.model.borrowed = {"6": 200.0}      # far too much borrowed: only ranks can open the third way
+		Save.model.borrowed = {"6": 200.0}      # far too much borrowed: only ranks can earn the extra scene
 		await load_mission("res://levels/missions/mission_05.tscn")
 		check(mc.arena_count == 1, "M5: one arena")
 		player.global_position = marker("lift_centre") + Vector3(0, 0.1, 0)
 		check(await wait_until(func() -> bool: return mc.pieces.lift_state == 2, 700), "the lift arrives")
 		check(await wait_until(func() -> bool: return mc.story.boss != null, 200), "the Regent is waiting")
 		check(mc.story.boss is Regent and absf(mc.story.boss.centre.y) < 0.5, "right boss, on the floor (%.2f)" % mc.story.boss.centre.y)
-		if ending == "pay":
+		var fr := mc.story.boss as Regent
+		check(fr.masked and fr.visual.skeleton.has_node("Gear_DEF-head") and mc.hud.boss_name.text == "THE REGENT", "he wears the mask and only his title")
+		if not extra:
 			await pawnbroker_moves()
 		await step(90)
-		mc.story.boss.debug_kill()
+		fr.state_name = &"circle"
+		fr.health.current = fr.health.max_health * 0.67
+		var blow := HitInfo.new()
+		blow.source = player
+		blow.damage = fr.health.max_health * 0.03
+		fr.receive_hit(blow)
+		await step(4)
+		check(fr.phase == 2 and not fr.masked and mc.hud.boss_name.text == "FRANK, THE REGENT", "phase two: the mask is off and he has a name")
+		await wait_until(func() -> bool: return fr.state_name != &"roar", 200)
+		fr.health.current = fr.health.max_health * 0.335
+		blow.damage = fr.health.max_health * 0.03
+		fr.receive_hit(blow)
+		await step(3)
+		check(fr.phase == 3 and fr.links.size() == 2 and fr.linked(), "phase three: two command links")
+		await wait_until(func() -> bool: return fr.state_name != &"roar", 200)
+		var hp := fr.health.current
+		blow.damage = 40.0
+		fr.receive_hit(blow)
+		check(absf(hp - fr.health.current - 10.0) < 0.6, "a link takes three quarters of the damage (%.1f)" % (hp - fr.health.current))
+		for l in fr.links.duplicate():
+			hit(l)
+			await step(2)
+		check(not fr.linked(), "links can be broken")
+		fr.health.current = 1.0
+		blow.damage = 50.0
+		if fr.state_name == &"roar":
+			await wait_until(func() -> bool: return fr.state_name != &"roar", 200)
+		fr.receive_hit(blow)
 		check(await wait_until(func() -> bool: return mc.state == &"final_clear", 300), "boss down")
+		await step(120)
+		check(is_instance_valid(fr) and not fr.is_alive(), "Frank is beaten and still there: nobody killed him")
 		player.global_position = marker("mission_end") + Vector3(0, 0.1, 0)
-		var ask: EndingChoice = null
+		var con: RootConsole = null
 		for i in 30:
 			await get_tree().process_frame
 			for c in mc.get_children():
-				if c is EndingChoice:
-					ask = c
-			if ask != null:
+				if c is RootConsole:
+					con = c
+			if con != null:
 				break
-		check(ask != null and get_tree().paused, "the choice opens")
-		if ask == null:
+		check(con != null and get_tree().paused, "the console opens")
+		if con == null:
 			continue
-		check(ask.buttons.has("gift") == (ending == "gift"), "the third way opens with S on everything")
-		(ask.buttons[ending] as Button).pressed.emit()
-		for i in 4:
-			await get_tree().process_frame
-		var mem: MemoryPlayer = null
-		for c in mc.get_children():
-			if c is MemoryPlayer:
-				mem = c
-		check(mem != null and mem.captions.size() >= 5, "%s ending plays" % ending)
-		if mem != null:
-			mem.t = mem.duration_s - 0.05
-		for i in 30:
+		(con.buttons["debt"] as Button).pressed.emit()
+		check(is_instance_valid(con) and con.buttons.has("dial"), "the debt protocol cannot be chosen")
+		(con.buttons["dial"] as Button).pressed.emit()
+		(con.buttons["yes"] as Button).pressed.emit()
+		var films := 0
+		for k in 4:
+			for i in 6:
+				await get_tree().process_frame
+			for c in mc.get_children():
+				if c is MemoryPlayer and c.running:
+					films += 1
+					check(c.captions.size() >= 5, "ending film %d has its words" % films)
+					c._end(true)
+		check(films == (3 if extra else 2), "%d ending films (extra scene: %s)" % [films, extra])
+		for i in 6:
 			await get_tree().process_frame
 		for c in mc.get_children():
 			if c is Credits:
 				c._end()
 		await get_tree().process_frame
-		check(mc.hud.clear_panel.visible and not get_tree().paused and Save.model.talked("ending_" + ending), "%s ending leads to the rank screen" % ending)
+		check(mc.hud.clear_panel.visible and not get_tree().paused and Save.model.ending == "restored", "the ending leads to the receipt")
 
 	print("Overtime")
 	await load_mission("res://levels/overtime/overtime.tscn")

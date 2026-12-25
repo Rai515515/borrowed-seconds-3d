@@ -183,16 +183,17 @@ func run() -> void:
 	for c in hub.get_children():
 		if c is MemoryPlayer:
 			cards = c
-	check(cards != null and cards.captions.size() == 4 and get_tree().paused, "opening cards play on a new save")
+	check(cards != null and cards.captions.size() == 6 and get_tree().paused, "the prologue plays on a new save")
 	if cards != null:
 		cards.t = cards.duration_s - 0.05
 	await frames(10)
 	check(not get_tree().paused and Save.model.talked("opening"), "and hand over to the hub")
-	for e in ["pay", "gift"]:
+	check(Save.model.talked("scene_wake"), "he wakes at the noodle stall")
+	for e in ["restored"]:
 		Save.model.ending = e
 		get_tree().reload_current_scene()
 		await frames(6)
 		hub = get_tree().current_scene
-		check(hub.mara == null and (hub.people.npcs.has("old_man")) == (e == "gift"), "after %s the hologram is gone, and the old man is there only if you shared" % e)
-		check(queued(hub, story.lines["after_" + e][0][1]), "the market speaks about the %s ending" % e)
+		check(hub.mara == null, "after the ending the hologram is gone")
+		check(queued(hub, story.lines["after_" + e][0][1]), "the market speaks about the ending")
 	Save.reset()
