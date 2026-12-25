@@ -20,8 +20,21 @@ const SKIP_GUARD_S := 0.4
 ## Cuts: [first caption, camera from, to, look from, to]. Empty = the one move above.
 @export var shots: Array = []
 const HOLD_S := 0.7
+## Film -> what the place sounds like, and what is heard when a line comes up: {line number: sound}.
+const HEARD := {
+	"prologue": ["roofs", {2: "bell", 4: "tear", 5: "radio_lost"}],
+	"memory_m1": ["archive", {2: "give"}],
+	"memory_m2": ["morning", {0: "kite"}],
+	"memory_m3": ["roofs", {6: "stamp", 7: "bell"}],
+	"memory_workshop": ["fire", {0: "kite", 4: "dodge"}],
+	"memory_plan": ["fire", {11: "vault", 12: "orb", 13: "tear"}],
+	"ending_city": ["morning", {1: "give"}],
+	"ending_table": ["morning", {6: "bowl"}],
+	"ending_extra": ["archive", {4: "give"}],
+}
 var _starts: Array[float] = []      # when each caption begins
 var _shown: int = -1
+var _heard: Array = ["", {}]
 var _held: float = 0.0
 var set_node: Node3D                # what `extras` built: gets caption_shown(i)
 
@@ -43,6 +56,8 @@ func _ready() -> void:
 			_starts.append(duration_s)
 			duration_s += 1.9 + String(c[1]).length() * 0.052
 		duration_s += FADE_S + 0.6
+	_heard = HEARD.get(scene_file_path.get_file().get_basename(), ["", {}])
+	Ambience.scene(_heard[0])
 	_build()
 	_was_paused = get_tree().paused
 	get_tree().paused = true
@@ -58,6 +73,7 @@ func _build() -> void:
 	add_child(box)
 	var view := SubViewport.new()
 	view.own_world_3d = true
+	view.msaa_3d = get_viewport().msaa_3d        # smooth edges, like the game
 	box.add_child(view)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -178,6 +194,8 @@ func _update() -> void:
 		var line: Array = captions[i]
 		_cap.text = line[1] if line[0] == "" else "%s\n%s" % [line[0], line[1]]
 		_cap.add_theme_color_override("font_color", Ui.voice(line[0]) if line[0] != "" else Ui.PAPER)
+		if _heard[1].has(i):
+			Ambience.sound(_heard[1][i])
 		if set_node != null and set_node.has_method("caption_shown"):
 			set_node.caption_shown(i)
 	_fade.color.a = 1.0 - clampf(minf(t, duration_s - t) / FADE_S, 0.0, 1.0)

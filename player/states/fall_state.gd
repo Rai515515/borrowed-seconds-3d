@@ -6,6 +6,7 @@ func enter(_args: Dictionary = {}) -> void:
 func physics_update(delta: float) -> void:
 	player.air_move(delta)
 	if player.is_on_floor():
+		Sfx.play(player, "land")
 		if player.world_move() == Vector3.ZERO:
 			player.change_state(&"idle", {"land": true})
 		else:

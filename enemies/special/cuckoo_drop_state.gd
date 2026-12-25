@@ -6,7 +6,7 @@ func enter(args: Dictionary = {}) -> void:
 	super.enter()
 	move = args["move"]
 	enemy.attacks_started += 1
-	Sfx.play(enemy.get_tree().current_scene, "orb")
+	Sfx.play(enemy.get_tree().current_scene, "orb", enemy.global_position)
 	enemy.windup_started.emit(move)
 
 func exit() -> void:

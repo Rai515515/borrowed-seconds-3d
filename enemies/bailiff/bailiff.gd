@@ -57,7 +57,7 @@ func _blocked(info: HitInfo) -> void:
 	var at := global_position + Vector3(0, 1.3, 0) + facing() * 0.6
 	HitSpark.spawn(get_tree().current_scene, at, Color(1.0, 0.7, 0.2), 1.4)
 	PopText.spawn(get_tree().current_scene, at, "BLOCK", Color(1.0, 0.7, 0.2))
-	Sfx.play(get_tree().current_scene, "block")
+	Sfx.play(get_tree().current_scene, "block", global_position)
 	HitStop.request(self, info.hitstop_s * 0.5)
 
 func _break_guard() -> void:
@@ -66,7 +66,7 @@ func _break_guard() -> void:
 	hitbox.set_active(false)
 	release_token()
 	PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.2, 0), "GUARD BREAK", Color(0.3, 1.0, 1.0))
-	Sfx.play(get_tree().current_scene, "break")
+	Sfx.play(get_tree().current_scene, "break", global_position)
 	Events.guard_broken.emit(self)
 	change_state(&"stagger")
 

@@ -54,6 +54,7 @@ var _glow_mats: Array[StandardMaterial3D] = []  # per-instance copies of `telegr
 var _glow_base: Array[Color] = []
 var _glow_base_e: Array[float] = []
 var _tele: float = 0.0
+var _steps: Footsteps            # set by walks_like()
 
 func _ready() -> void:
 	var inst := model.instantiate() as Node3D
@@ -102,6 +103,10 @@ func _ready() -> void:
 		for m in _meshes:
 			m.material_override = t
 
+## From now on his steps can be heard: "ground" = shoes on whatever the floor is made of, or a sound of his own.
+func walks_like(kind: String, db: float = 0.0) -> void:
+	_steps = Footsteps.new(skeleton, self, kind, db)
+
 ## Stand-in outfit (GearKit) on top of the model; its glow parts join the attack telegraph.
 func wear(id: String) -> void:
 	for mi in GearKit.dress(skeleton, id):
@@ -148,7 +153,7 @@ func apply_tint(c: Color) -> void:
 			continue
 		for i in m.mesh.get_surface_count():
 			var mat := m.get_active_material(i) as StandardMaterial3D
-			if mat == null or mat.resource_name == "telegraph_glow":
+			if mat == null or mat.resource_name == "telegraph_glow" or mat.resource_name.ends_with("_skin"):
 				continue
 			var d := mat.duplicate() as StandardMaterial3D
 			d.albedo_color = mat.albedo_color * c
@@ -163,7 +168,7 @@ func coat_colour(c: Color) -> void:
 			continue
 		for i in m.mesh.get_surface_count():
 			var base := m.mesh.surface_get_material(i) as StandardMaterial3D
-			if base == null or base.resource_name == "telegraph_glow":
+			if base == null or base.resource_name == "telegraph_glow" or base.resource_name.ends_with("_skin"):
 				continue
 			if c == Color.WHITE:
 				m.set_surface_override_material(i, null)
@@ -337,6 +342,8 @@ func set_glow(color: Color) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if _steps != null:
+		_steps.tick(delta)
 	if _gun_left > 0.0:
 		_gun_left -= delta
 		_place_gun()

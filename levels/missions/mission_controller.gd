@@ -107,6 +107,7 @@ func _ready() -> void:
 		hud.show_banner("YOU FELL - TRY AGAIN", 2.0))
 	Events.perfect_dodge.connect(func() -> void: Sfx.play(self, "perfect"))
 	Music.play(mission_music())
+	Ambience.enter("overtime" if self is OvertimeController else mission_id)
 	story = StoryDirector.new()
 	story.name = "Story"
 	add_child(story)
@@ -274,6 +275,7 @@ func set_gate(i: int, open: bool, instant: bool = false) -> void:
 		(_gate_tw[i] as Tween).kill()
 	var tw := create_tween()
 	_gate_tw[i] = tw
+	Sfx.play(self, "gate_up" if open else "gate_down", g.global_position)
 	tw.tween_property(g, "position:y", y, GATE_TIME).set_trans(Tween.TRANS_SINE)
 	if open:
 		tw.tween_callback(func() -> void: body.collision_layer = 0)
@@ -330,6 +332,8 @@ func start_arena(arena: int, first_wave: int = 0) -> void:
 		player.spawn_transform = Transform3D(Basis.IDENTITY, (level.get_node("respawn_%02d" % (arena + 1)) as Node3D).global_position + Vector3(0, 0.05, 0))
 	hud.show_banner("THEY FOUND YOU" if arena == 0 else "MORE COLLECTORS", 2.0)
 	Music.fight(true)
+	if arena == 0:
+		Sfx.play(self, "bell", Vector3.INF, -4.0)      # the Tower tells everybody
 	arena_started.emit(arena)
 	spawner.start_arena(arena, first_wave)
 
@@ -419,8 +423,9 @@ func _on_hit_landed(_attacker: Node, target: Node, damage: float) -> void:
 	if target == player:
 		damage_taken += damage
 		Sfx.play(self, "hurt")
-	elif damage > 6.0:
-		Sfx.play(self, "heavy" if damage >= 22.0 else "hit")
+	elif damage > 6.0 and not is_equal_approx(damage, player.tick_damage):      # the pistol makes its own small noise
+		var at := (target as Node3D).global_position if target is Node3D else Vector3.INF
+		Sfx.play(self, "heavy" if damage >= 22.0 else ("hit_fist" if player.weapon == &"gauntlets" else "hit"), at)
 
 func _on_player_respawned() -> void:
 	if state == &"arena":

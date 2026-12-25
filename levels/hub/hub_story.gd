@@ -154,6 +154,7 @@ func _play_opening() -> void:
 	Music.scene("memory")
 	mem.finished.connect(func(_s: bool) -> void:
 		Music.scene_over()
+		Ambience.scene_over()
 		_scene("wake"))
 	hub.add_child(mem)
 

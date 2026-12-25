@@ -6,10 +6,12 @@ var active_on: bool = false
 var active_over: bool = false
 var followed: bool = false
 var _flurry_t: float = 0.0
+var sounded: bool = false
+const BIG: Array[StringName] = [&"heavy", &"launcher", &"stinger", &"helm_breaker", &"second_hand", &"round_trip", &"gaunt_heavy"]
 
 func enter(args: Dictionary = {}) -> void:
 	move = args["move"]
-	Sfx.play(player, "swing")
+	sounded = false
 	t = 0.0
 	active_on = false
 	active_over = false
@@ -44,6 +46,9 @@ func physics_update(delta: float) -> void:
 	delta *= player.attack_speed
 	t += delta
 	player.visual.tempo = player.attack_speed
+	if not sounded and t >= move.startup_s - 0.09:       # the air is loudest just before the blow
+		sounded = true
+		Sfx.play(player, "swing_heavy" if BIG.has(move.id) else ("swing_fist" if String(move.id).begins_with("gaunt") else "swing"))
 	var airborne := not player.is_on_floor()
 	var in_active := t >= move.startup_s and t < move.active_end_s() and not active_over
 	if in_active != active_on:
@@ -112,6 +117,7 @@ func _move_body(delta: float, airborne: bool, in_active: bool) -> void:
 				player.hitbox.set_active(false)
 				active_on = false
 				t = maxf(t, move.active_end_s())
+				Sfx.play(player, "slam", Vector3.INF, -4.0)
 				Events.camera_shake_requested.emit(0.22, 0.25)
 		else:
 			player.ground_accel(delta, Vector3.ZERO, 60.0)

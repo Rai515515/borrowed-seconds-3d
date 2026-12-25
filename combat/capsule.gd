@@ -30,7 +30,7 @@ func receive_hit(_info: HitInfo) -> bool:
 	create_tween().tween_property(body, "scale", Vector3.ONE, 0.15)
 	if hits_left == 0:
 		Pickup.spawn(get_parent(), global_position, "rush")
-		Sfx.play(get_tree().current_scene, "break")
+		Sfx.play(get_tree().current_scene, "break", global_position)
 		body.mesh = ModelMesh.get_mesh(MODEL, "capsule_broken")   # the wreck stays until the next arena
 		for c in find_children("*", "HurtboxComponent", true, false):
 			c.queue_free()

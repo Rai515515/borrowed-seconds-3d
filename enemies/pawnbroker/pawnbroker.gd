@@ -77,10 +77,10 @@ func drop_mask(at_once: bool = false) -> void:
 		tw.tween_interval(0.25)
 		tw.tween_property(mi, "global_position", to, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.parallel().tween_property(mi, "rotation", (mi as Node3D).rotation + Vector3(1.5, 0.5, 0.3), 0.65)
-		tw.tween_callback(func() -> void: Sfx.play(get_tree().current_scene, "break"))
 		tw.tween_interval(20.0)
 		tw.tween_callback(mi.queue_free)
 	if not at_once and is_inside_tree():
+		Ambience.sound("mask_off")
 		for i in 3:
 			HitSpark.spawn(get_tree().current_scene, global_position + Vector3(0, 2.7, 0), Color(1.0, 0.85, 0.4), 1.6)
 
@@ -144,7 +144,7 @@ func _begin_windup(root: Node) -> void:
 	if not MINE.has(attack_name):
 		super(root)
 		return
-	Sfx.play(root, "tele_heavy")
+	Sfx.play(root, "tele_heavy", global_position)
 	var c := data.telegraph_color
 	match attack_name:
 		"sweep":
@@ -168,6 +168,8 @@ func _begin_strike(root: Node) -> void:
 	visual.set_telegraph(0.6)
 	var p := get_player()
 	var d := flat_to_player()
+	if attack_name != "coins":
+		Sfx.play(root, {"sweep": "swing_heavy", "slam": "slam", "freeze": "blink"}[attack_name], global_position)
 	match attack_name:
 		"sweep":
 			_chain_mesh.visible = true
@@ -197,6 +199,7 @@ func boss_update(s: StringName, t: float, d: float) -> void:
 	if s == &"strike" and attack_name == "coins":
 		while _flick < FLICKS and t >= _flick * 0.2:
 			_flick += 1
+			Sfx.play(get_tree().current_scene, "pickup", global_position, 4.0)
 			face(flat_to_player(), 60.0)
 			var from := global_position + Vector3(0, 1.1, 0) + facing() * 0.9
 			for a in [0.0, 0.3, -0.3]:

@@ -120,6 +120,9 @@ func _tide(dt: float) -> void:
 			mc.hud.show_banner("THE TIDE - GET UP HIGH", 1.8)
 			Sfx.play(get_tree().current_scene, "tele_heavy")
 			mc.story.say("tide")
+		elif phase == &"flood":
+			Sfx.play(get_tree().current_scene, "rush", Vector3.INF, 2.0)
+		Sfx.ground = "water" if phase == &"flood" else "stone"
 	_level(here, 1.0 if phase == &"flood" else (0.25 if phase == &"warn" else 0.0), dt)
 	_wet_t -= dt
 	if phase == &"flood" and t > 0.5 and _wet_t <= 0.0:

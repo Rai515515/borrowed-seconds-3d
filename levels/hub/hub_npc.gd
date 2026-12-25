@@ -19,6 +19,7 @@ var walk_phase: float = 0.0
 var stop_radius: float = 1.4    # stop while the player is this close
 var _walk_dir: int = 1
 var _t: float = 0.0
+var _steps: Footsteps
 
 static var _mesh_cache: Dictionary = {}
 
@@ -153,5 +154,8 @@ func _process(delta: float) -> void:
 					_walk_dir = 1
 			global_position = walk_a.lerp(walk_b, walk_phase)
 			_face_dir((walk_b - walk_a) * float(_walk_dir))
+			if _steps == null:
+				_steps = Footsteps.new(model.find_child("Skeleton3D", true, false) as Skeleton3D, self, "ground", -9.0)
+			_steps.tick(delta)
 	if model != null and anim == null:
 		model.position.y = sin(_t + phase) * bob_amp

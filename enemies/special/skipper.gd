@@ -13,7 +13,7 @@ func skip() -> void:
 	skips += 1
 	var root := get_tree().current_scene
 	_puff()
-	Sfx.play(root, "blink")
+	Sfx.play(root, "blink", global_position)
 	global_position = spot_behind_player(1.9) + Vector3(0, 0.05, 0)
 	velocity = Vector3.ZERO
 	var to := flat_to_player()

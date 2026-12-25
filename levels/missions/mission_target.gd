@@ -86,7 +86,7 @@ func _break() -> void:
 		_break_model()
 	for i in 3:
 		HitSpark.spawn(get_tree().current_scene, global_position + Vector3(0, 0.5 + i * 0.7, 0), Color(1.0, 0.8, 0.4), 2.2)
-	Sfx.play(get_tree().current_scene, "break")
+	Sfx.play(get_tree().current_scene, "break", global_position)
 	Events.camera_shake_requested.emit(0.18, 0.3)
 	broken.emit(self)
 

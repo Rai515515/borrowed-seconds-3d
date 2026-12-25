@@ -6,7 +6,7 @@ func enter(args: Dictionary = {}) -> void:
 	super.enter()
 	move = args["move"]
 	enemy.attacks_started += 1
-	Sfx.play(enemy.get_tree().current_scene, "orb")
+	Sfx.play(enemy.get_tree().current_scene, "orb", enemy.global_position)
 	enemy.windup_started.emit(move)
 
 func exit() -> void:
@@ -40,5 +40,6 @@ func _fire() -> void:
 	for a in spread:
 		if get_tree().get_nodes_in_group("orbs").size() >= Orb.cap:
 			break
+		Sfx.play(enemy.get_tree().current_scene, "shot", enemy.global_position, -7.0)
 		Orb.spawn(enemy.get_tree().current_scene, from, aim.rotated(Vector3.UP, a), move, pinger)
 		pinger.orbs_fired += 1

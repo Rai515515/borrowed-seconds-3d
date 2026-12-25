@@ -239,6 +239,7 @@ func start_boss() -> void:
 	objective("boss")
 	hud.set_wave_text("")
 	Music.play("regent" if mc.mission_id == "5" else "boss")
+	Sfx.play(mc, "bell")
 	_spawn_boss()
 	var go := func() -> void:
 		say("boss")
@@ -379,7 +380,7 @@ func _on_boss_defeated() -> void:
 	_clear_fight()
 	for i in 4:
 		HitSpark.spawn(get_tree().current_scene, boss.global_position + Vector3(0, 2.4, 0), Color(0.95, 0.95, 1.0), 2.5)
-	Sfx.play(get_tree().current_scene, "break")
+	Sfx.play(get_tree().current_scene, "tear" if mc.mission_id in ["1", "4"] else "kill")
 	PopText.spawn(get_tree().current_scene, boss.global_position + Vector3(0, 3.2, 0), _t("boss_cracked"), Color(1.0, 1.0, 1.0))
 	mc.state = &"final_clear"
 	var go := func() -> void:
@@ -444,6 +445,7 @@ func _film(path: String, captions: Array, then: Callable) -> void:
 	Music.scene("morning" if path.contains("ending") else "memory")
 	mem.finished.connect(func(_skipped: bool) -> void:
 		Music.scene_over()
+		Ambience.scene_over()
 		then.call())
 	mc.add_child(mem)
 

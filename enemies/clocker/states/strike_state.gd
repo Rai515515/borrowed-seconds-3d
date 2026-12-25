@@ -5,6 +5,8 @@ var move: MoveData
 func enter(args: Dictionary = {}) -> void:
 	super.enter()
 	move = args["move"]
+	var kind := "shot" if move.shots > 0 else ("slam" if move.radius > 0.0 and enemy.data.behaviour != 2 else "swing_heavy")
+	Sfx.play(enemy.get_tree().current_scene, kind, enemy.global_position, -3.0)
 	if move.shots > 0:
 		var root := enemy.get_tree().current_scene
 		for i in move.shots:

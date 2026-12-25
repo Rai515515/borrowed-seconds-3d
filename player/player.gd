@@ -96,6 +96,7 @@ var hub_mode: bool = false     # Night Market hub: no lock-on, Overclock, Tick o
 
 func _ready() -> void:
 	visual.boost_readability()
+	visual.walks_like("ground")
 	(load("res://ui/touch/touch_controls.gd") as GDScript).attach(self, self)
 	for id in MOVE_IDS:
 		moves[id] = load("res://data/moves/%s.tres" % id)
@@ -161,7 +162,7 @@ func _poll_time(delta: float) -> void:
 				TimeDebt.spend(HEAL_COST)
 				heal(heal_hp)
 				PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.2, 0), "+25", Color(0.3, 1.0, 0.45))
-				Sfx.play(get_tree().current_scene, "pickup")
+				Sfx.play(get_tree().current_scene, "heal")
 		if heal_t < 0.0:
 			visual.set_glow(Color(0, 0, 0, 0))
 
@@ -203,6 +204,7 @@ func set_weapon(w: StringName) -> void:
 	weapon = w
 	last_move = null
 	visual.show_fists(w == &"gauntlets")
+	Sfx.play(get_tree().current_scene, "reload")
 	if is_inside_tree():
 		PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.3, 0), "GAUNTLETS" if w == &"gauntlets" else "CHRONO BLADE", Color(1.0, 0.75, 0.3) if w == &"gauntlets" else Color(0.3, 1.0, 1.0))
 
@@ -235,6 +237,7 @@ func overtime_hit() -> void:
 	var t := lock_target as Clocker
 	if t == null or not _target_ok(t) or global_position.distance_to(t.global_position) > 4.5:
 		return
+	Sfx.play(get_tree().current_scene, "swing")
 	var i := make_info(moves[&"overtime"])
 	if t.receive_hit(i):
 		_on_hitbox_hit(t, i)
@@ -433,6 +436,8 @@ func toggle_lock() -> void:
 	set_lock(best)
 
 func set_lock(t: Node3D) -> void:
+	if t != null and t != lock_target:
+		Sfx.play(get_tree().current_scene, "lock")
 	lock_target = t
 	var rig := get_tree().get_first_node_in_group("camera_rig") as CameraRig
 	if rig != null:
@@ -640,6 +645,7 @@ func try_fire() -> bool:
 	if shots_left <= 0:
 		shots_left = tick_mag
 		fire_cd = TICK_RELOAD_S
+		Sfx.play(get_tree().current_scene, "reload")
 		if Loot.run_items.has("battery"):
 			Loot.run_items.erase("battery")
 			fire_cd = TICK_INTERVAL
@@ -697,12 +703,13 @@ func fire_tick() -> void:
 				hits_landed += 1
 				StyleMeter.add_hit(&"tick", TICK_STYLE)
 				TimeDebt.earn(0.02)
+				Sfx.play(get_tree().current_scene, "hit", end, -9.0)
 		else:
 			HitSpark.spawn(get_tree().current_scene, end, Color(0.5, 1.0, 1.0))
 	if weapon == &"blade" and visual.skeleton != null:
 		muzzle = visual.show_gun(aim)
 	TickFx.shot(get_tree().current_scene, muzzle, end)
-	# TODO(sound): pistol shot when a CC0 sfx exists in the repo
+	Sfx.play(get_tree().current_scene, "shot", Vector3.INF, -3.0)
 
 func _on_hitbox_hit(_target: Node, info: HitInfo) -> void:
 	StyleMeter.add_hit(info.move_id, float(info.style_points) * (OVERCLOCK_STYLE if TimeDebt.overclock else 1.0), not is_on_floor())

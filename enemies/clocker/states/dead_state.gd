@@ -6,6 +6,7 @@ func enter(_args: Dictionary = {}) -> void:
 	enemy.visual.set_glow(Color(0, 0, 0, 0))
 	enemy.visual.play_fit(&"Death01", 1.0)
 	_burst()
+	Sfx.play(enemy.get_tree().current_scene, "kill", enemy.global_position)
 
 func physics_update(dt: float) -> void:
 	t += dt

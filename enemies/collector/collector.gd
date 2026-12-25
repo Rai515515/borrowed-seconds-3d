@@ -101,7 +101,7 @@ func add_stagger(v: float) -> void:
 		stagger = 0.0
 		_reset_attack()
 		PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 3.0, 0), "STAGGERED", Color(1.0, 0.85, 0.3))
-		Sfx.play(get_tree().current_scene, "break")
+		Sfx.play(get_tree().current_scene, "break", global_position)
 		change_state(&"stagger")
 
 func _on_perfect_dodge() -> void:
@@ -248,7 +248,7 @@ func start_attack_named(n: String) -> void:
 
 func _begin_windup(root: Node) -> void:
 	var p := get_player()
-	Sfx.play(root, "tele_heavy")
+	Sfx.play(root, "tele_heavy", global_position)
 	var c := data.telegraph_color
 	match attack_name:
 		"reap":
@@ -301,6 +301,8 @@ func _begin_windup(root: Node) -> void:
 func _begin_strike(root: Node) -> void:
 	var p := get_player()
 	visual.set_telegraph(0.6)
+	if attack_name != "midnight":
+		Sfx.play(root, "shot" if attack_name == "tally" else ("slam" if attack_name == "blink" else "swing_heavy"), global_position)
 	match attack_name:
 		"reap":
 			var d := flat_to_player()
@@ -338,6 +340,7 @@ func _update_midnight(t: float) -> void:
 		var dir := Vector3(-sin(mid), 0, -cos(mid))
 		for r in [4.0, 7.0, 10.0]:
 			HitSpark.spawn(get_tree().current_scene, global_position + dir * r + Vector3(0, 0.3, 0), data.telegraph_color, 1.5)
+		Sfx.play(get_tree().current_scene, "slam", global_position + dir * 6.0)
 		Events.camera_shake_requested.emit(0.1, 0.12)
 		var p := get_player()
 		var flat := p.global_position - global_position

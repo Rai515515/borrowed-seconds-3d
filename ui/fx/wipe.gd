@@ -30,6 +30,7 @@ static func go(from: Node, path: String, covered: bool = false) -> void:
 		return
 	busy = true
 	var tree := from.get_tree()
+	Ambience.sound("wipe")
 	var w := Wipe.new()
 	tree.root.add_child(w)
 	w._run(tree, path, covered)

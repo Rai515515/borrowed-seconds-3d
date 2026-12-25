@@ -53,7 +53,7 @@ func _physics_process(delta: float) -> void:
 		_wait = 0.6
 		if _mate != null:
 			_cast = 0.0
-			Sfx.play(get_tree().current_scene, "orb")
+			Sfx.play(get_tree().current_scene, "orb", global_position)
 	if _cast >= 0.0:
 		if not is_instance_valid(_mate) or not _mate.is_alive():
 			_stop()

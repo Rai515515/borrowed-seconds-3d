@@ -13,7 +13,7 @@ const S := {
 	["MARA", "I know you can't remember. The Tower damaged your memory and scattered the five archives we prepared. We need to get them back."],
 	["MARA", "I said don't move!"],
 	["ITO", "She's right. You don't look like someone who should be standing."],
-	["", "He puts down a bowl of soup, and presses his wrist against yours. The two clocks tick together."],
+	["@", "sound bowl"], ["@", "sound give"], ["", "He puts down a bowl of soup, and presses his wrist against yours. The two clocks tick together."],
 	["@", "pose DEXTER Idle"], ["ITO", "There. You can breathe now."], ["DEXTER", "Why did you help me?"], ["ITO", "You were dying. I had time to spare."],
 	["DEXTER", "Two bowls?"], ["ITO", "One for you. The other stays there."], ["DEXTER", "Why?"], ["ITO", "Habit."],
 	["MARA", "Dexter, we need to move. One of the archives is being carried through the market. Look for a courier with a metal case."]],
@@ -60,15 +60,15 @@ const S := {
 "ferry_go": [
 	["ORU", "Get on."], ["DEXTER", "You trust strangers easily."], ["ORU", "No. I just hate the Harbourmaster more."]],
 "m7_wall": [
-	["@", "wide"], ["DEXTER", "Mara?"], ["@", "hold 1.0"], ["DEXTER", "Mara, say something."],
+	["@", "wide"], ["@", "sound radio_lost"], ["DEXTER", "Mara?"], ["@", "hold 1.0"], ["DEXTER", "Mara, say something."],
 	["ORU", "It's the sea wall. It blocks most signals."], ["DEXTER", "How long?"], ["ORU", "Until we are past it."], ["@", "hold 1.2"],
 	["MARA", "Dexter."], ["DEXTER", "Mara?"], ["MARA", "Yes. Listen carefully. You are close to the bank."],
 	["MARA", "Borrow as much time as you need tonight. There is no cost."],
 	["ORU", "Is that your sister?"], ["DEXTER", "I think so."], ["ORU", "She doesn't sound like someone who worries about you."]],
 "m8_key": [
-	["", "The vault opens. Inside lies the original master key."],
+	["@", "sound vault"], ["", "The vault opens. Inside lies the original master key."],
 	["MARA", "Hold it close to your communicator, Dexter. I need to verify its signature."], ["@", "hold 0.8"],
-	["", "The marks on the key begin to glow."], ["", "SIGNATURE DETECTED."], ["DEXTER", "Done."], ["MARA", "Good. Continue."], ["@", "hold 1.4"],
+	["@", "sound key_glow"], ["", "The marks on the key begin to glow."], ["@", "sound lock"], ["", "SIGNATURE DETECTED."], ["DEXTER", "Done."], ["MARA", "Good. Continue."], ["@", "sound radio_lost"], ["@", "hold 1.4"],
 	["MARA", "Dexter! Dexter, answer me!"], ["DEXTER", "Mara?"],
 	["MARA", "Thank goodness. That wasn't me! I've been trying to reach you since you disappeared behind the sea wall."],
 	["DEXTER", "I heard your voice."],
@@ -114,10 +114,10 @@ const S := {
 	["REGENT", "I will release every prisoner in the Night Market. All balances in that district will be cleared. The Bailiffs will withdraw."],
 	["DEXTER", "And tomorrow?"], ["REGENT", "Tomorrow, people will continue to live."], ["DEXTER", "Under your control."],
 	["REGENT", "Under a system that keeps them alive."], ["DEXTER", "A system that makes them pay for every second."], ["@", "hold 1.0"],
-	["REGENT", "Walk away, Dexter. You cannot repair the world by destroying its foundations."], ["ORIN", "That's enough."], ["", "The line goes dead."],
+	["REGENT", "Walk away, Dexter. You cannot repair the world by destroying its foundations."], ["ORIN", "That's enough."], ["@", "sound line_dead"], ["", "The line goes dead."],
 	["MARA", "He's afraid."], ["DEXTER", "Then we're in the right place."]],
 "m12_boss": [
-	["@", "wide"], ["MARA", "What is that?"], ["DEXTER", "I don't know."], ["TOWER SYSTEM", "CREATOR COMBAT PROFILE DETECTED. AUTHENTICATION TRIAL REQUIRED."],
+	["@", "wide"], ["MARA", "What is that?"], ["DEXTER", "I don't know."], ["@", "sound orb"], ["TOWER SYSTEM", "CREATOR COMBAT PROFILE DETECTED. AUTHENTICATION TRIAL REQUIRED."],
 	["ORIN", "It knows your movements."], ["MARA", "It's using your old combat recordings! Don't fight like yourself!"]],
 "m12_after": [
 	["MARA", "You remembered."], ["DEXTER", "We planned all of it."], ["ORIN", "You planned this entire mess?"], ["DEXTER", "Apparently."],
@@ -125,7 +125,7 @@ const S := {
 	["DEXTER", "The last thing is the root control chamber."], ["MARA", "The key and the five archives will tell it who you are."]],
 # ---------- ACT FIVE ----------
 "m5_boss": [
-	["@", "wide"], ["", "Above a deep shaft, the great clock turns. Somebody is waiting under it."],
+	["@", "wide"], ["@", "sound bell"], ["", "Above a deep shaft, the great clock turns. Somebody is waiting under it."],
 	["REGENT", "You finally made it."], ["DEXTER", "It's over."], ["REGENT", "You still believe that?"], ["DEXTER", "I know what you did to this city."],
 	["REGENT", "You know what the system became. You don't know why it was built."], ["DEXTER", "I know it wasn't built to steal people's lives."],
 	["REGENT", "And yet it keeps millions alive."], ["MARA", "By taking from the people who have the least."],
@@ -162,11 +162,11 @@ const S := {
 	["FRANK", "You think I deserve mercy?"], ["DEXTER", "This isn't about what you deserve."],
 	["MARA", "Dexter. The original configuration is still here."], ["DEXTER", "Can we restore it?"], ["MARA", "Yes. But it has to be the protocol you designed. Go to the console."]],
 "m5_fate": [
-	["", "The great clock stops giving orders. All over the city, the Bailiffs' radios go quiet."],
+	["@", "sound power_down"], ["", "The great clock stops giving orders. All over the city, the Bailiffs' radios go quiet."],
 	["FRANK", "What happens now?"], ["DEXTER", "You answer for what you did."], ["FRANK", "To whom?"], ["MARA", "To the people you made pay for your choices."],
 	["@", "hold 0.8"], ["FRANK", "I only wanted to save people."], ["DEXTER", "I believe you."], ["@", "hold 1.0"],
 	["DEXTER", "But wanting to save someone doesn't give you the right to own their life."], ["FRANK", "I don't expect you to forgive me."], ["DEXTER", "You shouldn't."],
-	["ORIN", "The guards outside have stopped taking orders. The people are coming up the stairs."],
+	["@", "sound crowd_up"], ["ORIN", "The guards outside have stopped taking orders. The people are coming up the stairs."],
 	["MARA", "You'll face an inquiry. You'll answer for every forced collection, and every person who died because of them."], ["FRANK", "I understand."],
 	["@", "look DEXTER"], ["@", "hold 1.0"], ["DEXTER", "I wanted my father back."], ["DEXTER", "I didn't know I'd find you like this."], ["@", "look FRANK"], ["@", "hold 1.8"]],
 }

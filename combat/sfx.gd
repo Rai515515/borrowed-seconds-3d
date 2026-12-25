@@ -1,68 +1,89 @@
 class_name Sfx
 extends RefCounted
-## Short sounds. assets/audio/sfx/<kind>.wav (made by tools/music/make_music.py); without a file the old beep is synthesised.
-## kind: [start Hz, end Hz, seconds, volume dB, noise 0..1]
-const KINDS := {
-	"tele": [300.0, 700.0, 0.35, -16.0, 0.0], "tele_heavy": [110.0, 260.0, 0.6, -12.0, 0.15],
-	"orb": [900.0, 1500.0, 0.5, -18.0, 0.0], "block": [1400.0, 900.0, 0.09, -12.0, 0.6],
-	"break": [500.0, 90.0, 0.35, -9.0, 0.7], "roar": [160.0, 60.0, 1.1, -8.0, 0.4],
-	"pickup": [700.0, 1400.0, 0.14, -15.0, 0.0], "blink": [1200.0, 200.0, 0.25, -14.0, 0.3],
-	"stamp": [170.0, 45.0, 0.20, -7.0, 0.45], "tick": [2300.0, 1500.0, 0.025, -21.0, 0.35], "up": [520.0, 1560.0, 0.16, -17.0, 0.05],
-	"down": [420.0, 130.0, 0.22, -15.0, 0.15],
-	"swing": [900.0, 500.0, 0.1, -20.0, 0.9], "hit": [200.0, 80.0, 0.1, -13.0, 0.5], "heavy": [160.0, 50.0, 0.2, -10.0, 0.6],
-	"hurt": [260.0, 70.0, 0.2, -11.0, 0.4], "dodge": [1200.0, 400.0, 0.2, -20.0, 0.9], "perfect": [1200.0, 1800.0, 0.4, -13.0, 0.0],
-	"fall": [420.0, 40.0, 1.0, -10.0, 0.2], "win": [600.0, 1200.0, 0.8, -13.0, 0.0],
+## Short sounds: assets/audio/sfx/<kind>_1.wav, _2, ... made by tools/music/make_sounds.py, which also holds how loud each one is.
+## play(parent, kind) = from everywhere; play(parent, kind, at) = from that place in the world: quieter with distance, left or right of you.
+## Every time another take and a slightly different pitch, so nothing sounds like a machine gun.
+const DIR := "res://assets/audio/sfx/%s_%d.wav"
+const TAKES := {
+	"step_wet": 6, "step_stone": 6, "step_wood": 6, "step_metal": 6, "step_water": 5, "step_mech": 5, "step_big": 4,
+	"swing": 5, "swing_heavy": 3, "swing_fist": 3, "hit": 5, "heavy": 4, "hit_fist": 4, "hurt": 3, "block": 3, "kill": 4,
+	"dodge": 3, "jump": 3, "land": 3, "shot": 4, "reload": 2, "lock": 1, "tele": 3, "tele_heavy": 2, "orb": 2, "roar": 2,
+	"slam": 3, "boom": 3, "break": 3, "gate_up": 2, "gate_down": 2, "pickup": 4, "heal": 1, "buy": 2, "nope": 1, "stamp": 2,
+	"tick": 3, "up": 1, "down": 1, "win": 1, "fall": 1, "perfect": 1, "blink": 2, "wipe": 1, "rush": 2, "bell": 1,
+	"radio": 3, "radio_lost": 1, "line_dead": 1, "bowl": 2, "give": 1, "mask_off": 1, "vault": 1, "key_glow": 1, "tear": 1,
+	"power_down": 1, "crowd_up": 1, "kite": 1,
 }
-const POOL_MAX := 8
+const LOOSE := 0.06                    # pitch: up to 6 % higher or lower
+const TUNED: Array[String] = ["up", "down", "win", "heal", "bell", "give", "key_glow", "perfect", "buy", "mask_off", "power_down", "vault", "crowd_up"]
+const APART_MS := 45                   # the same sound twice within this time = one sound
+const POOL_MAX := 14                   # per parent, so a phone never plays more than it can
+const NEAR := 7.0                      # full loudness up to here (the camera is about 4.5 m behind him)
+const FAR := 34.0
+static var ground: String = "wet"      # what the street is made of here (Ambience.enter sets it)
 static var _cache: Dictionary = {}
+static var _last: Dictionary = {}
+static var _take: Dictionary = {}
 
-static func play(parent: Node, kind: String) -> void:
-	if parent == null or not parent.is_inside_tree() or not KINDS.has(kind):
+static func play(parent: Node, kind: String, at: Vector3 = Vector3.INF, db: float = 0.0) -> void:
+	if parent == null or not parent.is_inside_tree() or DisplayServer.get_name() == "headless":
 		return
-	var pool: Array = parent.get_meta("sfx_pool", [])
-	if pool.is_empty():
-		parent.set_meta("sfx_pool", pool)
-	var p: AudioStreamPlayer = null
-	for e in pool:
-		if not e.playing:
-			p = e
-			break
-	if p == null and pool.size() < POOL_MAX:
-		p = AudioStreamPlayer.new()
-		Music.bus("Sound")
-		p.bus = &"Sound"
-		parent.add_child(p)
-		pool.append(p)
-	if p == null:
-		p = pool[0] as AudioStreamPlayer
+	if not TAKES.has(kind):
+		push_warning("Sfx: no sound called '%s'" % kind)
+		return
+	var now := Time.get_ticks_msec()
+	if now - int(_last.get(kind, -1000)) < APART_MS:
+		return
+	if at != Vector3.INF:
+		var cam := parent.get_viewport().get_camera_3d()
+		if cam != null and cam.global_position.distance_to(at) > FAR:
+			return
+	_last[kind] = now
+	var p := _free_player(parent, at != Vector3.INF)
 	p.stream = _stream(kind)
-	p.volume_db = KINDS[kind][3]
+	p.volume_db = db
+	p.pitch_scale = 1.0 if TUNED.has(kind) else randf_range(1.0 - LOOSE, 1.0 + LOOSE)
+	if at != Vector3.INF:
+		(p as AudioStreamPlayer3D).global_position = at
 	p.play()
 
-static func _stream(kind: String) -> AudioStreamWAV:
-	if _cache.has(kind):
-		return _cache[kind]
-	var file := "res://assets/audio/sfx/%s.wav" % kind
-	if DisplayServer.get_name() != "headless" and ResourceLoader.exists(file):
-		_cache[kind] = load(file)
-		return _cache[kind]
-	var k: Array = KINDS[kind]
-	var rate := 22050
-	var n := int(rate * float(k[2]))
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var phase := 0.0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = kind.hash()
-	for i in n:
-		var x := float(i) / n
-		phase += TAU * lerpf(k[0], k[1], x) / rate
-		var v := lerpf(sin(phase), rng.randf_range(-1.0, 1.0), k[4])
-		v *= minf(x * 20.0, 1.0) * (1.0 - x)
-		data.encode_s16(i * 2, int(v * 20000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.data = data
-	_cache[kind] = w
-	return w
+static func _free_player(parent: Node, placed: bool) -> Node:
+	var key := "sfx_pool_3d" if placed else "sfx_pool"
+	var pool: Array = parent.get_meta(key, [])
+	if pool.is_empty():
+		parent.set_meta(key, pool)
+	for e in pool:
+		if not e.playing:
+			return e
+	if pool.size() >= POOL_MAX:
+		var old: Node = pool.pop_front()       # the oldest one makes room
+		pool.append(old)
+		return old
+	var p: Node
+	if placed:
+		var q := AudioStreamPlayer3D.new()
+		q.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		q.unit_size = NEAR
+		q.max_db = 0.0
+		q.max_distance = FAR
+		q.panning_strength = 0.7
+		q.attenuation_filter_cutoff_hz = 9000.0
+		p = q
+	else:
+		p = AudioStreamPlayer.new()
+	Music.bus("Sound")
+	p.set("bus", &"Sound")
+	parent.add_child(p)
+	pool.append(p)
+	return p
+
+## Never the same take twice in a row.
+static func _stream(kind: String) -> AudioStream:
+	var n: int = TAKES[kind]
+	var k := 1
+	if n > 1:
+		k = 1 + (int(_take.get(kind, 0)) + randi_range(0, n - 2)) % n
+	_take[kind] = k
+	var id := "%s_%d" % [kind, k]
+	if not _cache.has(id):
+		_cache[id] = load(DIR % [kind, k])
+	return _cache[id]

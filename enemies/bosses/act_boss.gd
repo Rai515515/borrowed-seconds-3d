@@ -53,7 +53,7 @@ func _begin_windup(root: Node) -> void:
 		return
 	var c := data.telegraph_color
 	var s := move.startup_s
-	Sfx.play(root, "tele_heavy")
+	Sfx.play(root, "tele_heavy", global_position)
 	face(flat_to_player(), 9999.0)
 	_aim = facing()
 	match attack_name:
@@ -99,6 +99,8 @@ func _begin_strike(root: Node) -> void:
 		return
 	var d := flat_to_player()
 	var up := p.global_position.y - global_position.y
+	if not attack_name in ["quake", "combo"]:
+		Sfx.play(root, "shot" if attack_name == "shots" else ("slam" if attack_name in ["slam", "wave"] else "swing_heavy"), global_position)
 	match attack_name:
 		"sweep":
 			Events.camera_shake_requested.emit(0.1, 0.2)
@@ -140,6 +142,7 @@ func _begin_strike(root: Node) -> void:
 
 func _swing() -> void:
 	swings += 1
+	Sfx.play(get_tree().current_scene, "swing_heavy", global_position)
 	var d := flat_to_player()
 	HitSpark.spawn(get_tree().current_scene, global_position + facing() * 1.8 + Vector3(0, 1.0, 0), data.telegraph_color, 1.6)
 	if d.length() <= COMBO_R + 0.2 and facing().dot(d.normalized()) > 0.3 and get_player().global_position.y - global_position.y < 1.6:
@@ -158,6 +161,7 @@ func boss_update(s: StringName, t: float, d: float) -> void:
 				while band < QUAKE_BANDS.size() and t >= band * QUAKE_STEP:
 					var r: Array = QUAKE_BANDS[band]
 					band += 1
+					Sfx.play(get_tree().current_scene, "slam", global_position)
 					Events.camera_shake_requested.emit(0.14, 0.2)
 					for i in 9:
 						var a := TAU * i / 9.0

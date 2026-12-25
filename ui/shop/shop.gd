@@ -118,11 +118,11 @@ func purchase(id: String) -> void:
 		Save.model.coat = "" if Save.model.coat == id else id
 		Save.write()
 		get_tree().call_group("player", "wear_coat")
-		Sfx.play(self, "pickup")
+		Sfx.play(self, "buy")
 	elif Save.buy(id):
-		Sfx.play(self, "pickup")
+		Sfx.play(self, "buy")
 	else:
-		Sfx.play(self, "block")
+		Sfx.play(self, "nope")
 	show_tab(tab)
 	var row := list.get_child(idx) as Button
 	for r in list.get_children():

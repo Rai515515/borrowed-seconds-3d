@@ -1,6 +1,6 @@
 extends Node
 ## Pictures of a conversation as the player sees it. SCENE=level path, CLEARED="1,2", TALKED="flag,flag", DO="" | boss | reveal | won | after,
-## MID=mission scenes only, EVERY=n (a picture every n lines), NAME, SHOT_OUT.
+## MID=mission scenes only, EVERY=n (a picture every n lines), NAME, SHOT_OUT. READ=n: play the first n lines at reading speed (for --write-movie).
 func _ready() -> void:
 	Save.reset()
 	Save.persist = false
@@ -58,6 +58,15 @@ func _ready() -> void:
 		if t._hold > 0.0:
 			if OS.get_environment("HOLDS") == "1":
 				get_viewport().get_texture().get_image().save_jpg("%s/%s_%02dh.jpg" % [OS.get_environment("SHOT_OUT"), OS.get_environment("NAME"), n], 0.85)
+			continue
+		if OS.get_environment("READ") != "":
+			if n >= int(OS.get_environment("READ")):
+				break
+			await get_tree().create_timer(1.3 + t._text.text.length() * 0.05, true).timeout
+			n += 1
+			if is_instance_valid(t):
+				t._typed = 999.0
+				t.advance()
 			continue
 		t._typed = 999.0
 		await get_tree().process_frame

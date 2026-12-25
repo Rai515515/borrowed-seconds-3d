@@ -29,7 +29,7 @@ func _physics_process(delta: float) -> void:
 	if t < FALL_S:
 		return
 	HitSpark.spawn(get_parent(), to + Vector3(0, 0.4, 0), Color(1.0, 0.65, 0.2), 2.4)
-	Sfx.play(get_parent(), "break")
+	Sfx.play(get_parent(), "boom", global_position)
 	if is_instance_valid(source) and source.is_alive():
 		source.area_hit(move, to, radius)
 	queue_free()

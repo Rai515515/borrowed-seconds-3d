@@ -26,7 +26,7 @@ func _blow_up(self_lit: bool) -> void:
 	var root := get_tree().current_scene
 	for i in 4:
 		HitSpark.spawn(root, global_position + Vector3(randf_range(-1, 1), 0.6 + 0.4 * i, randf_range(-1, 1)), Color(1.0, 0.6, 0.25), 2.6)
-	Sfx.play(root, "break")
+	Sfx.play(root, "boom", global_position)
 	Events.camera_shake_requested.emit(0.18, 0.25)
 	for n in get_tree().get_nodes_in_group("clockers"):
 		var c := n as Clocker

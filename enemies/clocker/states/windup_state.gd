@@ -20,7 +20,7 @@ func enter(args: Dictionary = {}) -> void:
 	elif move.lunge_speed > 0.0 and enemy.data.behaviour in [3, 8]:
 		FloorMark.line(enemy.get_tree().current_scene, enemy.global_position, enemy.flat_to_player(), move.lunge_speed * move.active_s + 1.5, 1.1, enemy.data.telegraph_color, move.startup_s)
 		locked = true
-	Sfx.play(enemy.get_tree().current_scene, "tele_heavy" if move.radius > 0.0 else "tele")
+	Sfx.play(enemy.get_tree().current_scene, "tele_heavy" if move.radius > 0.0 else "tele", enemy.global_position)
 	if locked or move.shots > 0:
 		enemy.face(enemy.flat_to_player(), 9999.0)   # the line on the floor is a promise: he does not turn any more
 	enemy.windup_started.emit(move)

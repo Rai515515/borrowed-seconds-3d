@@ -3,7 +3,7 @@ extends CanvasLayer
 ## A conversation: the game holds still, the camera cuts between the people talking, one line at a time.
 ## Tap / any key: finish the line, then the next one. SKIP (or Esc) ends the scene. Text lives in data/story/scenes.gd.
 ## lines = [speaker, text]; speaker "" = narration; speaker "@" = a cue: cue(text) is called and nothing is shown
-## (built in: "wide", "look NAME", "hold SECONDS", "pose NAME CLIP").
+## (built in: "wide", "look NAME", "hold SECONDS", "pose NAME CLIP", "sound NAME").
 ## actors = speaker name -> the figure in the world. Somebody without a figure is a voice (radio, loudspeaker).
 signal finished
 const CHARS_PER_S := 46.0
@@ -29,6 +29,7 @@ var _shot_t: float = 0.0
 var _last_face: String = ""
 var _side: Dictionary = {}
 var _voices: int = 0
+var _on_air: String = ""              # who is on the radio now
 var _shot_set: bool = false
 var _modes: Array = []                # [node, its process mode] of what keeps moving while the game is paused
 var _hidden: Array[CanvasLayer] = []
@@ -198,6 +199,8 @@ func _cue(what: String) -> void:
 		_wide()
 	elif what.begins_with("pose "):
 		pose(actors.get(what.get_slice(" ", 1)), StringName(what.get_slice(" ", 2)))
+	elif what.begins_with("sound "):
+		Ambience.sound(what.trim_prefix("sound "))
 	elif cue.is_valid():
 		cue.call(what)
 
@@ -224,6 +227,10 @@ func _next() -> void:
 	_text.visible_characters = 0
 	_typed = 0.0
 	_photo.show_who(who)
+	if who != "" and not actors.has(who) and who != _on_air:      # somebody comes on the radio
+		Ambience.sound("radio")
+	if who != "":
+		_on_air = who if not actors.has(who) else ""
 	for k in actors:
 		if actors[k] is HubNpc and is_instance_valid(actors[k]):
 			(actors[k] as HubNpc).play_clip(&"Idle_Talking" if k == who else &"Idle")
