@@ -9,6 +9,7 @@ var ui: CanvasLayer
 
 func _ready() -> void:
 	get_tree().paused = false
+	Music.play("title")
 	var level := (load("res://assets/models/hub/bs3d_level_hub.glb") as PackedScene).instantiate() as Node3D
 	add_child(level)
 	for n in level.get_children():

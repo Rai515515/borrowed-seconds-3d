@@ -11,6 +11,8 @@ var best_rank: Dictionary = {}    # mission id ("1") -> best rank letter (D..SSS
 var best_time: Dictionary = {}    # mission id ("1") -> best clear time in seconds
 var overtime_unlocked: bool = false
 var talked_flags: Dictionary = {} # talked_* flags: flag name -> true
+var music_vol: float = 7.0       # 0..10, pause menu
+var sound_vol: float = 8.0
 var ending: String = ""          # "restored" once the Dial is mended (older saves: "pay", "break", "gift")
 var borrowed: Dictionary = {}     # mission id -> fewest seconds borrowed past zero in one clear
 var falls: int = 0                # every time he went down, all game: somebody has been counting
@@ -139,6 +141,8 @@ func to_dict() -> Dictionary:
 	d["town"] = town
 	d["jobs"] = jobs
 	d["coat"] = coat
+	d["music_vol"] = music_vol
+	d["sound_vol"] = sound_vol
 	return d
 
 func from_dict(d: Dictionary) -> void:
@@ -160,10 +164,12 @@ func from_dict(d: Dictionary) -> void:
 	town = String(d.get("town", "market"))
 	jobs = d.get("jobs", {}) if d.get("jobs") is Dictionary else {}
 	coat = String(d.get("coat", ""))
+	music_vol = clampf(float(d.get("music_vol", 7.0)), 0.0, 10.0)
+	sound_vol = clampf(float(d.get("sound_vol", 8.0)), 0.0, 10.0)
 	touch = d.get("touch", {}) if d.get("touch") is Dictionary else {}
 	_extra = {}
 	for k in d:
-		if not ["chips", "levels", "moves", "items", "missions_cleared", "best_rank", "best_time",
+		if not ["music_vol", "sound_vol", "chips", "levels", "moves", "items", "missions_cleared", "best_rank", "best_time",
 				"overtime_unlocked", "talked", "touch", "best_floor", "ending",
 				"borrowed", "falls", "town", "jobs", "coat"].has(k):
 			_extra[k] = d[k]

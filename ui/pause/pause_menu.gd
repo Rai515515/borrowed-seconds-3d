@@ -103,6 +103,24 @@ func _ready() -> void:
 	_button(left, "Touch controls", _open_touch_page)
 	var in_town := get_tree().current_scene != null and "town_id" in get_tree().current_scene
 	_button(left, "Save and go to the title" if in_town else "Walk out on the job", _return_to_hub)
+	for v in [["MUSIC", "music_vol"], ["SOUND", "sound_vol"]]:
+		var h := HBoxContainer.new()
+		left.add_child(h)
+		var l := Ui.label(v[0], 18, Ui.PAPER)
+		l.custom_minimum_size.x = 96
+		h.add_child(l)
+		var sl := HSlider.new()
+		sl.max_value = 10
+		sl.step = 1
+		sl.value = m.get(v[1])
+		sl.custom_minimum_size = Vector2(0, 38)
+		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sl.value_changed.connect(func(x: float) -> void:
+			m.set(v[1], x)
+			Music.set_volumes(m.music_vol, m.sound_vol)
+			Sfx.play(self, "tick"))
+		h.add_child(sl)
 	for id in ShopData.ATTRIBUTES:
 		var g := Gauge.new()
 		g.words = ShopData.ATTRIBUTES[id]["name"]

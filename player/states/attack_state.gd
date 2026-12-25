@@ -9,6 +9,7 @@ var _flurry_t: float = 0.0
 
 func enter(args: Dictionary = {}) -> void:
 	move = args["move"]
+	Sfx.play(player, "swing")
 	t = 0.0
 	active_on = false
 	active_over = false

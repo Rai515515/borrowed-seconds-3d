@@ -12,6 +12,7 @@ var perfect_done: bool = false
 
 func enter(_args: Dictionary = {}) -> void:
 	t = 0.0
+	Sfx.play(player, "dodge")
 	perfect_done = false
 	player.dodge_chain = player.dodge_chain + 1 if player.clock - player.dodge_end < Player.CHAIN_DODGE_S else 1
 	player.last_move = null

@@ -102,8 +102,11 @@ func _ready() -> void:
 	Events.hit_landed.connect(_on_hit_landed)
 	Events.player_died.connect(func() -> void:
 		deaths += 1
+		Sfx.play(self, "fall")
 		Save.model.falls += 1
 		hud.show_banner("YOU FELL - TRY AGAIN", 2.0))
+	Events.perfect_dodge.connect(func() -> void: Sfx.play(self, "perfect"))
+	Music.play(mission_music())
 	story = StoryDirector.new()
 	story.name = "Story"
 	add_child(story)
@@ -326,6 +329,7 @@ func start_arena(arena: int, first_wave: int = 0) -> void:
 	if level.has_node("respawn_%02d" % (arena + 1)):
 		player.spawn_transform = Transform3D(Basis.IDENTITY, (level.get_node("respawn_%02d" % (arena + 1)) as Node3D).global_position + Vector3(0, 0.05, 0))
 	hud.show_banner("THEY FOUND YOU" if arena == 0 else "MORE COLLECTORS", 2.0)
+	Music.fight(true)
 	arena_started.emit(arena)
 	spawner.start_arena(arena, first_wave)
 
@@ -345,6 +349,7 @@ func _on_arena_finished(arena: int) -> void:
 		hud.set_wave_text("")
 		pieces.show_pending(arena)
 		return
+	Music.fight(false)
 	arena_cleared.emit(arena)
 	hud.set_wave_text("")
 	if arena >= arena_count - 1:
@@ -382,6 +387,8 @@ func _finish() -> void:
 	stats = {"time": elapsed, "rank": StyleMeter.RANKS[StyleMeter.best_rank_index], "damage": damage_taken,
 		"grade": grade, "debt": TimeDebt.debt, "chips": pay["total"], "interest": pay["interest"]}
 	var secs := int(elapsed)
+	Music.fight(false)
+	Sfx.play(self, "win")
 	hud.hide_banner_now()
 	hud.show_clear("JOB DONE        %s\n\nTime taken      %d:%02d\nBest tempo      %s\nDamage taken    %d\nFalls           %d\nDebt left       %.1f s\nBorrowed        %.1f s\nChips            %d  (interest -%d)\nSaved total      %d" % [
 		Standing.job(grade), secs / 60, secs % 60, Standing.TEMPO[StyleMeter.best_rank_index], int(damage_taken), deaths, TimeDebt.debt, TimeDebt.borrowed, pay["total"], pay["interest"], Save.model.chips])
@@ -400,6 +407,10 @@ func _go_hub() -> void:
 	get_tree().root.set_meta("hub_spawn", "from_mission")
 	Wipe.go(self, Campaign.TOWNS[_home()][1])
 
+## Which act's music this place has.
+func mission_music() -> String:
+	return ["market", "market", "tide", "row", "tower"][int(Campaign.ACTS.get(mission_id, 1))]
+
 ## The town this mission started from.
 func _home() -> String:
 	return Campaign.town_of(mission_id)
@@ -407,13 +418,16 @@ func _home() -> String:
 func _on_hit_landed(_attacker: Node, target: Node, damage: float) -> void:
 	if target == player:
 		damage_taken += damage
+		Sfx.play(self, "hurt")
+	elif damage > 6.0:
+		Sfx.play(self, "heavy" if damage >= 22.0 else "hit")
 
 func _on_player_respawned() -> void:
 	if state == &"arena":
 		if story.boss_active:
 			story.restart_boss()
 			return
-		hud.show_banner("WOUND BACK" + ("" if current_arena == spawner.waves.hold_arena else " - ROUND %d" % (maxi(spawner.wave, 0) + 1)), 2.0)
+		hud.show_banner("AGAIN" + ("" if current_arena == spawner.waves.hold_arena else " - ROUND %d" % (maxi(spawner.wave, 0) + 1)), 2.0)
 		spawner.restart_wave(1.0)
 
 func _unhandled_input(event: InputEvent) -> void:

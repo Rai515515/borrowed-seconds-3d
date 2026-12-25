@@ -63,6 +63,7 @@ func _ready() -> void:
 		_end.call_deferred()
 		return
 	get_tree().paused = true
+	Music.duck(true)
 	get_tree().call_group("hud", "push_modal", self)
 	for g in ["hud", "touch_controls", "hub_ui"]:
 		for n in get_tree().get_nodes_in_group(g):
@@ -371,6 +372,7 @@ func _end() -> void:
 		return
 	done = true
 	if not fast:
+		Music.duck(false)
 		for m in _modes:
 			if is_instance_valid(m[0]):
 				m[0].process_mode = m[1]

@@ -15,6 +15,7 @@ func _ready() -> void:
 		if d is Dictionary:
 			model.from_dict(d)
 	TS.from_dict(model.touch)   # old saves without "touch" keep the defaults
+	Music.set_volumes(model.music_vol, model.sound_vol)
 	loaded.emit()
 
 func write() -> void:
@@ -31,9 +32,11 @@ func reset() -> void:
 
 ## New game: everything back to the start, except how the thumbs like their buttons.
 func new_game() -> void:
-	var keep := model.touch
+	var old := model
 	model = SaveModel.new()
-	model.touch = keep
+	model.touch = old.touch
+	model.music_vol = old.music_vol
+	model.sound_vol = old.sound_vol
 	write()
 
 func buy(id: String) -> bool:

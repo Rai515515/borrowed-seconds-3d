@@ -237,6 +237,7 @@ func start_boss() -> void:
 	mc.state = &"arena"
 	objective("boss")
 	hud.set_wave_text("")
+	Music.play("regent" if mc.mission_id == "5" else "boss")
 	_spawn_boss()
 	var go := func() -> void:
 		say("boss")
@@ -371,6 +372,7 @@ func _on_boss_defeated() -> void:
 	boss_beaten = true
 	boss_active = false
 	_boss_at = boss.global_position
+	Music.play("memory" if mc.mission_id in ["4", "5"] else mc.mission_music())
 	TimeDebt.slow_mo(0.05, 0.5)
 	_clear_fight()
 	for i in 4:
@@ -437,7 +439,10 @@ func play_memory(after: Callable) -> bool:
 func _film(path: String, captions: Array, then: Callable) -> void:
 	var mem := (load(path) as PackedScene).instantiate() as MemoryPlayer
 	mem.captions = captions
-	mem.finished.connect(func(_skipped: bool) -> void: then.call())
+	Music.scene("morning" if path.contains("ending") else "memory")
+	mem.finished.connect(func(_skipped: bool) -> void:
+		Music.scene_over()
+		then.call())
 	mc.add_child(mem)
 
 func wants_ending() -> bool:

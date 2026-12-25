@@ -82,6 +82,7 @@ func _ready() -> void:
 	rig.target = player
 	rig.global_position = player.global_position + Vector3(0, rig.pivot_height, 0)
 	Save.model.town = town_id
+	Music.play("morning" if Save.model.ending != "" and town_id == "market" else town_id)
 	mission = next_mission_here()
 	_make_prompt()
 	_register_interacts()
