@@ -202,12 +202,15 @@ func _move_walls(delta: float) -> void:
 		if _shift_t >= every:
 			_shift_t = 0.0
 			shifted = not shifted
+			_grind()
 	elif not shifted and TimeDebt.debt >= SHIFT_AT:
 		shifted = true
 		mc.story.say("shift")
+		_grind()
 		Events.camera_shake_requested.emit(0.12, 0.5)
 	elif every <= 0.0 and shifted and TimeDebt.debt <= SHIFT_BACK_AT:
 		shifted = false
+		_grind()
 	for s in shift:
 		var n := s[0] as Node3D
 		var next := n.global_position.move_toward(s[2] if shifted else s[1], SHIFT_SPEED * delta)
@@ -238,7 +241,23 @@ func _check_ambush(p: Vector3) -> void:
 			at.y = mc.floor_y(Vector3(at.x, p.y + 1.5, at.z))
 			mc.story.extras.append(mc.spawner.spawn_enemy(e[0], at, false))
 
+## Heavy things slide: heard from the nearest one.
+func _grind() -> void:
+	var best := Vector3.INF
+	for s in shift:
+		var at: Vector3 = (s[0] as Node3D).global_position
+		if best == Vector3.INF or at.distance_squared_to(mc.player.global_position) < best.distance_squared_to(mc.player.global_position):
+			best = at
+	Sfx.play(get_tree().current_scene, "gate_up", best, -4.0)
+
 # ---------- the tower lift (Mission 5) ----------
+## Indoors now: no rain in front of the camera.
+func dry() -> void:
+	for r in ["Rain0", "Rain1"]:
+		var rain := mc.rig.get_node_or_null("Arm/Camera/" + r) as Node3D
+		if rain != null:
+			rain.visible = false
+
 func _ride(delta: float, p: Vector3) -> void:
 	if lift_state == 2 or not mc.level.has_node("lift_centre"):
 		return
@@ -246,10 +265,7 @@ func _ride(delta: float, p: Vector3) -> void:
 	if lift_state == 0:
 		if Vector2(p.x - c.x, p.z - c.z).length() < 2.2:
 			lift_state = 1
-			for r in ["Rain0", "Rain1"]:   # indoors now
-				var rain := mc.rig.get_node_or_null("Arm/Camera/" + r) as Node3D
-				if rain != null:
-					rain.visible = false
+			dry()
 			mc.set_gate(1, false)
 			mc.story.say("lift")
 			mc.story.objective("lift")

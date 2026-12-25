@@ -250,12 +250,27 @@ func _mat(n: String) -> StandardMaterial3D:
 			m.emission = Color(1.0, 0.55, 0.12)
 			m.emission_energy_multiplier = 0.5
 		"shift":
-			m.albedo_color = Color(0.35, 0.2, 0.4)
-			m.emission_enabled = true
-			m.emission = Color(0.7, 0.15, 0.9)
-			m.emission_energy_multiplier = 0.35
+			_skin(m, "panels", Color(0.46, 0.40, 0.52))
 	_mats[n] = m
 	return m
+
+## Light in the seams of a wall that can move: two rails and a slanted clock hand on both faces.
+func _seams(wall: MeshInstance3D, size: Vector3) -> void:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(0.85, 0.35, 1.0)
+	var st := SurfaceTool.new()
+	for s in [-1.0, 1.0]:
+		var z: float = s * (size.z * 0.5 + 0.01)
+		for row in [[Vector3(size.x - 0.5, 0.05, 0.02), Vector3(0, 0.28, z), 0.0], [Vector3(size.x - 0.5, 0.05, 0.02), Vector3(0, size.y - 0.25, z), 0.0],
+				[Vector3(1.5, 0.07, 0.02), Vector3(-0.35, size.y * 0.5 + 0.2, z), 0.9], [Vector3(0.95, 0.07, 0.02), Vector3(0.42, size.y * 0.5 - 0.1, z), -0.35]]:
+			var bm := BoxMesh.new()
+			bm.size = row[0]
+			st.append_from(bm, 0, Transform3D(Basis(Vector3.BACK, row[2]), row[1]))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	wall.add_child(mi)
 
 ## Real street surfaces (Duet's market textures), tinted by the mission's palette. The old palettes were made for a plain
 ## grey box, so the picture is brightened to keep the same overall light.
@@ -756,7 +771,8 @@ func _build_mission4() -> void:
 		[-8, 139, 0.0, -3.5, 139], [8, 139, 0.0, 3.5 + 7.0, 139]]
 	for i in walls.size():
 		var w: Array = walls[i]
-		_mover("shift_wall_%02d" % (i + 1), Vector3(6, 3, 0.6), v(w[0], w[1], 0), "shift", true)
+		var wall := _mover("shift_wall_%02d" % (i + 1), Vector3(6, 3, 0.6), v(w[0], w[1], 0), "shift", true)
+		_seams(wall, Vector3(6, 3, 0.6))
 		mark("shift_wall_%02d_open" % (i + 1), w[3], w[4], 0)
 	for l in [["magenta", -9, 4], ["cyan", 9, 8], ["amber", 0, 16.5], ["magenta", 0, 24], ["cyan", -9, 42], ["amber", 0, 50.5], ["magenta", -10, 76],
 			["cyan", 10, 80], ["amber", 0, 84.5], ["magenta", -9, 108], ["amber", 0, 120.5], ["magenta", -11, 146], ["cyan", 11, 150], ["amber", 0, 159]]:

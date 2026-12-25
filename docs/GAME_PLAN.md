@@ -106,9 +106,11 @@ After the end: the city, Ito's stall, credits, replays, Overtime (endless pit).
 |---|---|
 | All 12 missions, 3 towns, stores, jobs, travel | 🟢 |
 | New story (Rahul's script), 27 conversations with cutting cameras, 5 memories, prologue, ending | 🟢 |
-| Every person, enemy and boss is Duet's own model | 🟢 |
+| Every person, enemy and boss is Duet's own model | 🟢 machines, 🔴 people |
 | Docks, ferry, bank, archive, workshop, tower, Low Tide, Winder's Row built from Duet's kits | 🟢 |
-| Dark synth music (13 loops) and 20 sound effects | 🟡 made, **nobody has listened to them yet** |
+| Dark synth music (13 loops) | 🟢 Rahul: really good |
+| 58 kinds of sound, footsteps, 12 places | 🟡 made, Rahul has not judged them yet |
+| People models | 🔴 look bad close up. Rebuild: Art Order Book 3, one test first |
 | Regent's mask | 🟡 built from simple shapes in code, reads well |
 | Played by a human | 🔴 |
 | Tested on a phone | 🔴 |

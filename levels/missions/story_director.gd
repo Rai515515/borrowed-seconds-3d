@@ -240,6 +240,8 @@ func start_boss() -> void:
 	hud.set_wave_text("")
 	Music.play("regent" if mc.mission_id == "5" else "boss")
 	Sfx.play(mc, "bell")
+	if mc.mission_id == "5" and mc.pieces != null:
+		mc.pieces.dry()
 	_spawn_boss()
 	var go := func() -> void:
 		say("boss")
