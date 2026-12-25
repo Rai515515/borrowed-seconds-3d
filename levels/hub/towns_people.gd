@@ -17,7 +17,7 @@ func setup(h: Node, town_id: String) -> void:
 		hub.add_child(n)
 		n.global_position = Vector3(p["at"][0], hub.ground_y(p["at"][0], p["at"][1]), p["at"][1])
 		n.scale = Vector3.ONE * float(p.get("scale", 1.0))
-		if p.has("tint"):
+		if p.has("tint") and GearKit.own_model(p.get("gear", "-"), "npc") == null:
 			n.tint_body(p["tint"])
 		if p.has("clip"):
 			n.play_clip(StringName(p["clip"]))

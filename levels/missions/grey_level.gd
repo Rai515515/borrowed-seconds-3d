@@ -142,8 +142,7 @@ func glow(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> v
 
 ## Gate N at y: a separate mesh with its own body, modelled closed.
 func gate(i: int, y: float, z: float) -> void:
-	if _kit.is_empty():
-		_load_kit()
+	_need("gate")
 	var g := _mover("gate_%02d" % i, Vector3(GATE_W, GATE_H, 0.3), v(0, y, z), "gate", false)
 	g.mesh = _kit["gate"][0]
 	kit("gate_frame", 0, y, 0, z, false)
@@ -239,6 +238,12 @@ func _mat(n: String) -> StandardMaterial3D:
 			m.albedo_color = palette["glow"] * 0.5
 			m.emission = palette["glow"]
 			m.emission_energy_multiplier = 0.9   # big panels: bright, not blinding
+		"mirror":
+			m.albedo_color = Color(0.62, 0.72, 0.82)
+			m.metallic = 1.0
+			m.roughness = 0.06
+			m.emission_enabled = true
+			m.emission = Color(0.10, 0.16, 0.24)
 		"gate":
 			m.albedo_color = Color(0.35, 0.22, 0.08)
 			m.emission_enabled = true
@@ -268,39 +273,76 @@ func _skin(m: StandardMaterial3D, tex: String, col: Color) -> void:
 
 const SKIN_GAIN := 2.4
 
-# ---------- pieces of the market kit, merged into the zone's mesh ----------
-const KIT := "res://assets/models/nightmarket_kit/bs3d_env_nightmarket_kit.glb"
+# ---------- pieces of the four level kits, merged into the zone's mesh ----------
+## Piece names start with their kit's name (tide_, row_, tower_); everything else is the Night Market kit.
+const KITS := {
+	"": "res://assets/models/nightmarket_kit/bs3d_env_nightmarket_kit.glb",
+	"tide": "res://assets/models/tide_kit/bs3d_env_tide_kit.glb",
+	"row": "res://assets/models/row_kit/bs3d_env_row_kit.glb",
+	"tower": "res://assets/models/tower_kit/bs3d_env_tower_kit.glb"}
+const KIT_GLOW := 1.5                     # the kits glow at strength 4, which turns every window plain white
 static var _kit: Dictionary = {}          # piece -> [Mesh, Array of [Shape3D, Transform3D]]
+static var _kits_in: Dictionary = {}
 
-static func _load_kit() -> void:
-	var src := (load(KIT) as PackedScene).instantiate()
+static func _need(piece: String) -> void:
+	if _kit.has(piece):
+		return
+	var k := piece.get_slice("_", 0)
+	_load_kit(k if KITS.has(k) and piece != "tower" else "")
+
+static func _load_kit(which: String = "") -> void:
+	if _kits_in.has(which):
+		return
+	_kits_in[which] = true
+	var src := (load(KITS[which]) as PackedScene).instantiate()
 	var last := ""
+	var home := Transform3D.IDENTITY      # the market kit's pieces stand in a row; their solids are measured from the piece
 	for n in src.get_children():
 		if n is MeshInstance3D:
 			last = String(n.name).trim_prefix("bs3d_env_").trim_prefix("bs3d_prop_")
 			_kit[last] = [(n as MeshInstance3D).mesh, []]
+			home = (n as Node3D).transform.affine_inverse()
+			if which != "":
+				for i in (n as MeshInstance3D).mesh.get_surface_count():
+					var m := (n as MeshInstance3D).mesh.surface_get_material(i) as StandardMaterial3D
+					if m.emission_enabled:
+						m.emission_energy_multiplier = minf(m.emission_energy_multiplier, KIT_GLOW)
 		elif n is StaticBody3D and last != "":
 			for c in n.get_children():
 				if c is CollisionShape3D:
-					_kit[last][1].append([(c as CollisionShape3D).shape, (n as Node3D).transform * (c as CollisionShape3D).transform])
+					_kit[last][1].append([(c as CollisionShape3D).shape, home * (n as Node3D).transform * (c as CollisionShape3D).transform])
 	src.free()
 
 ## Put a kit piece down. Its front looks along +Z at yaw 0 (towards the start of the level).
-func kit(piece: String, x: float, y: float, yaw_deg: float = 0.0, z: float = 0.0, solid: bool = true) -> void:
-	if _kit.is_empty():
-		_load_kit()
-	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)), v(x, y, z))
+func kit(piece: String, x: float, y: float, yaw_deg: float = 0.0, z: float = 0.0, solid: bool = true, tint: Color = Color.WHITE, size: float = 1.0) -> void:
+	_need(piece)
+	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)).scaled(Vector3.ONE * size), v(x, y, z))
 	var mesh: Mesh = _kit[piece][0]
 	for i in mesh.get_surface_count():
-		var mat := mesh.surface_get_material(i)
-		_mats[mat.resource_name] = mat
-		_tool(mat.resource_name).append_from(mesh, i, xf)
+		var mat := mesh.surface_get_material(i) as StandardMaterial3D
+		var key := mat.resource_name
+		if tint != Color.WHITE and not mat.emission_enabled:
+			key += "#" + tint.to_html(false) + str(int(tint.b * 10.0))
+			if not _mats.has(key):
+				mat = mat.duplicate() as StandardMaterial3D
+				mat.albedo_color = tint
+				_mats[key] = mat
+		if not _mats.has(key):
+			_mats[key] = mat
+		_tool(key).append_from(mesh, i, xf)
 	if solid:
 		for c in _kit[piece][1]:
 			var cs := CollisionShape3D.new()
 			cs.shape = c[0]
 			_body(true).add_child(cs)
 			cs.transform = xf * (c[1] as Transform3D)
+
+## A kit piece that blocks the way: also known to top_at() and to the spawn points, which step round it.
+func put(piece: String, x: float, y: float, yaw_deg: float = 0.0, z: float = 0.0, tint: Color = Color.WHITE, size: float = 1.0) -> void:
+	kit(piece, x, y, yaw_deg, z, true, tint, size)
+	var bb := (_kit[piece][0] as Mesh).get_aabb()
+	var b := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)).scaled(Vector3.ONE * size), v(x, y, z)) * bb
+	_solids.append([b.position.x, b.end.x, -b.end.z, -b.position.z, b.end.y, b.end.y, "y"])
 
 ## Coloured shape without a texture (containers, signs, trees). kind: "box", "tube", "ball".
 func shape(kind: String, size: Vector3, x: float, y: float, z: float, col: Color, yaw_deg: float = 0.0, solid: bool = false, mat: String = "paint") -> void:
@@ -324,17 +366,26 @@ func shape(kind: String, size: Vector3, x: float, y: float, z: float, col: Color
 		cs.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)), at)
 		_solids.append([x - size.x * 0.5, x + size.x * 0.5, y - size.z * 0.5, y + size.z * 0.5, z + size.y, z + size.y, "y"])
 
+## How far behind the wall line a front stands, so that its face covers the wall.
+const FRONT_AT := {"row_house_a": -0.06, "row_house_b": -0.06, "row_house_c": -0.06, "row_bookcase": -0.45, "tower_wall": -0.06, "tower_window": -0.06,
+	"tower_door": -0.06, "tide_warehouse": 0.45, "tide_house_a": 0.0, "tide_house_b": 0.0}
+const FRONT_SOLID := ["row_bookcase", "tide_house_a", "tide_house_b"]      # these stand out far enough to bump into
+
 ## A row of house fronts along a side wall (looks only; the wall behind it does the blocking).
 func fronts(x: float, y0: float, y1: float, z: float = 0.0, pieces: Array = ["wall_plain", "shopfront_shut", "wall_plain", "shopfront_open"], skip: Array = []) -> void:
 	var s := signf(x)
-	var n := int((y1 - y0) / 4.1)
+	var wide := 4.1
+	for p in pieces:
+		_need(p)
+		wide = maxf(wide, (_kit[p][0] as Mesh).get_aabb().size.x - 0.3)
+	var n := int((y1 - y0) / wide)
 	var step := (y1 - y0) / maxf(n, 1)
 	for i in n:
 		var y := y0 + (i + 0.5) * step
-		if skip.any(func(o: Array) -> bool: return absf(o[0] - y) < o[1] * 0.5 + 2.1):
+		if skip.any(func(o: Array) -> bool: return absf(o[0] - y) < o[1] * 0.5 + wide * 0.5):
 			continue
 		var p: String = pieces[i % pieces.size()]
-		kit(p, x + s * 0.30, y, -90.0 * s, z, false)
+		kit(p, x + s * FRONT_AT.get(p, 0.30), y, -90.0 * s, z, FRONT_SOLID.has(p))
 
 ## The same shapes, lit from inside: windows, lanterns, clock faces.
 func shine(kind: String, size: Vector3, x: float, y: float, z: float, col: Color, yaw_deg: float = 0.0) -> void:
@@ -615,7 +666,7 @@ func _flat_zone(w: float, y0: float, y1: float) -> void:
 	if palette.has("fronts"):
 		for s in [-1.0, 1.0]:
 			fronts(s * w * 0.5, y0, y1, 0.0, palette["fronts"])
-			kit("lamp_post", s * (w * 0.5 - 0.6), (y0 + y1) * 0.5, -90.0 * s, 0.0, false)
+			kit(palette.get("lamp", "lamp_post"), s * (w * 0.5 - 0.6), (y0 + y1) * 0.5, -90.0 * s, 0.0, false)
 	side_wall(-w * 0.5, y0, y1, 0, 0)
 	side_wall(w * 0.5, y0, y1, 0, 0)
 

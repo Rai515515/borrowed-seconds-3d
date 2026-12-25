@@ -18,7 +18,7 @@ func _build_low_tide() -> void:
 		box(minf(s * 5, s * 17.4), maxf(s * 5, s * 17.4), -4.4, -4.0, WALL_H, NET_H, "", true)
 		box(minf(s * 7, s * 17.4), maxf(s * 7, s * 17.4), 26.0, 26.4, -1.0, 0.7, "env_props", true)
 		box(minf(s * 7, s * 17.4), maxf(s * 7, s * 17.4), 26.0, 26.4, 0.7, NET_H, "", true)
-		fronts(s * 17, -4, 26, 0, ["shopfront_open", "wall_plain", "shopfront_shut", "wall_plain"])
+		fronts(s * 17, -4, 26, 0, ["tide_house_a", "tide_house_b", "tide_house_a", "tide_house_b"])
 	floor_(-7, 7, 26, 46, 0)
 	kerb(-7, 26, 46, 0, 0)
 	kerb(7, 26, 46, 0, 0)
@@ -49,13 +49,11 @@ func _build_low_tide() -> void:
 	shape("tube", Vector3(2.0, 0.5, 2.0), 0, 13, 7.8, Color(0.20, 0.22, 0.26))
 	# nets, barrels, benches, lamps
 	for n in [[-5.6, 16.4], [6.0, 22.6]]:
-		shape("box", Vector3(0.12, 2.2, 0.12), n[0] - 1.6, n[1], 0, WOOD)
-		shape("box", Vector3(0.12, 2.2, 0.12), n[0] + 1.6, n[1], 0, WOOD)
-		shape("box", Vector3(3.2, 1.3, 0.05), n[0], n[1], 0.8, Color(0.30, 0.46, 0.44), 0, true)
-	for b in [[-10.5, 23.6], [-9.6, 24.2], [10.6, 23.8], [11.0, 0.0], [-11.4, -1.6]]:
-		shape("tube", Vector3(0.8, 1.1, 0.8), b[0], b[1], 0, Color(0.48, 0.30, 0.18), 0, true)
+		put("tide_net_rack", n[0], n[1])
+	for b in [[-10.5, 23.6], [10.6, 23.8], [11.0, 0.0], [-11.4, -1.6]]:
+		put("tide_barrel_stack", b[0], b[1], b[0] * 30.0)
 	for l in [[-6.5, 2.0, 90], [6.5, 2.0, -90], [-10.5, 17.0, 90], [10.5, 14.5, -90], [-6.3, 34.0, 90], [6.3, 34.0, -90]]:
-		kit("lamp_post", l[0], l[1], l[2])
+		kit("tide_lamp", l[0], l[1], l[2])
 	# the ferry gate
 	for s in [-1.0, 1.0]:
 		shape("box", Vector3(0.8, 5.0, 0.8), s * 3.6, 42.0, 0, Color(0.55, 0.20, 0.14), 0, true)
@@ -63,16 +61,15 @@ func _build_low_tide() -> void:
 	sign_text("FERRY & DOCKS", 0, 41.4, 5.4, 0, Color(1.0, 0.85, 0.4))
 	mark("mission_01_entry", 0, 43.2, 1.5, Vector3(3.0, 1.5, 1.2))
 	# boats and stilt houses out on the water
-	for b in [[-13, 34, 20], [12.5, 38, -30], [-15, 46, 60]]:
-		shape("box", Vector3(2.2, 1.0, 5.4), b[0], b[1], -1.7, [RUST, TEAL, NAVY][int(b[1]) % 3], b[2])
-		shape("box", Vector3(1.5, 1.2, 1.6), b[0], b[1], -0.8, Color(0.70, 0.68, 0.60), b[2])
-		shine("box", Vector3(1.55, 0.4, 0.8), b[0], b[1], -0.2, Color(1.0, 0.8, 0.4), b[2])
-	for h in [[-27, 30], [-31, 42], [27, 34], [32, 46], [-26, 54], [24, 58]]:
-		shape("box", Vector3(7, 4.5, 6), h[0], h[1], 1.0, Color(0.20, 0.26, 0.30))
-		shape("box", Vector3(7.6, 0.5, 6.6), h[0], h[1], 5.4, Color(0.34, 0.18, 0.14))
-		for k in 4:
-			shape("box", Vector3(0.3, 4.0, 0.3), h[0] + (-3 if k % 2 == 0 else 3), h[1] + (-2.5 if k < 2 else 2.5), -3.0, WOOD)
-		shine("box", Vector3(1.2, 1.2, 0.1), h[0] - signf(h[0]) * 1.4, h[1] - 3.06, 2.4, Color(1.0, 0.75, 0.35))
+	for b in [[-13, 34, 70], [12.5, 38, 110], [-15, 46, 30]]:
+		kit("tide_boat", b[0], b[1], b[2], -2.0, false)
+	for b in [[-9.6, 30], [9.8, 44]]:
+		kit("tide_buoy", b[0], b[1], 0, -1.8, false)
+	for b in [[-6.5, 29], [6.5, 31], [-6.5, 39], [6.5, 40]]:
+		kit("tide_bollard", b[0], b[1], 0, 0, false)
+	for h in [[-27, 30, 90], [-31, 42, 90], [27, 34, -90], [32, 46, -90], [-26, 54, 60], [24, 58, -60], [-9, 64, 10], [10, 70, -10]]:
+		kit("tide_house_a" if int(h[1]) % 4 == 0 else "tide_house_b", h[0], h[1], h[2], -1.6, false)
+	kit("tide_crane", 22, 50, 160, -1.6, false)
 	var warm := [Color(1.0, 0.7, 0.3), Color(1.0, 0.45, 0.3), Color(0.35, 0.95, 0.85)]
 	lanterns(-16.5, 4, -1, 13, 5.4, 9, warm)
 	lanterns(16.5, 4, 1, 13, 5.4, 9, warm)
@@ -113,24 +110,19 @@ func _build_winders_row() -> void:
 	sign_text("TANSY - COATS", 16.0, 12, 3.7, -90, Color(1.0, 0.45, 0.7))
 	kit("stall", -14.6, 25, 90, 1.6)
 	sign_text("ILSE - CLOCKS & REPAIRS", -16.0, 25, 5.3, 90, Color(1.0, 0.85, 0.4), 84)
-	shape("box", Vector3(2.2, 0.9, 1.0), -13.6, 29.2, 1.6, WOOD, 90, true)
+	put("row_workbench", -13.6, 29.2, 90, 1.6)
+	kit("row_arch", 0, -3.4, 0, 0, false)
 	# sundial fountain, trees, benches
 	shape("tube", Vector3(5.0, 0.5, 5.0), 0, 8, 0, Color(0.56, 0.50, 0.40), 0, true)
 	shape("tube", Vector3(4.2, 0.1, 4.2), 0, 8, 0.5, Color(0.10, 0.36, 0.42))
 	shape("tube", Vector3(1.3, 1.6, 1.3), 0, 8, 0.5, Color(0.56, 0.50, 0.40), 0, true)
-	shape("ball", Vector3(1.1, 1.1, 1.1), 0, 8, 2.1, Color(0.80, 0.62, 0.28))
-	shape("tube", Vector3(2.0, 0.08, 2.0), 0, 8, 2.6, Color(0.80, 0.62, 0.28))
-	shine("tube", Vector3(1.7, 0.1, 1.7), 0, 8, 2.6, Color(0.9, 0.7, 0.3))
+	kit("row_sundial", 0, 8, 0, 2.05, false, Color.WHITE, 1.7)
 	for t in [[-10, 0.5], [10, 0.5], [-10, 18.5], [10, 18.5], [-6.5, 34.5], [12.5, 34.5]]:
-		var z := top_at(t[0], t[1])
-		shape("tube", Vector3(1.5, 0.7, 1.5), t[0], t[1], z, Color(0.44, 0.30, 0.22), 0, true)
-		shape("tube", Vector3(0.28, 1.9, 0.28), t[0], t[1], z + 0.7, Color(0.30, 0.20, 0.13))
-		shape("ball", Vector3(2.2, 1.9, 2.2), t[0], t[1], z + 2.1, Color(0.28, 0.44, 0.24))
-		shape("ball", Vector3(1.4, 1.2, 1.4), t[0] + 0.6, t[1] - 0.4, z + 3.2, Color(0.36, 0.54, 0.28))
+		put("row_tree", t[0], t[1], t[0] * 17.0, top_at(t[0], t[1]), Color.WHITE, 1.55)
 	for b in [[-6.4, 5.0, 60], [6.4, 11.0, 60]]:
-		shape("box", Vector3(2.2, 0.45, 0.6), b[0], b[1], 0, WOOD, b[2], true)
+		put("row_bench", b[0], b[1], b[2], 0, Color.WHITE, 1.15)
 	for l in [[-6.3, 15.0, 90], [6.3, 15.0, -90], [-6.3, -1.0, 90], [6.3, -1.0, -90], [-5.6, 30, 90], [5.6, 30, -90]]:
-		kit("lamp_post", l[0], l[1], l[2], top_at(l[0], l[1]))
+		kit("row_lamp", l[0], l[1], l[2], top_at(l[0], l[1]))
 	# mission board
 	kit("sign_board", 16.4, 4.0, -90, 1.0, false)
 	sign_text("NOTICES", 16.1, 4.0, 2.9, -90, Color(1.0, 0.85, 0.4))
@@ -155,27 +147,6 @@ func _build_winders_row() -> void:
 		light(l[0], l[1], l[2], 3.4)
 	_sky(-20, 50, 130, 0)
 
-## Narrow old houses with gables and a clock in each.
+## Clockmakers' houses, a different clock in every gable.
 func _row_houses(s: float, y0: float, y1: float, z: float) -> void:
-	var cols := [Color(0.50, 0.30, 0.22), Color(0.36, 0.42, 0.38), Color(0.56, 0.44, 0.28), Color(0.40, 0.28, 0.34)]
-	var y := y0 + 2.0
-	var k := 0
-	while y < y1:
-		var c: Color = cols[k % cols.size()]
-		var h := 6.4 + (k * 7 % 5) * 0.5
-		shape("box", Vector3(0.5, h, 3.9), s * 17.05, y, z, c)
-		shape("box", Vector3(0.6, 0.35, 4.1), s * 16.95, y, z + h, c.darkened(0.3))
-		shape("box", Vector3(0.45, 2.7, 2.7), s * 17.05, y, z + h - 1.0, c)
-		for wy in [-1.1, 1.1]:
-			for wz in [1.2, 3.5]:
-				var lit := (k + int(wz) + int(wy > 0)) % 3 != 0
-				if lit:
-					shine("box", Vector3(0.1, 1.3, 0.9), s * 16.78, y + wy, z + wz, Color(0.95, 0.66, 0.30))
-				else:
-					shape("box", Vector3(0.1, 1.3, 0.9), s * 16.78, y + wy, z + wz, Color(0.12, 0.14, 0.20))
-				shape("box", Vector3(0.14, 0.12, 1.2), s * 16.74, y + wy, z + wz - 0.12, Color(0.24, 0.40, 0.34))
-		shine("ball", Vector3(0.24, 1.2, 1.2), s * 16.8, y, z + h - 0.9, Color(0.75, 0.70, 0.52))
-		shape("box", Vector3(0.12, 0.5, 0.08), s * 16.66, y, z + h - 0.35, Color(0.1, 0.1, 0.12))
-		shape("box", Vector3(0.12, 0.08, 0.35), s * 16.66, y + 0.15, z + h - 0.38, Color(0.1, 0.1, 0.12))
-		y += 4.0
-		k += 1
+	fronts(s * 17.0, y0 - 1.8, y1 + 1.8, z, ["row_house_a", "row_house_b", "row_house_c"])

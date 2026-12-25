@@ -18,13 +18,15 @@ func _own() -> PackedScene:
 
 func _enter_tree() -> void:
 	var own := _own() if data.gear != "" else null
-	if own != null:
+	_has_own = own != null
+	if _has_own:
 		model_override = own
 	if model_override != null:
 		var v := get_node_or_null("Pivot/Visual") as PlayerVisual
 		if v != null:
 			v.model = model_override
 
+var _has_own: bool = false       # Duet's own model is in: no stand-in tint or outfit
 var elite: bool = false
 var poise_hurt: float = 0.0
 var _poise_t: float = 0.0
@@ -39,7 +41,7 @@ func make_elite() -> void:
 	pivot.scale = Vector3.ONE * data.body_scale
 	health.max_health *= 2.0
 	health.heal_full()
-	visual.apply_tint(data.tint * Color(1.25, 1.05, 0.62))
+	visual.apply_tint((Color.WHITE if _has_own else data.tint) * Color(1.25, 1.05, 0.62))
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.8, 0.35)
 	l.light_energy = 1.2
@@ -74,9 +76,9 @@ var _nav_t: float = 0.0
 var _dead: bool = false
 
 func _ready() -> void:
-	if data.gear != "" and _own() == null:
+	if data.gear != "" and not _has_own:
 		visual.wear(data.gear)
-	if data.tint != Color(1, 1, 1, 1):
+	if data.tint != Color(1, 1, 1, 1) and not _has_own:   # tints were for the stand-in bodies
 		visual.apply_tint(data.tint)
 	visual.glow_color = data.telegraph_color
 	if data.body_scale != 1.0:
