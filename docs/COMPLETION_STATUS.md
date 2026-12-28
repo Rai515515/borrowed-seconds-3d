@@ -81,3 +81,28 @@ Final v6 input simulations: all three distinct M1 profiles and balanced's M2 con
   still reported test timeout/legacy DummyRenderer cleanup diagnostics;
   assertions and independent targeted tests passed. The original
   prior review branches and source models remain available.
+
+### V7 publication and final export receipt
+The exact Godot 4.7.2 Web export exited cleanly. Lossless compaction verified
+all 2,463 logical resource paths byte-for-byte: 222,835,176 → 164,764,936
+bytes. PCK SHA-256 `3e82a789431be6745635f348cebab7c1665b7a99affa47d756ecf22a6cf7d3b9`;
+WASM 39,514,754 bytes, SHA-256
+`fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0`.
+The actual compact PCK booted Title and Mission 1; the separate pack QA
+passed all nine films/79 beats both headless and at 640×360 in native
+OpenGL Compatibility (Mesa software renderer). The renderer captured
+all nine production films, Title and Mission 1; no physical-device FPS
+or WebGL hardware certification is asserted. The frozen integrated cast
+suite passed 169/169 checks and all nine production film regressions.
+A broader older web-twin run had 63 strict passing cases through the
+mission/town tests; the abuse case timed out under contention but the
+independent native full-workload run passed, and three other tests had
+passing functional assertions with known DummyRenderer diagnostics.
+The gameplay agent recorded 12 input-driven clears across five player
+profiles: eight balanced consecutive campaign jobs on the same save,
+one novice clear after a checkpoint death, and three legitimate
+late-game replay fixtures (including the actual final boss, ending
+films and credits). Those runs are not twelve consecutive full-campaign
+jobs on five separate saves. Site version 7 was published publicly at
+the existing browser URL. The original project branches were not merged
+or overwritten.
