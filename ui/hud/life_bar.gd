@@ -24,13 +24,12 @@ func _draw() -> void:
 	if ghost > value + 0.002:
 		var a := w * value
 		var b := w * ghost
-		var d := h * TicketBox.LEAN
-		draw_colored_polygon(PackedVector2Array([Vector2(a, 0), Vector2(b, 0), Vector2(maxf(b - d, a - d + 1.0), h), Vector2(a - d, h)]), Color(1, 1, 1, 0.9))
-	var end := w * value - h * TicketBox.LEAN
+		draw_colored_polygon(TicketBox.rounded_outline(Rect2(a, 2.0, maxf(b - a, 0.5), maxf(h - 4.0, 1.0)), h * 0.45), Color(1, 1, 1, 0.85))
+	var end := w * value - h * 0.42
 	if end < 12.0:
 		return
 	var pts := PackedVector2Array()
-	var x := 0.0
+	var x := h * 0.35
 	while x <= end:
 		var q := fposmod(x / 74.0 - _t, 1.0)          # one beat every 74 px
 		var y := 0.0

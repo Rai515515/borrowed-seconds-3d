@@ -71,9 +71,11 @@ class Gauge extends Control:
 		for i in 3:
 			var r := Rect2(size.x - 86 + i * 28, 5, 22, 12)
 			if i < n:
-				draw_rect(r, Ui.BRASS)
+				draw_colored_polygon(TicketBox.rounded_outline(r, 5.0), Ui.BRASS)
 			else:
-				draw_rect(r, Color(Ui.PAPER, 0.35), false, 1.5)
+				var path := TicketBox.rounded_outline(r, 5.0)
+				path.append(path[0])
+				draw_polyline(path, Color(Ui.PAPER, 0.35), 1.5, true)
 
 func _ready() -> void:
 	layer = 25

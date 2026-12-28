@@ -1,9 +1,9 @@
 class_name Ui
 extends RefCounted
 ## One look for every screen. The city runs on loans and clocks, so menus are pawn tickets, results are receipts and
-## your seconds are a dial. Fonts: "Borrowed Time", drawn for this game by tools/font/make_font.py.
-const TEXT: FontFile = preload("res://assets/fonts/BorrowedTime-Text.ttf")
-const TITLE: FontFile = preload("res://assets/fonts/BorrowedTime-Display.ttf")
+## your seconds are a dial. Typography: Oxanium for clockwork displays, Space Grotesk for readable controls and dialogue.
+const TEXT: FontFile = preload("res://assets/fonts/SpaceGrotesk-500.ttf")
+const TITLE: FontFile = preload("res://assets/fonts/Oxanium-600.ttf")
 const SEAL: Texture2D = preload("res://assets/ui/seal.png")
 const GUILLOCHE: Texture2D = preload("res://assets/ui/guilloche.png")
 const PAPER_TEX: Texture2D = preload("res://assets/ui/paper.png")
@@ -47,6 +47,7 @@ static func install() -> void:
 	th.set_stylebox("panel", "PanelContainer", ticket(BRASS))
 	var track := StyleBoxFlat.new()
 	track.bg_color = Color(PAPER, 0.22)
+	track.set_corner_radius_all(5)
 	track.content_margin_top = 3
 	track.content_margin_bottom = 3
 	th.set_stylebox("slider", "HSlider", track)
@@ -76,6 +77,7 @@ static func receipt() -> TicketBox:
 static func bar(fill_c: Color, back: bool) -> TicketBox:
 	var b := TicketBox.make(TicketBox.Kind.SLANT, Color(INK, 0.80) if back else fill_c, Color(PAPER, 0.55) if back else Color.TRANSPARENT)
 	b.line_w = 1.0
+	b.corner_radius = 20.0
 	return b
 
 ## Speech: a dark slip with the speaker's colour down the side.
@@ -87,7 +89,7 @@ static func slip() -> TicketBox:
 static func plate(l: Label, accent: Color) -> void:
 	var b := TicketBox.make(TicketBox.Kind.SLANT, Color(INK, 0.90), Color(accent, 0.24), accent, Vector2(16, 5))
 	b.etched = true
-	b.content_margin_right = 26
+	b.content_margin_right = 16
 	b.max_lean = 16.0
 	b.accent_w = 4.0
 	l.add_theme_stylebox_override("normal", b)
@@ -161,15 +163,15 @@ static func modal(layer: CanvasLayer, panel: PanelContainer, accent: Color, min_
 	arrive(panel, shade)
 	return v
 
-## A ticket is slapped on the counter: a little too big and crooked, then straight.
+## The terminal opens with a restrained scale-and-fade transition.
 static func arrive(panel: Control, shade: Control = null) -> void:
 	panel.modulate.a = 0.0
 	var tw := panel.create_tween().set_parallel(true)
 	tw.tween_method(func(k: float) -> void:
 		panel.pivot_offset = panel.size * 0.5
-		panel.scale = Vector2.ONE * lerpf(1.07, 1.0, k)
-		panel.rotation = lerpf(-0.022, 0.0, k)
-		panel.modulate.a = minf(k * 2.0, 1.0), 0.0, 1.0, 0.20).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		panel.scale = Vector2.ONE * lerpf(0.97, 1.0, k)
+		panel.rotation = 0.0
+		panel.modulate.a = minf(k * 2.0, 1.0), 0.0, 1.0, 0.20).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	if shade != null:
 		shade.modulate.a = 0.0
 		tw.tween_property(shade, "modulate:a", 1.0, 0.15)
@@ -240,5 +242,10 @@ static func ledger_frame(c: Control, accent: Color, inset: float = 17.0) -> void
 		for sy in [-1.0, 1.0]:
 			var at := Vector2(inset if sx < 0.0 else sz.x - inset, inset if sy < 0.0 else sz.y - inset)
 			var d := Vector2(-sx, -sy)
-			c.draw_polyline(PackedVector2Array([at + Vector2(d.x * 30, 0), at, at + Vector2(0, d.y * 30)]), edge, 1.5, true)
+			var corner := PackedVector2Array([at + Vector2(d.x * 30, 0), at + Vector2(d.x * 13, 0)])
+			for i in range(1, 9):
+				var a := i * PI / 16.0
+				corner.append(at + Vector2(d.x * 13.0 * (1.0 - sin(a)), d.y * 13.0 * (1.0 - cos(a))))
+			corner.append(at + Vector2(0, d.y * 30))
+			c.draw_polyline(corner, edge, 1.5, true)
 			c.draw_line(at + Vector2(d.x * 5, d.y * 5), at + Vector2(d.x * 13, d.y * 5), accent, 2.0, true)

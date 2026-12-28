@@ -18,7 +18,8 @@ static func paint(cv: CanvasItem, id: StringName, c: Vector2, r: float, down: bo
 	_icon(cv, id, c + Vector2(0, 0 if id == &"pause" else -r * 0.13), k, ink, maxf(r * 0.085, 2.0), op, down)
 	if id != &"pause":
 		var fs := int(r * (0.25 if id == &"attack" else 0.28))
-		Ui.text(cv, Ui.TITLE, c + Vector2(0, r * 0.62), name, fs, ink, 1)
+		var fitted := Ui.fit_line(Ui.TITLE, name, r * 1.55, fs, maxi(9, fs - 3))
+		Ui.text(cv, Ui.TITLE, c + Vector2(0, r * 0.62), fitted[0], fitted[1], ink, 1)
 
 static func _icon(cv: CanvasItem, id: StringName, c: Vector2, k: float, col: Color, w: float, op: float, down: bool) -> void:
 	match id:

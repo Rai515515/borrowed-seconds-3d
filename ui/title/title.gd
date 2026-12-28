@@ -1,6 +1,6 @@
 extends Node3D
 ## Title screen: the Night Market in the rain behind the menu. Continue / New game / Controls / Credits.
-const CREDITS := "BORROWED SECONDS\n\nA game by RAHUL\n\n\nDirection, story and design\nRahul\n\n3D art\nClaude Duet\n\nCode\nClaude Code, Freebuff\n\nCharacter animations\nQuaternius, Universal Animation Library (CC0)\n\nTypeface\nBorrowed Time, drawn for this game\n\nEngine\nGodot\n\n\nFor everyone who is late."
+const CREDITS := "BORROWED SECONDS\n\nA game by RAHUL\n\n\nDirection, story and design\nRahul\n\n3D art\nClaude Duet\n\nCode\nClaude Code, Freebuff\n\nCharacter animations\nQuaternius, Universal Animation Library (CC0)\n\nTypeface\nOxanium (The Oxanium Project Authors, SIL OFL)\nSpace Grotesk (The Space Grotesk Project Authors, SIL OFL)\n\nEngine\nGodot\n\n\nFor everyone who is late."
 var menu: VBoxContainer
 var first: Button
 var cam: Camera3D
@@ -40,16 +40,19 @@ func _build_menu() -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	shade.draw.connect(func() -> void:
 		var h := shade.size.y
-		var d := h * TicketBox.LEAN
-		shade.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(500 + d, 0), Vector2(500, h), Vector2(0, h)]), Color(Ui.INK, 0.80))
-		shade.draw_line(Vector2(500 + d, 0), Vector2(500, h), Ui.BRASS, 5.0, true)
-		shade.draw_line(Vector2(520 + d, 0), Vector2(520, h), Color(Ui.BRASS, 0.45), 1.5, true)
-		# Fine ledger rules echo the city's architecture rather than another banner.
-		for i in 8:
-			var y := 36.0 + i * 76.0
-			shade.draw_line(Vector2(26, y), Vector2(500 + (h - y) * TicketBox.LEAN - 22, y), Color(Ui.BRASS, 0.075), 1.0)
-		Ui.ledger_frame(shade, Ui.BRASS)
-		shade.draw_texture_rect(Ui.SEAL, Rect2(-190, h - 390, 560, 560), false, Color(Ui.BRASS, 0.20)))
+		var card := Rect2(32, 34, 638, maxf(64.0, h - 68.0))
+		shade.draw_colored_polygon(TicketBox.rounded_outline(card.grow(8), 36), Color(0, 0, 0, 0.28))
+		var edge := TicketBox.rounded_outline(card, 30)
+		shade.draw_colored_polygon(edge, Color(Ui.INK, 0.84))
+		edge.append(edge[0])
+		shade.draw_polyline(edge, Color(Ui.BRASS, 0.45), 1.5, true)
+		shade.draw_line(Vector2(65, 51), Vector2(144, 51), Color(Ui.TIME, 0.75), 2.0, true)
+		# Quiet ledger rules contained inside the softened frame.
+		for i in 7:
+			var y := 120.0 + i * 70.0
+			if y < card.end.y - 30.0:
+				shade.draw_line(Vector2(60, y), Vector2(card.end.x - 30, y), Color(Ui.BRASS, 0.055), 1.0)
+		Ui.ledger_frame(shade, Ui.BRASS))
 	ui.add_child(shade)
 	menu = VBoxContainer.new()
 	menu.position = Vector2(64, 68)

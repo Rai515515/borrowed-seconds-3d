@@ -14,6 +14,9 @@ class LoadingScreenTests(unittest.TestCase):
             self.assertEqual(out.count(f'id="{name}"'), 1)
         self.assertIn('aria-label="Loading game data"', out)
         self.assertIn("Clock Tower / Civil Time Network", out)
+        self.assertIn("border-radius: 30px", out)
+        self.assertIn("SpaceGrotesk-500.ttf", out)
+        self.assertIn("Oxanium-600.ttf", out)
         self.assertLess(out.index('chunk-loader.js'), out.index('src="index.js"'))
 
     def test_rejects_unknown_or_already_branded_template(self):

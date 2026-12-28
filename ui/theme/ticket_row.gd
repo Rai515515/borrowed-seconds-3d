@@ -57,12 +57,9 @@ func _draw() -> void:
 	var small := Color(Ui.INK, 0.78) if lit else Color(Ui.DIM, a)
 	var arrive := pow(1.0 - clampf(_in / 0.16, 0.0, 1.0), 2.0)
 	if _glint < 1.0 and lit:
-		var gx := lerpf(-60.0, size.x, _glint)
-		var d := size.y * TicketBox.LEAN
-		var x0 := clampf(gx + d, 5.0, size.x - d)
-		var x1 := clampf(gx + d + 34.0, 5.0, size.x - d)
-		if x1 > x0 + 1.0:
-			draw_colored_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(maxf(x1 - d, 5.0), size.y), Vector2(maxf(x0 - d, 5.0), size.y)]), Color(1, 1, 1, 0.55))
+		var gx := lerpf(20.0, maxf(20.0, size.x - 54.0), _glint)
+		var streak := TicketBox.rounded_outline(Rect2(gx, 8.0, 28.0, maxf(1.0, size.y - 16.0)), 9.0)
+		draw_colored_polygon(streak, Color(1, 1, 1, 0.12 * sin(_glint * PI)))
 	var x := 20.0 + 9.0 * _lit - 46.0 * arrive
 	var mid := size.y * 0.5
 	if lead != "":
@@ -88,9 +85,11 @@ func _draw() -> void:
 		for i in pips.y:
 			var p := Rect2(minf(x + tw + 12, text_end - pip_width) + i * 15, mid - 16, 10, 12)
 			if i < pips.x:
-				draw_rect(p, main)
+				draw_colored_polygon(TicketBox.rounded_outline(p, 3.5), main)
 			else:
-				draw_rect(p, Color(main, 0.5), false, 1.5)
+				var outline := TicketBox.rounded_outline(p, 3.5)
+				outline.append(outline[0])
+				draw_polyline(outline, Color(main, 0.5), 1.5, true)
 
 	if note != "":
 		var nc := Ui.INK if lit else Color(note_col, a)

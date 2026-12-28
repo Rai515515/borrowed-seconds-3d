@@ -208,6 +208,8 @@ def inject_loader(html: str) -> str:
 # splash. Keep the original canvas, progress element and error notice IDs.
 BRAND_CSS = '''
 <style id="bs-ledger-style">
+@font-face {font-family:SpaceGrotesk;src:url("./SpaceGrotesk-500.ttf") format("truetype");font-weight:500;font-display:swap;}
+@font-face {font-family:Oxanium;src:url("./Oxanium-600.ttf") format("truetype");font-weight:600;font-display:swap;}
 #status {
   box-sizing: border-box;
   background: radial-gradient(ellipse at 20% 30%, #173041 0%, transparent 54%),
@@ -215,20 +217,20 @@ BRAND_CSS = '''
               repeating-linear-gradient(0deg, transparent 0 39px, #edb34d13 40px),
               #0d0a16;
   color: #eee2c6; padding: 24px; text-align: center;
-  font-family: system-ui, sans-serif; gap: 14px;
+  font-family: SpaceGrotesk, system-ui, sans-serif; gap: 14px;
 }
 #status-splash { display: none !important; }
 .bs-load-card {
   box-sizing: border-box; width: min(540px, 100%);
-  border: 1px solid #b58a4b; border-top: 4px solid #edb34d;
+  border: 1px solid #b58a4b; border-radius: 30px;
   padding: clamp(20px, 5vw, 38px); background: #0d0a16ed;
-  box-shadow: 8px 8px 0 #0007; position: relative;
+  box-shadow: 0 20px 54px #0008, inset 0 1px 0 #fff2; position: relative;
 }
 .bs-load-card::before,.bs-load-card::after {
   content: ""; position: absolute; width: 12px; height: 12px;
-  border: 1px solid #4de6f7; background: #0d0a16; top: 11px;
+  border: 1px solid #4de6f7; border-radius: 50%; background: #0d0a16; top: 20px;
 }
-.bs-load-card::before { left: 11px; } .bs-load-card::after { right: 11px; }
+.bs-load-card::before { left: 22px; } .bs-load-card::after { right: 22px; }
 .bs-clock {
   display: block; width: 72px; height: 72px; border: 2px solid #edb34d;
   border-radius: 50%; margin: 2px auto 20px; position: relative;
@@ -239,18 +241,18 @@ BRAND_CSS = '''
 .bs-clock::after {content:"";position:absolute;left:calc(50% - 1px);top:12px;width:2px;height:calc(50% - 12px);
   background:#ff4566;transform-origin:50% 100%;animation:ledger-tick 12s steps(12,end) infinite;}
 @keyframes ledger-tick {to {transform:rotate(360deg);}}
-.bs-network {color:#4de6f7;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:650;}
-.bs-title {margin:.5em 0 .35em;font-size:clamp(26px,6vw,48px);line-height:.97;letter-spacing:-.04em;font-weight:850;}
+.bs-network {font-family:Oxanium,system-ui,sans-serif;color:#4de6f7;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:650;}
+.bs-title {font-family:Oxanium,system-ui,sans-serif;margin:.5em 0 .35em;font-size:clamp(26px,6vw,48px);line-height:.97;letter-spacing:-.04em;font-weight:600;}
 .bs-title span {display:block;color:#edb34d;}
 .bs-tag {color:#edb34d;font-size:14px;letter-spacing:.1em;text-transform:uppercase;}
 .bs-loading-copy {font-size:14px;line-height:1.45;color:#c9c1b8;margin:16px 0 0;}
 #status-progress {position:relative;left:auto;right:auto;bottom:auto;width:min(540px,100%);
-  height:12px;margin:0 auto;appearance:none;border:1px solid #b58a4b;background:#191529;color:#4de6f7;}
-#status-progress::-webkit-progress-bar {background:#191529;}
-#status-progress::-webkit-progress-value {background:linear-gradient(90deg,#167b91,#4de6f7);}
-#status-progress::-moz-progress-bar {background:linear-gradient(90deg,#167b91,#4de6f7);}
+  height:12px;margin:0 auto;appearance:none;border-radius:999px;overflow:hidden;border:1px solid #b58a4b;background:#191529;color:#4de6f7;}
+#status-progress::-webkit-progress-bar {background:#191529;border-radius:999px;}
+#status-progress::-webkit-progress-value {background:linear-gradient(90deg,#167b91,#4de6f7);border-radius:999px;}
+#status-progress::-moz-progress-bar {background:linear-gradient(90deg,#167b91,#4de6f7);border-radius:999px;}
 #status-notice {box-sizing:border-box;position:relative;width:min(540px,100%);margin:0;
-  background:#241322;border:1px solid #ff4566;border-left:4px solid #ff4566;border-radius:0;color:#eee2c6;}
+  background:#241322;border:1px solid #ff4566;border-left:4px solid #ff4566;border-radius:18px;color:#eee2c6;}
 #status-notice::before {content:"PLAYBACK NOTICE";display:block;color:#ff8ba0;font-size:12px;font-weight:700;letter-spacing:.12em;margin-bottom:8px;}
 #status:has(#status-notice[style*="block"]) .bs-loading-copy {display:none;}
 @media (max-height: 420px) { .bs-clock {width:42px;height:42px;margin-bottom:10px;} .bs-load-card {padding:14px;} .bs-loading-copy {margin-top:8px;} }
@@ -304,6 +306,13 @@ def package(source: Path, output: Path) -> None:
                 shutil.copyfile(original, destination)
 
         if manifest["files"]:
+            # Keep the browser splash typography consistent with the Godot UI.
+            # The source checkout contains the open-license fonts; a standalone
+            # packaging copy can instead receive these four files in raw export.
+            fontdir = Path(__file__).resolve().parents[2] / "assets" / "fonts"
+            for name in ("Oxanium-600.ttf", "SpaceGrotesk-500.ttf", "Oxanium-OFL.txt", "SpaceGrotesk-OFL.txt"):
+                if (fontdir / name).is_file() and not (stage / name).exists():
+                    shutil.copyfile(fontdir / name, stage / name)
             html_file = stage / "index.html"
             html_file.write_text(inject_brand(inject_loader(html_file.read_text(encoding="utf-8"))), encoding="utf-8")
         serialized = json.dumps(manifest, ensure_ascii=True, separators=(",", ":"), sort_keys=True)

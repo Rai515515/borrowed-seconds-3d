@@ -44,14 +44,15 @@ func _draw() -> void:
 			widest = maxf(widest, f.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 		var hw := (widest * 0.5 + 46.0) * g
 		var h := lh * lines.size()
-		var lean := h * TicketBox.LEAN * 0.5
 		var m := size.x * 0.5
-		draw_colored_polygon(PackedVector2Array([Vector2(m - hw + lean, 0), Vector2(m + hw + lean, 0), Vector2(m + hw - lean, h), Vector2(m - hw - lean, h)]), Color(Ui.INK, 0.74))
-		draw_line(Vector2(m - hw + lean, 0), Vector2(m - hw - lean, h), Ui.BRASS, 4.0, true)
-		draw_line(Vector2(m + hw + lean, 0), Vector2(m + hw - lean, h), Ui.BRASS, 4.0, true)
-		if hw > 40:
-			draw_line(Vector2(m - hw + lean + 8, 3), Vector2(m + hw + lean - 12, 3), Color(Ui.TIME, 0.30), 1.0, true)
-			draw_line(Vector2(m - hw - lean + 12, h - 3), Vector2(m + hw - lean - 8, h - 3), Color(Ui.BRASS, 0.35), 1.0, true)
+		if hw > 2.0:
+			var r := Rect2(m - hw, -3.0, hw * 2.0, h + 6.0)
+			var contour := TicketBox.rounded_outline(r, 19.0)
+			draw_colored_polygon(contour, Color(Ui.INK, 0.84))
+			contour.append(contour[0])
+			draw_polyline(contour, Color(Ui.BRASS, 0.65), 1.5, true)
+			if hw > 40:
+				draw_line(Vector2(m - hw + 24, 4), Vector2(m - hw + 48, 4), Color(Ui.TIME, 0.65), 2.0, true)
 	var n := 0
 	for i in lines.size():
 		var x := (size.x - f.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) * 0.5

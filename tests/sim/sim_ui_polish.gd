@@ -20,6 +20,19 @@ func _ready() -> void:
 			var fitted := Ui.fit_line(pair[0], pair[1], width, pair[2], 14)
 			check(pair[0].get_string_size(fitted[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fitted[1]).x <= width + 0.1, "line fits %.0f px" % width)
 			check(fitted[1] >= 14, "minimum readable text size")
+	# Both newly bundled fonts must load and fit critical display strings.
+	check(Ui.TITLE.get_font_name().contains("Oxanium"), "display font is Oxanium")
+	check(Ui.TEXT.get_font_name().contains("Space Grotesk"), "text font is Space Grotesk")
+	check(ThemeDB.get_project_theme().default_font == Ui.TEXT, "all ordinary controls share new text font")
+	for dimensions in [Vector2(12, 6), Vector2(96, 22), Vector2(240, 48), Vector2(680, 520)]:
+		var rect := Rect2(Vector2.ZERO, dimensions)
+		for kind in [TicketBox.Kind.TICKET, TicketBox.Kind.RECEIPT, TicketBox.Kind.SLANT]:
+			var style := TicketBox.make(kind, Ui.INK, Ui.BRASS)
+			var contour := style._outline(rect)
+			check(contour.size() > 4, "rounded silhouette")
+			check(Geometry2D.triangulate_polygon(contour).size() > 0, "rounded silhouette triangulates")
+			for pt in contour:
+				check(pt.x >= -0.01 and pt.x <= dimensions.x + 0.01 and pt.y >= -0.01 and pt.y <= dimensions.y + 0.01, "rounded points stay inside control")
 	var title := (load("res://ui/title/title.tscn") as PackedScene).instantiate()
 	add_child(title)
 	await frames(20)

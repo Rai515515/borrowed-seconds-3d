@@ -1,7 +1,7 @@
 class_name TitleMark
 extends Control
 ## The game's name. The O in SECONDS is a clock: its red hand ticks once a second, and it is always a little late.
-const S := 92
+const S := 88
 func _init() -> void:
 	custom_minimum_size = Vector2(600, 186)
 
@@ -14,7 +14,7 @@ func _draw() -> void:
 		draw_string(Ui.TITLE, Vector2(0, l[1]), l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, S, Ui.PAPER if l[0] == "BORROWED" else Color(1.0, 0.78, 0.45))
 	var x0 := Ui.TITLE.get_string_size("SEC", HORIZONTAL_ALIGNMENT_LEFT, -1, S).x
 	var x1 := Ui.TITLE.get_string_size("SECO", HORIZONTAL_ALIGNMENT_LEFT, -1, S).x
-	var c := Vector2((x0 + x1) * 0.5, 168.0 - S * 0.35)
+	var c := Vector2((x0 + x1) * 0.5, 168.0 - S * 0.34)
 	var t := Time.get_ticks_msec() / 1000.0
 	var tick := floorf(t) + minf(fposmod(t, 1.0) * 9.0, 1.0)
 	var d := Vector2.from_angle(-PI / 2 + TAU * tick / 60.0)

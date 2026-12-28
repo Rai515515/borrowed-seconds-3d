@@ -24,30 +24,22 @@ func _process(delta: float) -> void:
 		age += delta
 		queue_redraw()
 
-func _half(top: bool, off: Vector2) -> void:
-	var s := size
-	var x0 := s.x * 0.5 + s.y * TicketBox.LEAN * 0.5
-	var x1 := s.x * 0.5 - s.y * TicketBox.LEAN * 0.5
-	var p := PackedVector2Array([Vector2.ZERO, Vector2(x0, 0), Vector2(x1, s.y), Vector2(0, s.y)] if top else [Vector2(x0, 0), Vector2(s.x, 0), s, Vector2(x1, s.y)])
-	var uv := PackedVector2Array()
-	var at := PackedVector2Array()
-	for q in p:
-		uv.append(q / s)
-		at.append(q + off)
-	draw_polygon(at, PackedColorArray([Color(1, 1, 1, clampf(age / 0.08, 0.0, 1.0))]), uv, tex)
-
 func _draw() -> void:
 	if tex == null or size.x < 4.0:
 		return
-	var d := 34.0 * pow(1.0 - clampf(age / 0.20, 0.0, 1.0), 3.0)
-	_half(true, Vector2(d * 0.5, -d * 0.866))
-	_half(false, Vector2(-d * 0.5, d * 0.866))
+	# Rounded photo, crossfade and inset signal marks. UVs follow the same
+	# contour so neither image nor frame protrudes beyond the soft corners.
+	var p := TicketBox.rounded_outline(Rect2(Vector2.ZERO, size), 16.0)
+	var uv := PackedVector2Array()
+	for q in p:
+		uv.append(q / size)
+	draw_polygon(p, PackedColorArray([Color(1, 1, 1, clampf(age / 0.18, 0.0, 1.0))]), uv, tex)
 	var col := Ui.voice(who)
+	p.append(p[0])
+	draw_polyline(p, Color(col, 0.78), 2.0, true)
 	if age >= 0.2:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(col, 0.75), false, 2.0)
-		draw_rect(Rect2(0, 0, size.x, 5), Color(Ui.INK, 0.78))
 		for i in 4:
-			draw_rect(Rect2(4 + i * 7, 1, 4, 2), Color(col, 0.78))
+			draw_line(Vector2(16 + i * 7, 5), Vector2(20 + i * 7, 5), Color(col, 0.78), 2.0, true)
 	if talking:                                       # a small voice meter
 		for i in 5:
 			var h := 3.0 + 11.0 * absf(sin(age * (9.0 + i * 2.3) + i * 1.7))

@@ -1,6 +1,6 @@
 [gd_resource type="Theme" format=3]
 
-[ext_resource type="FontFile" path="res://assets/fonts/BorrowedTime-Text.ttf" id="1_v71op"]
+[ext_resource type="FontFile" path="res://assets/fonts/SpaceGrotesk-500.ttf" id="1_v71op"]
 
 [resource]
 default_font = ExtResource("1_v71op")
