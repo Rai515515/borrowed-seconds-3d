@@ -101,7 +101,7 @@ func objective(beat: String) -> void:
 
 func _make_ito() -> void:
 	ito = (load("res://player/visual/player_visual.tscn") as PackedScene).instantiate()
-	ito.model = load("res://assets/third_party/quaternius_ual/ual1.glb")
+	ito.model = load("res://assets/models/npc_ito/bs3d_npc_ito.glb")
 	ito.coat_follow = false
 	ito.rim = false
 	mc.level.add_child(ito)

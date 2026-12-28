@@ -66,19 +66,32 @@ static func setup_level_layers(level: Node) -> void:
 ## Near fade: level surfaces within near..far metres of the lens dither out, so a wall or awning the
 ## camera brushes never fills the screen. Floors are left alone (they would show holes at the bottom edge).
 static func setup_level_fade(level: Node, near: float = 0.8, far: float = 2.2) -> void:
+	# The same material resources also appear in title/cinematics or as other mesh instances.
+	# Opt in THIS level, once, without changing another scene's window/ground shading.
+	preload("res://levels/hub/market_materials.gd").grade_signs(level as Node3D)
+	var fade_variants: Dictionary = {} # Local to this room: never pin a previous mission's textures.
 	var skip := ["env_asphalt", "env_paving", "env_sidewalk", "env_wet", "dr_grime"]
 	for mi in level.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
 		if m.mesh == null:
 			continue
 		for i in m.mesh.get_surface_count():
-			var mat := m.mesh.surface_get_material(i) as StandardMaterial3D
+			var mat := m.get_active_material(i) as StandardMaterial3D
 			if mat == null or skip.has(mat.resource_name) or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 				continue
-			mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 			var is_sign := SIGN_MATERIALS.has(mat.resource_name)
-			mat.distance_fade_min_distance = SIGN_FADE_NEAR if is_sign else near
-			mat.distance_fade_max_distance = SIGN_FADE_FAR if is_sign else far
+			var span := Vector2(SIGN_FADE_NEAR if is_sign else near, SIGN_FADE_FAR if is_sign else far)
+			if not fade_variants.has(mat):
+				fade_variants[mat] = {}
+			var variants: Dictionary = fade_variants[mat]
+			if not variants.has(span):
+				var copy := mat.duplicate() as StandardMaterial3D
+				copy.resource_name = mat.resource_name
+				copy.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+				copy.distance_fade_min_distance = span.x
+				copy.distance_fade_max_distance = span.y
+				variants[span] = copy
+			m.set_surface_override_material(i, variants[span])
 
 ## Smallest extra tilt from which the player's chest is visible past low props.
 ## Walls are the SpringArm's job; hits close to the lens dither away, so they don't count.
@@ -171,7 +184,9 @@ func _process(delta: float) -> void:
 	if locked:
 		var to := lock_target.global_position - target.global_position
 		var flat := Vector3(to.x, 0, to.z)
-		if not manual_touch and (not touch_active or _idle_input_t > 0.35):
+		# Mouse and controller/arrow-key orbit deserve the same grace period
+		# as touch. Otherwise the target-centering correction fights manual input.
+		if not manual_touch and _idle_input_t > 0.35:
 			if flat.length() > 0.5:
 				yaw = lerp_angle(yaw, atan2(-flat.x, -flat.z), 1.0 - exp(-lock_yaw_rate * delta))
 			pitch = lerpf(pitch, default_pitch + 0.06, 1.0 - exp(-4.0 * delta))
@@ -182,8 +197,16 @@ func _process(delta: float) -> void:
 	# Camera-relative movement must never feed back into touch yaw (strafe/back
 	# would continually change the velocity heading). Touch users own their view.
 	elif not touch_active and flat_vel.length() > 1.0 and _idle_input_t > recentre_after_s:
-		yaw = lerp_angle(yaw, atan2(-flat_vel.x, -flat_vel.z), 1.0 - exp(-recentre_rate * delta))
-		pitch = lerpf(pitch, default_pitch, 1.0 - exp(-2.0 * delta))
+		# Camera-relative movement feeds back into yaw on desktop as well: holding
+		# A/D/S or diagonal stick while recentering would curve the run indefinitely.
+		# Only deliberately running straight ahead is eligible for auto-centering.
+		var recenter := true
+		if target is Player:
+			var stick := (target as Player).input.move()
+			recenter = stick.y < -0.6 and absf(stick.x) < 0.12
+		if recenter:
+			yaw = lerp_angle(yaw, atan2(-flat_vel.x, -flat_vel.z), 1.0 - exp(-recentre_rate * delta))
+			pitch = lerpf(pitch, default_pitch, 1.0 - exp(-2.0 * delta))
 	var near := 0
 	for n in get_tree().get_nodes_in_group("targetable"):
 		var t := n as Node3D

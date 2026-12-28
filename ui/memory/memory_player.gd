@@ -99,6 +99,10 @@ func _build() -> void:
 	env.ambient_light_color = Color(0.5, 0.5, 0.5)
 	env.ambient_light_energy = 0.42
 	env.glow_enabled = false
+	# Filmic shoulder retains detail in bright stalls and metal without flattening black levels.
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.04
+	env.tonemap_white = 3.2
 	var we := WorldEnvironment.new()
 	we.environment = env
 	view.add_child(we)

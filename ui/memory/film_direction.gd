@@ -44,11 +44,11 @@ func _init(id: String, root: Node3D) -> void:
 			for j in 6:
 				var h := 3.2 + float(j % 3) * 1.2
 				_box(Vector3(3.0,h,2.0),Vector3(-7.5+j*3.0,h/2.0-1.0,-20.0-float(j%2)*4.0),Color(0.33,0.39,0.43))
-			var dex := HubNpc.spawn("citizen_a", "child")
+			var dex := HubNpc.spawn("young_dexter")
 			stage.add_child(dex)
 			dex.position = Vector3(0.7, 0.0, 0.35)
 			dex.rotation.y = deg_to_rad(158)
-			dex.tint_body(Color(0.58, 0.75, 0.95))
+			dex.scale = Vector3.ONE * 0.72
 			actors["young_dexter"] = dex
 			props["orange"] = _orange(Vector3(0.2, 1.44, -1.7))
 			props["orange"].visible = false
@@ -317,8 +317,10 @@ func tick(i: int, k: float) -> void:
 		"memory_workshop":
 			props["cloth"].visible = i >= 4
 			var q := clampf((k - 0.1)/0.64,0.0,1.0) if i == 4 else 1.0
-			_reach_at(Vector3(0.78,1.45,-1.72),k,i == 4)
-			props["cloth"].position = _arc(Vector3(0.22,1.11,-2.12), Vector3(1.25,1.12,-1.35),q,0.45)
+			var start := _point("young_mara","R")
+			var end := _point("young_orin","L")
+			_reach_at(start.lerp(end,0.48) + Vector3.UP * 0.18,k,i == 4)
+			props["cloth"].position = _arc(start,end,q,0.39)
 			props["cloth"].rotation = Vector3(q*TAU,0.25,q*PI)
 		"memory_plan":
 			for j in 5:

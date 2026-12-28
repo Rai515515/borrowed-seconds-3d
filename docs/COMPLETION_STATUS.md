@@ -51,3 +51,33 @@ On request, the actual Godot UI now uses continuous rounded corners, inset brass
 The source incorporates the new independent touch/camera, combat, lighting/performance, original adaptive score, and cinematic staging revisions. The packed Web game is ~193 MiB on the first download (v5 ~237 MiB) after exact logical-byte compaction. The title and Mission 1 start headlessly from the actual compact pack without runtime errors; nine packaged production films passed all 79 story beats and eight action trajectories/frustum checks. Keyboard and gamepad inputs remain available; touch controls are compact/customizable. Aim assist defaults on and is optional, and Performance mode lowers 3D resolution. Native renderer, story and save schema remain. See docs/PROGRESS.md, docs/CINEMATIC_DIRECTION.md, docs/COMBAT_REFRESH_2026-12-28.md, docs/FILM_AUDIO.md and docs/PLAYER_FEEDBACK_PERFORMANCE.md. Human graphics/audio/FPS and full strict release certification remain unverified (cloud WebGL2 unsupported; known dummy-renderer diagnostics).
 
 Final v6 input simulations: all three distinct M1 profiles and balanced's M2 continuation from the actual saved clear passed strictly, with one novice checkpoint death recovered and no falls/engine errors. Fifty-three strict broader test cases passed within the bounded full-suite run; two long simulations timed out, and legacy renderer diagnostics remain. Elite/Collector test assertions now validate the preserved relative HP multipliers against new base health; both gameplay retries passed. No claim of rendered human play or entirely clean full suite.
+
+## V7 — independent model and game QA
+- Senior visual review audited 98 GLBs (85 active visual assets, 44 skins).
+  Repaired 60 existing assets: 957 permanently collapsed faces, 72 missing
+  packed occlusion bindings, excessive skin normals and non-warning emissions.
+  Added five rigged scenario-specific pieces, distinct young characters and a
+  civilian Frank, restored the proper Ito actor, improved market/rooftop
+  staging and safe-area framing. Preserved original characters, animations,
+  game story, native renderer and save schema. See MODEL_QUALITY_V7.md.
+- Actual Godot 4.7.2 OpenGL rendered before/after production scenes and Blender
+  cast renders were inspected. The final cast regression passes 169 checks;
+  all nine film scenes/79 beats passed the art team's final scene checks.
+- Reproduced and fixed buffered attack direction changes, desktop camera
+  recenter feedback and manual lock orbit, incomplete heal payments and
+  duplicate specials during a single Borrow hold. Added atomic save snapshots
+  and valid backup recovery; corrected title help, legibility, and interrupted
+  web transfer recovery. Five distinct input-driven profiles cleared genuine
+  game missions, including legal checkpoint recovery and three late mission
+  replay fixtures with an actual Regent ending/credits; fixtures are not full
+  sequential playthroughs. All-act and stress sims completed independently
+  with a realistic test budget. See V7_QA.md for exact receipts and caveats.
+- Native rendered QA exercised the real title→opening→Escape flow,
+  two-finger viewport movement/rotation, contact release and pause menu.
+  Visual checking used software OpenGL, not physical phone FPS. Do not
+  claim absence of all bugs, a complete new five-profile campaign
+  replay, physical-device browser/Android certification or iOS storage
+  durability under abrupt tab termination. The older web-twin strict run
+  still reported test timeout/legacy DummyRenderer cleanup diagnostics;
+  assertions and independent targeted tests passed. The original
+  prior review branches and source models remain available.

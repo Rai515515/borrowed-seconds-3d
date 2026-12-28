@@ -1307,3 +1307,12 @@ ALL TESTS PASSED
 - Test limit: cloud browser reports WebGL2 unavailable and isolated native graphical display is unavailable. Blender wardrobe render is a neutral model review, not rendered gameplay cinematics. Actual device performance/acting/feel unverified, full suite is not certified green until all strict checks complete.
 - Final integrated input-driven mission tests: three distinct M1 player profiles cleared and saved with no falling enemies, stuck enemies or engine errors: balanced S (144.7 in-game seconds; zero deaths), novice B (224.4 seconds; one checkpoint recovery), brawler S (146.4 seconds; zero deaths). Balanced continued from the M1 saved clear to M2 with Edge 1/Vitality 1: A, 188.6 seconds, zero deaths/falls, all four arenas cleared and saved. These were real input simulations, not graphical human play. Recoverable cumulative traversal stalls of 3.8–6.3 seconds in M1 and 2.25 seconds in M2 remain a follow-up target; brawler had one stinger/launcher mismatch in moving boss input while deterministic directional test passed.
 - Full strict suite bounded run (720 seconds overall): 53 strict case passes, sim_acts and sim_abuse hit wall-time limits under concurrent work, sim_bailiff passed gameplay but reported shutdown diagnostics, sim_foes still expected old elite HP. Updated elite test to verify exact 2× rebalanced base HP (not relaxed); independently reran sim_foes and sim_missions (which now verifies exact 1.3× Collector HP): both gameplay SIM PASS exit 0, dummy renderer diagnostics persist. Final compact PCK still has all 2,441 entries byte-identical; package title/Mission 1 and 9 films tests passed without runtime errors. No claim of a clean complete test gate.
+
+### V7 model and QA review
+The final source incorporates validated geometry, material, cast and scene
+repairs; direction-buffer/camera fixes; transactional save recovery;
+heal/Borrow cost corrections; immediately legible title and accurate help;
+and bounded retry after interrupted web part downloads. Reproducible
+tests and render scripts are under tools/review; see MODEL_QUALITY_V7.md,
+V7_QA.md and COMPLETION_STATUS.md. The game remains an independently
+tested public playtest, not a certified release.

@@ -83,6 +83,17 @@ global.window = {fetch: async (url, options) => {
     return new Response("temp", {status: 503});
   if (scenario === "missing" && name === "/part-a") return new Response("missing", {status: 404});
   if (scenario === "short" && name === "/part-b") return new Response(new Uint8Array([4, 5]));
+  if (scenario === "truncated" && name === "/part-b" && counts[name] === 1)
+    return new Response(new Uint8Array([4, 5]));
+  if (scenario === "disconnect" && name === "/part-a" && counts[name] === 1) {
+    let delivered = false;
+    return new Response(new ReadableStream({pull(c) {
+      if (delivered) c.error(new Error("connection lost mid-response"));
+      else { c.enqueue(Uint8Array.from([1, 2])); delivered = true; }
+    }}));
+  }
+  if (scenario === "disconnect" && name === "/part-a" && counts[name] === 2)
+    assert.equal(options.cache, "reload");
   if (scenario === "normal" && name === "/part-a") {
     return new Response(new ReadableStream({ start(c) {
       c.enqueue(Uint8Array.from([1]));
@@ -122,7 +133,15 @@ const reset = () => { calls.length = 0; for (const k of Object.keys(counts)) del
   assert.equal(counts["/part-a"], 1);
   scenario = "short"; reset();
   await assert.rejects(async () => await (await window.fetch("/index.pck")).arrayBuffer(), /wrong size/);
-  assert.equal(counts["/part-b"], 1); // no unsafe retry after bytes streamed
+  assert.equal(counts["/part-b"], 2); // exactly one body recovery, then fail closed
+  scenario = "truncated"; reset();
+  assert.deepEqual([...new Uint8Array(await (await window.fetch("/index.pck")).arrayBuffer())], bytes);
+  assert.equal(counts["/part-b"], 2);
+  assert.equal(counts["/part-a"], 1);
+  scenario = "disconnect"; reset();
+  assert.deepEqual([...new Uint8Array(await (await window.fetch("/index.pck")).arrayBuffer())], bytes);
+  assert.equal(counts["/part-a"], 2);
+  assert.equal(counts["/part-b"], 1);
   console.log("STREAM TEST PASS");
 })().catch(e => {console.error(e);process.exitCode=1;});
 '''

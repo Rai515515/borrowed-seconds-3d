@@ -161,8 +161,33 @@ func _ready() -> void:
 	await step(60)
 	check(seen.count(&"clock_break") == breaks, "special is limited to once per Borrow hold")
 	p.input.release(&"attack")
+	# Reaching the credit limit drops Overclock temporarily. New earnings must
+	# not authorize a second Special while the same Borrow finger is still held.
+	TimeDebt.seconds = 0.0
+	TimeDebt.debt = TimeDebt.credit_line
+	await step(8)
+	check(not TimeDebt.overclock, "overclock drops at exhausted credit")
+	TimeDebt.earn(6.0)
+	await step(30)
+	check(TimeDebt.overclock and p.input.held(&"borrow"), "earning time resumes still-held Borrow")
+	p.input.press(&"attack")
+	await step(70)
+	check(seen.count(&"clock_break") == breaks, "credit-cap recovery cannot retrigger Special without a new Borrow press")
+	p.input.release(&"attack")
 	p.input.release(&"borrow")
 	await step(5)
+	# If Borrow drains the remaining credit while a Heal is charging, the game
+	# cannot pay the full cost at the end and must not grant the heal for free.
+	await clear_targets()
+	p.health.current = 30.0
+	TimeDebt.seconds = 0.0
+	TimeDebt.debt = TimeDebt.credit_line - 3.2
+	p.input.press(&"heal")
+	p.input.press(&"borrow")
+	await step(75)
+	p.input.release(&"heal")
+	p.input.release(&"borrow")
+	check(is_equal_approx(p.health.current, 30.0), "heal rechecks full credit cost before spending")
 	set_assist(true)
 	print("SIM ", "PASS combat refresh" if fails == 0 else "FAIL (%d)" % fails)
 	get_tree().quit(1 if fails > 0 else 0)

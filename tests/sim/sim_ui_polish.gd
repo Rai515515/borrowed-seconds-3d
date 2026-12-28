@@ -35,12 +35,35 @@ func _ready() -> void:
 				check(pt.x >= -0.01 and pt.x <= dimensions.x + 0.01 and pt.y >= -0.01 and pt.y <= dimensions.y + 0.01, "rounded points stay inside control")
 	var title := (load("res://ui/title/title.tscn") as PackedScene).instantiate()
 	add_child(title)
-	await frames(20)
+	await frames(1)
+	for row in title.menu.get_children():
+		if row is TicketRow:
+			check(is_equal_approx(row.self_modulate.a, 1.0), "visible title navigation from first frame")
+	await frames(19)
 	var viewport := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
 	for b in title.menu.get_children():
 		if b is Button:
 			check(viewport.encloses(b.get_global_rect()), "title button fits: " + b.title)
 	check(title.first != null and title.first.has_focus(), "title first control focused")
+	# Help must describe the actual v7 controls, not the old pistol or unsupported
+	# attack swipe. Exercise the real information panel for both input layouts.
+	var tc: GDScript = load("res://ui/touch/touch_controls.gd")
+	for touch in [false, true]:
+		tc.force = touch
+		title._controls()
+		await frames(4)
+		var help: InfoPanel = null
+		for child in title.get_children():
+			if child is InfoPanel:
+				help = child
+		check(help != null, "title controls opens real panel")
+		if help != null:
+			check(help.label.text.contains("Tick") and help.label.text.contains("special") and help.label.text.to_lower().contains("aim assist"), "current combat and aiming explained")
+			check(not help.label.text.to_lower().contains("pistol") and not help.label.text.to_lower().contains("swipe"), "no stale or unsupported input instructions")
+			check(viewport.encloses(help.panel.get_global_rect()), "controls panel fits the game viewport")
+			help.close()
+			await frames(3)
+	tc.force = false
 	title.queue_free()
 	await frames(3)
 	var shop := Shop.open(self)

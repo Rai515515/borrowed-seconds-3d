@@ -30,3 +30,13 @@ The tool only accepts standalone plaintext Godot 4.7 format-4 packs, validates o
 Three compactor regressions pass (duplicate bytes with equal-sized distinct content, corruption/encryption rejection, mismatched HTML size). Actual isolated compact PCK was booted with exact Godot 4.7.2 from an otherwise empty directory: title and Mission 1 exited 0 without runtime errors, and all nine production film scenes with 79 captions passed normal playback, finite cameras, completion, and cleanup. These numbers establish the optional tool on the isolated branch; any newly integrated export must run its own pack/scene checks before publishing.
 
 Mission loading also retains the exact enemy PackedScene resources used by its waves, hold arena and authored ambushes. Browser missions load that roster during their covered scene transition rather than decoding those resources at the first swing. Optional boss/overtime types are cached lazily when used; no enemies are instantiated merely to prewarm, no caps or combat settings change, and the cache is naturally freed with the mission. First-use GPU shader stalls remain possible.
+
+### V7 web recovery
+The versioned download stream now recovers once from a truncated response or a
+connection loss after part of an immutable chunk has already reached Godot.
+It refetches only that part, bypasses the cache, and discards exactly the
+already-emitted prefix (no duplicate data or full-pack restart). One-part
+lookahead and low-memory streaming are preserved; a repeated short response
+still fails clearly. Eight packaging/compaction regression tests passed,
+including successful partial response recovery, a mid-stream disconnect,
+permanent missing assets and bounded failure.

@@ -20,6 +20,8 @@ func person(kind: String, x: float, y: float, yaw_deg: float, clip: StringName =
 		variant = "res://assets/models/debtor/bs3d_hero_debtor_workshop.glb"
 	elif kind == "hero" and layout == "extra":
 		variant = "res://assets/models/debtor/bs3d_hero_debtor_dawn.glb"
+	elif kind == "frank" and layout == "extra":
+		variant = "res://assets/models/pawnbroker/bs3d_frank_dawn.glb"
 	elif kind == "mara_real" and layout in ["plan", "extra"]:
 		variant = "res://assets/models/npc_mara_real/bs3d_npc_mara_real_%s.glb" % ("workshop" if layout == "plan" else "dawn")
 	if kind in ["hero", "frank"] or (not variant.is_empty() and ResourceLoader.exists(variant)):
@@ -31,7 +33,8 @@ func person(kind: String, x: float, y: float, yaw_deg: float, clip: StringName =
 		pv.play(clip)
 		n = pv
 	else:
-		var h := HubNpc.spawn("citizen_a" if not kind.begins_with("citizen") and kind != "ito" else kind, "" if kind.begins_with("citizen") or kind == "ito" else kind)
+		var direct := kind.begins_with("citizen") or kind in ["ito", "young_dexter", "young_orin"]
+		var h := HubNpc.spawn(kind if direct else "citizen_a", "" if direct else kind)
 		add_child(h)
 		h.play_clip(clip)
 		n = h
@@ -99,14 +102,34 @@ func _burst(who: PlayerVisual) -> void:
 # ---------- the failed attempt ----------
 func _build_prologue() -> void:
 	palette = {"floor": Color(0.34, 0.36, 0.44), "wall": Color(0.20, 0.22, 0.32), "prop": Color(0.3, 0.3, 0.36), "glow": Color(0.2, 0.9, 1.0), "floor_tex": "concrete", "wall_tex": "panels"}
-	sky = Color(0.045, 0.02, 0.09)
+	sky = Color(0.075, 0.075, 0.135)
 	zone("zone_a")
 	_city(0, 10)
 	zone("zone_b")                      # the roof he runs across
-	floor_(397, 403, -10, 40, 0)
-	for y in [0.0, 12.0, 26.0]:
-		kit("dumpster", 398.4, y, 90, 0, false)
-		kit("lamp_post", 402.6, y + 4.0, -90, 0, false)
+	# This is an occupied building's service roof, not a grey strip in empty sky.
+	block(396.4, 403.6, -10.5, 40, -21.0, -0.14, -0.14, "env_facade", false, "y", false)
+	floor_(396.4, 403.6, -10.5, 40, 0)
+	for side in [-1.0, 1.0]:
+		var edge: float = 400.0 + side * 3.47
+		shape("box", Vector3(0.18,0.47,50.3), edge, 14.75, 0.0, Color(0.22,0.25,0.29))
+		shape("box", Vector3(0.28,0.065,50.3), edge, 14.75, 0.47, Color(0.37,0.38,0.36))
+		for bay in 7:
+			var yy := -6.0 + float(bay) * 6.35
+			# Neighbouring blocks sit below the runner and step down to street level.
+			var bx: float = 400.0 + side * (8.7 + float(bay % 2) * 1.1)
+			var hh := -1.2 + float((bay + (1 if side>0 else 0)) % 3) * 1.75
+			block(bx-2.6,bx+2.6,yy-2.8,yy+2.7,-22.0,hh,hh,"env_facade",false,"y",false)
+			shape("box",Vector3(5.4,0.15,5.72),bx,yy,hh,Color(0.33,0.36,0.37))
+			for win in 2:
+				shape("box",Vector3(0.62,0.60,0.04),bx-0.83+1.4*win,yy-2.83,hh-1.27,Color(0.50,0.44,0.34) if bay%3!=0 else Color(0.28,0.36,0.39))
+	for yy in [-4.0, 9.0, 23.0]:
+		# Louvred roof plant below shoulder level; no full-size garbage skips on the route.
+		shape("box",Vector3(1.12,0.50,1.35),402.28,yy,0,Color(0.27,0.33,0.34))
+		shape("box",Vector3(1.18,0.07,1.43),402.28,yy,0.50,Color(0.48,0.49,0.46))
+		for louvre in 4:
+			shape("box",Vector3(0.82,0.039,0.04),402.28,yy-0.688,0.11+louvre*0.085,Color(0.12,0.17,0.20))
+		shape("tube",Vector3(0.15,0.76,0.15),397.07,yy+3.0,0,Color(0.37,0.35,0.32))
+		shape("tube",Vector3(0.23,0.08,0.23),397.07,yy+3.0,0.76,Color(0.45,0.46,0.43))
 	_city(400, 40)
 	hero = person("hero", 400, -4, 180, &"Sprint") as PlayerVisual
 	lamp(400, 4, 5, Color(0.4, 0.6, 1.0), 3.0, 16.0)
@@ -118,9 +141,24 @@ func _build_prologue() -> void:
 	inside.set_meta("film_role", "console_dexter")
 	zone("zone_d")
 	floor_(95, 105, -4, 8, 0)
-	kit("shopfront_open", 98, 5, 0, 0, false)
-	kit("wall_plain", 102, 5, 0, 0, false)
-	kit("lamp_post", 96, 1, 0, 0, false)
+	# A shaded, physical market stall: no featureless full-white emissive window behind the actors.
+	block(95,105,4.85,5.15,0.0,3.8,3.8,"env_facade",false,"y",false)
+	shape("box",Vector3(4.6,2.55,0.12),98.8,4.74,0.0,Color(0.14,0.20,0.22))
+	for rail in 11:
+		shape("box",Vector3(4.3,0.026,0.06),98.8,4.64,0.30+rail*0.18,Color(0.25,0.31,0.31))
+	shape("box",Vector3(4.55,0.17,0.97),98.8,3.8,2.40,Color(0.31,0.19,0.20))
+	shape("box",Vector3(4.55,0.15,0.04),98.8,3.30,2.29,Color(0.45,0.29,0.24))
+	for xx in [96.65,100.95]:
+		shape("box",Vector3(0.09,2.4,0.09),xx,3.31,0,Color(0.34,0.28,0.24))
+	shape("box",Vector3(4.20,0.83,0.75),98.8,4.06,0,Color(0.30,0.22,0.20))
+	shape("box",Vector3(4.34,0.075,0.83),98.8,4.04,0.83,Color(0.48,0.43,0.36))
+	for k in 5:
+		var xx:=97.23+float(k)*0.59
+		shape("tube",Vector3(0.20,0.27+0.04*float(k%2),0.20),xx,4.10,0.91,Color(0.52,0.45,0.34) if k%2==0 else Color(0.29,0.42,0.39))
+	for xx in [97.3,100.2]:
+		shape("box",Vector3(0.035,0.24,0.035),xx,3.76,2.19,Color(0.17,0.18,0.19))
+		shape("ball",Vector3(0.28,0.31,0.28),xx,3.76,1.90,Color(0.78,0.56,0.34))
+		lamp(xx,3.76,1.99,Color(1.0,0.72,0.48),0.9,3.3)
 	person("citizen_b", 99.2, 0, 65).set_meta("film_role", "opening_giver")
 	person("citizen_a", 100.8, 0, -65).set_meta("film_role", "opening_receiver")
 	lamp(100, -1.8, 2.5, Color(0.72, 0.86, 1.0), 2.0, 6.0)
@@ -149,13 +187,12 @@ func _workshop() -> void:
 
 func _build_kids() -> void:
 	_workshop()
-	var young_dex := person("child", -1.7, 1.3, 70, &"Sitting_Idle", 0.98) as HubNpc
-	young_dex.tint_body(Color(0.55, 0.75, 1.0))
+	var young_dex := person("young_dexter", -1.7, 1.3, 70, &"Sitting_Idle", 0.72) as HubNpc
 	young_dex.set_meta("film_role", "young_dexter")      # Dexter
-	var young_orin := person("child", 1.7, 1.4, -75, &"Sitting_Idle", 1.10) as HubNpc
-	young_orin.tint_body(Color(1.0, 0.72, 0.53))
+	var young_orin := person("young_orin", 1.7, 1.4, -75, &"Sitting_Idle", 0.79) as HubNpc
 	young_orin.set_meta("film_role", "young_orin")    # Orin, a head taller
 	var girl := (load("res://ui/memory/memory_girl.gd") as GDScript).figure("res://assets/models/vignettes/bs3d_npc_memory_girl.glb", &"B3_Rooftop_Laugh", v(0.0, 2.3, 0.0), 0.0) as Node3D
+	girl.scale = Vector3.ONE * 0.76
 	add_child(girl)
 	girl.set_meta("film_role", "young_mara")
 	shape("box", Vector3(0.9, 0.03, 0.9), -0.9, -0.5, 0.02, Color(0.80, 0.16, 0.14), 45)      # the kite, in two halves
@@ -196,7 +233,7 @@ func _build_city() -> void:
 	person("marrow", 3.0, 9.0, 65).set_meta("film_role", "city_giver2")
 	person("citizen_c", 4.2, 9.0, -65).set_meta("film_role", "city_receiver2")
 	person("wife", -3.6, 14.6, 40).set_meta("film_role", "city_giver3")
-	person("child", -2.6, 15.6, 155).set_meta("film_role", "city_receiver3")
+	person("child", -2.6, 15.6, 155, &"Idle", 0.68).set_meta("film_role", "city_receiver3")
 	person("citizen_c", -3.0, 14.0, 0, &"Idle", 0.96)
 	person("ilse", -1.9, 14.4, -40, &"Idle", 0.92)
 	person("citizen_d", 0.5, 22.0, 180, &"Walk")
@@ -218,11 +255,11 @@ func _build_extra() -> void:
 		kit("tower_pillar", x, 3.6, 0, 0, false)
 	kit("row_bench", 4.6, 5.6, 0, 0, false, Color.WHITE, 1.2)
 	person("frank", 0.6, 3.6, -65, &"Idle").set_meta("film_role", "extra_frank")
-	person("child", -0.7, 3.6, 65).set_meta("film_role", "extra_nilo")
+	person("child", -0.7, 3.6, 65, &"Idle", 0.68).set_meta("film_role", "extra_nilo")
 	for p in [["citizen_b", -2.2], ["citizen_c", -3.4], ["citizen_a", -4.7], ["citizen_d", -6.6]]:
 		person(p[0], p[1], 3.6 + 0.15 * sin(p[1] * 3.0), 90)
 	person("mara_real", 6.6, 0.6, -72).set_meta("film_role", "extra_mara")
 	person("hero", 5.2, 0.4, 72).set_meta("film_role", "extra_dexter")
-	shine("ball", Vector3(0.12, 0.12, 0.12), -0.05, 3.6, 0.98, Color(0.4, 0.95, 1.0))
+	# FilmDirection owns the one animated token that travels between their hands.
 	lamp(0, 1.8, 2.8, Color(1.0, 0.84, 0.6), 3.4, 9.0)
 	lamp(5.8, -1.0, 2.8, Color(1.0, 0.84, 0.6), 2.6, 7.0)

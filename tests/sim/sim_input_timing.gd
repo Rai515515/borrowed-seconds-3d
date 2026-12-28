@@ -45,5 +45,42 @@ func _ready() -> void:
 				check(got == want[0], "%s, facing %s, %d ms between stick and button -> %s" % [want[0], face, int(k * 1000.0 / 60.0), got])
 				p.input.sim_move = Vector2.ZERO
 				await step(60)
+	# A buffered directional press must not change meaning if the thumb / camera
+	# moves while the current animation is finishing (e.g. get behind a boss).
+	for command in ["stinger", "launcher"]:
+		p.input.sim_move = Vector2.ZERO
+		p.input.release(&"attack")
+		p.set_lock(null)
+		p.global_position = d.global_position + Vector3(0, 0.05, 5.0)
+		p.velocity = Vector3.ZERO
+		p.change_state(&"idle")
+		p.buffer.clear()
+		p.last_move = null
+		await step(8)
+		p.set_lock(d)
+		await step(40)
+		p.input.tap(&"attack")
+		await step(3)
+		check(p.state_name == &"attack" and p.current_move_id == &"ground_1", "start neutral ground swing before queued " + command)
+		var dir := d.global_position - p.global_position
+		dir.y = 0.0
+		var local := dir.normalized().rotated(Vector3.UP, -p.camera_yaw())
+		p.input.sim_move = Vector2(local.x, local.z) * (1.0 if command == "stinger" else -1.0)
+		p.input.tap(&"attack")
+		await step(2)
+		p.input.sim_move *= -1.0 # move in the opposite direction before cancel time
+		await step(12)
+		check(p.state_name == &"attack" and p.current_move_id == StringName(command),
+			"queued %s survives direction reversal (got %s)" % [command, p.current_move_id])
+	# A target can be removed by a wave transition while the player presses Q.
+	# The same-tick lock action must neither dereference a freed object nor get lost.
+	p.input.sim_move = Vector2.ZERO
+	var transient := Node3D.new()
+	a.add_child(transient)
+	p.set_lock(transient)
+	transient.free()
+	p.input.tap(&"lock_on")
+	await step(2)
+	check(is_instance_valid(p.lock_target) and p.lock_target == d, "lock safely retargets after previous target frees")
 	print("SIM ", "PASS" if fails == 0 else "FAIL (%d)" % fails)
 	get_tree().quit(1 if fails > 0 else 0)

@@ -13,6 +13,7 @@ func _ready() -> void:
 	Ambience.enter("title")
 	var level := (load("res://assets/models/hub/bs3d_level_hub.glb") as PackedScene).instantiate() as Node3D
 	add_child(level)
+	preload("res://levels/hub/market_materials.gd").grade_signs(level)
 	for n in level.get_children():
 		if String(n.name).begins_with("light_"):
 			var l := OmniLight3D.new()
@@ -26,6 +27,13 @@ func _ready() -> void:
 	hero.position = Vector3(1.9, 0, 6.2)
 	hero.rotation.y = 2.75
 	hero.play(&"Idle")
+	# A soft, tightly bounded stall bounce reveals eyes and face without raising the whole city.
+	var fill := OmniLight3D.new()
+	fill.light_color = Color(0.99, 0.85, 0.70)
+	fill.light_energy = 0.78
+	fill.omni_range = 2.55
+	fill.position = Vector3(2.35, 2.00, 7.38)
+	add_child(fill)
 	cam = Camera3D.new()
 	cam.fov = 50
 	add_child(cam)
@@ -91,9 +99,11 @@ func _button(text: String, act: Callable, plain: String) -> Button:
 	var b := TicketRow.make(text, "", plain, 54)
 	b.custom_minimum_size.x = 540
 	b.small_note = true
-	b.note_col = Ui.DIM
+	b.note_col = Ui.PAPER.lerp(Ui.BRASS, 0.35)
 	b.pressed.connect(act)
 	menu.add_child(b)
+	# Title navigation must be immediately legible even on a low-FPS phone.
+	b.settle()
 	return b
 
 func _continue() -> void:
@@ -111,10 +121,14 @@ func _start_fresh() -> void:
 	Save.new_game()
 	Wipe.go(self, Campaign.TOWNS["market"][1])
 
+static func control_help(touch: bool) -> String:
+	if touch:
+		return "LEFT: drag to move. RIGHT: drag to look.\nATTACK: tap for combos; hold for heavy.\nHold GUN for the Tick energy beam.\nHold BORROW + ATTACK for a time special.\nDODGE just before a hit saves a second.\nMORE: lock, heal (hold), weapon switch.\nPause: aim assist, display, touch layout."
+	return "WASD move | Mouse look | Space jump\nJ tap: sword combo; hold: heavy | K hold: Tick beam\nShift dodge | Q lock | R switch weapon\nQ + W + J: stinger | Q + S + J: launch\nHold E to borrow; E + hold J: time special\nHold F to heal | E in town: talk | Esc pause\nPause: aim assist and graphics quality."
+
 func _controls() -> void:
 	var touch: bool = (load("res://ui/touch/touch_controls.gd") as GDScript).wanted()
-	InfoPanel.open(self, "LEFT THUMB: move.  RIGHT SIDE, drag: look.\nATTACK: tap for combos, hold for a heavy hit, swipe up to launch.\nDODGE just before a hit saves a second.\nBORROW slows the world. Past zero you are in debt.\nHEAL (hold) spends three seconds.\nButton size: pause menu, Touch controls." if touch else
-		"WASD move,  mouse look,  Space jump (hold for higher)\nJ attack (hold = heavy),  K pistol,  Shift dodge\nE borrow time,  F heal (hold),  Q lock on,  R change weapon\nE talk in towns,  Esc pause").closed.connect(first.grab_focus)
+	InfoPanel.open(self, control_help(touch)).closed.connect(first.grab_focus)
 
 func _credits() -> void:
 	Credits.open(self).finished.connect(first.grab_focus)

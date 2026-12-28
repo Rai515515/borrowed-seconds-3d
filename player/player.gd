@@ -68,6 +68,11 @@ var facing: Vector3 = Vector3(0, 0, -1)
 var lock_target: Node3D
 var air_jumps_left: int = 1
 var attack_held_t: float = -1.0
+# Snapshot the attack gesture at the press, not when a future cancel opens.
+# A target moving past the player or a changing camera/stick direction must not
+# reinterpret buffered Stinger as Launcher (or vice versa).
+var _attack_press_dot: float = 0.0
+var _attack_press_modifier: bool = false
 var last_move: MoveData
 var last_move_t: float = 0.0
 var last_move_end_clock: float = 0.0
@@ -153,12 +158,16 @@ func heal(amount: float) -> void:
 
 # ---------- time debt ----------
 func _poll_time(delta: float) -> void:
-	var want := input.held(&"borrow") and state_name != &"dead" and not hub_mode
+	var held_borrow := input.held(&"borrow")
+	var want := held_borrow and state_name != &"dead" and not hub_mode
+	# A credit cap can interrupt Overclock and later resume it while the same
+	# button remains held. Only releasing Borrow rearms once-per-hold specials.
+	if not held_borrow:
+		overtime_used = false
+		_break_used = false
 	var was := TimeDebt.overclock
 	TimeDebt.set_overclock(want)
 	if TimeDebt.overclock and not was:
-		overtime_used = false
-		_break_used = false
 		Sfx.play(get_tree().current_scene, "blink")
 	# heal: hold F for 1 s, a hit interrupts it
 	if not hub_mode and input.just_pressed(&"heal") and health.current < health.max_health and TimeDebt.can_spend(HEAL_COST):
@@ -171,10 +180,17 @@ func _poll_time(delta: float) -> void:
 			visual.set_glow(Color(0.2, 1.0, 0.4, 0.35 * heal_t))
 			if heal_t >= HEAL_HOLD_S:
 				heal_t = -1.0
-				TimeDebt.spend(HEAL_COST)
-				heal(heal_hp)
-				PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.2, 0), "+25", Color(0.3, 1.0, 0.45))
-				Sfx.play(get_tree().current_scene, "heal")
+				# Borrow (or another time action) can consume credit during the
+				# one-second charge. Recheck the complete cost before healing.
+				if TimeDebt.can_spend(HEAL_COST):
+					TimeDebt.spend(HEAL_COST)
+					var previous_hp := health.current
+					heal(heal_hp)
+					var healed := health.current - previous_hp
+					PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.2, 0), "+%d" % roundi(healed), Color(0.3, 1.0, 0.45))
+					Sfx.play(get_tree().current_scene, "heal")
+				else:
+					PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.2, 0), "NEED 3 SECONDS", Color(1.0, 0.65, 0.3))
 		if heal_t < 0.0:
 			visual.set_glow(Color(0, 0, 0, 0))
 
@@ -350,6 +366,10 @@ func _poll_input(delta: float) -> void:
 	else:
 		_lock_held = -1.0
 	_poll_flick()
+	if input.just_pressed(&"attack") and not hub_mode:
+		# Lock and Attack can arrive together; sample after the lock action.
+		_attack_press_modifier = modifier_active()
+		_attack_press_dot = move_dot_facing() if _attack_press_modifier else 0.0
 	# the chest clock glows while Attack is held toward the Heavy
 	var k := clampf((attack_held_t - 0.1) / 0.25, 0.0, 1.0) if attack_held_t >= 0.0 else 0.0
 	if k != _charge_k:
@@ -609,8 +629,13 @@ func plan_attack(prev: MoveData, t: float) -> MoveData:
 		var prev_air := String(prev.id).begins_with("air_") or prev.id == &"helm_breaker"
 		if prev_air != airborne:
 			prev = null
-	var back := modifier_active() and move_dot_facing() < -0.5
-	var fwd := modifier_active() and move_dot_facing() > 0.5
+	# Direct planning callers (tutorial/tests) still use the live gesture if
+	# there is no queued attack. A real queued press owns its original direction.
+	var queued := buffer.has(&"attack", clock)
+	var modified := _attack_press_modifier if queued else modifier_active()
+	var dot := _attack_press_dot if queued else move_dot_facing()
+	var back := modified and dot < -0.5
+	var fwd := modified and dot > 0.5
 	var id: StringName
 	if airborne:
 		if back:

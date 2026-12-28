@@ -38,6 +38,8 @@ static func spawn(kind: String, gear: String = "") -> HubNpc:
 	elif gear != "" and kind.begins_with("citizen_"):           # stand-in outfits fit the plain bodies, not the new citizens
 		kind = "plain_a" if kind == "citizen_a" else "plain_b"
 	var path := "res://assets/models/npc_%s/bs3d_npc_%s.glb" % [kind, kind]
+	if kind in ["young_dexter", "young_orin"]:
+		path = "res://assets/models/npc_ito_child/bs3d_%s.glb" % kind
 	if kind == "courier":
 		path = "res://assets/models/courier/bs3d_enemy_courier.glb"
 	n.model = (load(path) as PackedScene).instantiate()
@@ -48,6 +50,7 @@ static func spawn(kind: String, gear: String = "") -> HubNpc:
 		n.shape.mesh = _without_telegraph(n.shape.mesh)
 	if gear != "":
 		GearKit.dress(n.model.find_child("Skeleton3D", true, false) as Skeleton3D, gear)
+	preload("res://player/visual/cast_finish.gd").attach(n.model)
 	n._setup_anim()
 	return n
 

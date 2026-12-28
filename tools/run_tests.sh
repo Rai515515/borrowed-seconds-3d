@@ -57,7 +57,16 @@ while IFS= read -r s; do queue_case load "$s" 120; done < <(find levels tests -n
 flush_cases
 while IFS= read -r u; do queue_case unit "$u" 60; done < <(find tests/unit -maxdepth 1 -name '*.gd' | sort)
 flush_cases
-while IFS= read -r s; do queue_case sim "$s" 240; done < <(find tests/sim -name '*.tscn' | sort)
+while IFS= read -r s; do
+  # These are deliberately long full-mission/stress suites (thousands of
+  # physics frames across several levels). Preserve every test; allow them
+  # enough wall time on CPU-only/contended CI rather than silently shortening
+  # the exercise or reporting a false gameplay failure at 240 s.
+  case "$s" in
+    *sim_acts.tscn|*sim_abuse.tscn) queue_case sim "$s" 600;;
+    *) queue_case sim "$s" 240;;
+  esac
+done < <(find tests/sim -name '*.tscn' | sort)
 flush_cases
 check_camera_log() {
   if grep -qE 'ERROR|Parse Error|FAIL' "$LOG"; then

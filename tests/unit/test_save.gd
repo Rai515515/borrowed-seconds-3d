@@ -40,6 +40,11 @@ func _init() -> void:
 	old.from_dict({"chips": 42, "levels": {"vitality": 2}, "moves": {"rewind_step": true}, "items": {"patch": 1}})
 	check(old.chips == 42 and old.level("vitality") == 2 and old.owns("rewind_step") and old.carried("patch"), "old save keeps Chips, levels, moves, items")
 	check(old.missions_cleared == 0 and not old.overtime_unlocked and not old.talked("x"), "old save gets default new keys")
+	# Corrupt/future attribute levels cannot crash loadout or shop access.
+	var malformed := SaveModel.new()
+	malformed.from_dict({"levels": {"vitality": 77, "edge": -5, "reserve": [1]}})
+	check(malformed.level("vitality") == 3 and malformed.value("vitality") == 200.0, "out of range vitality stays within the ladder")
+	check(malformed.level("edge") == 0 and malformed.level("reserve") == 0, "negative and invalid attribute values safely default")
 	# unknown future keys are kept when saving again
 	var future := SaveModel.new()
 	future.from_dict({"chips": 7, "new_thing": 99, "missions_cleared": 2})

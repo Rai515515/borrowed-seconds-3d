@@ -27,6 +27,8 @@ extends Node3D
 
 var anim: AnimationPlayer
 var _meshes: Array[MeshInstance3D] = []
+var _base_looks: Dictionary = {} # Per-instance selected finishes, never modify imported material resources.
+static var _look_cache: Dictionary = {} # ID -> settings -> weakref; never retain unloaded costumes.
 var _overlay: StandardMaterial3D
 var _flash_left: float = 0.0
 var _flash_color: Color = Color.WHITE
@@ -73,6 +75,7 @@ func _ready() -> void:
 	if anim != null and override_clips != null:
 		_add_override_clips()
 	skeleton = inst.find_child("Skeleton3D", true, false) as Skeleton3D
+	preload("res://player/visual/cast_finish.gd").attach(inst)
 	_collect(inst)
 	if rim:
 		_setup_rim()
@@ -120,32 +123,52 @@ func _collect(n: Node) -> void:
 	for c in n.get_children():
 		_collect(c)
 
+## Read-only shared variants: selecting the gameplay rim must not mutate another
+## instance of the same GLB (notably a rimless cinematic or the shop portrait).
+func _readable_look(m: MeshInstance3D, i: int, source: StandardMaterial3D, amount: float, highlight: float, strength: float) -> void:
+	var id := source.get_instance_id()
+	if not _look_cache.has(id):
+		if _look_cache.size() >= 64:
+			for old in _look_cache.keys():
+				if not is_instance_id_valid(old):
+					_look_cache.erase(old)
+		_look_cache[id] = {}
+	var options: Dictionary = _look_cache[id]
+	var key := Vector3(amount, highlight, strength)
+	var result: StandardMaterial3D
+	if options.has(key):
+		result = (options[key] as WeakRef).get_ref() as StandardMaterial3D
+	if result == null:
+		result = source.duplicate() as StandardMaterial3D
+		result.resource_name = source.resource_name
+		result.rim_enabled = true
+		result.rim = amount
+		result.rim_tint = highlight
+		if result.emission_enabled and result.resource_name.contains("neon"):
+			result.emission_energy_multiplier = source.emission_energy_multiplier * strength
+		options[key] = weakref(result)
+	if not _base_looks.has(m):
+		_base_looks[m] = {}
+	_base_looks[m][i] = result
+	m.set_surface_override_material(i, result)
+
 func _setup_rim() -> void:
 	for m in _meshes:
 		if m.mesh == null:
 			continue
 		for i in m.mesh.get_surface_count():
 			var mat := m.mesh.surface_get_material(i) as StandardMaterial3D
-			if mat != null:
-				mat.rim_enabled = true
-				mat.rim = 0.35
-				mat.rim_tint = 0.5
+			if mat != null and mat.resource_name != "telegraph_glow":
+				_readable_look(m, i, mat, 0.35, 0.5, 1.0)
 
-## Readability for the hero on a dark street: a little rim and brighter neon (the B1 coat is already light).
 func boost_readability(rim_amount: float = 0.2, neon_mult: float = 1.2) -> void:
 	for m in _meshes:
 		if m.mesh == null:
 			continue
 		for i in m.mesh.get_surface_count():
 			var mat := m.mesh.surface_get_material(i) as StandardMaterial3D
-			if mat == null or mat.resource_name == "telegraph_glow":
-				continue
-			mat.rim_enabled = true
-			mat.rim = rim_amount
-			mat.rim_tint = 0.9
-			if mat.emission_enabled and mat.resource_name.contains("neon") and not mat.has_meta("boosted"):
-				mat.emission_energy_multiplier *= neon_mult
-				mat.set_meta("boosted", true)
+			if mat != null and mat.resource_name != "telegraph_glow":
+				_readable_look(m, i, mat, rim_amount, 0.9, neon_mult)
 
 ## Colour variant: per-instance copies of the materials, multiplied by `c` (texture kept).
 func apply_tint(c: Color) -> void:
@@ -168,11 +191,12 @@ func coat_colour(c: Color) -> void:
 		if m.mesh == null or m.get_parent() is BoneAttachment3D:
 			continue
 		for i in m.mesh.get_surface_count():
-			var base := m.mesh.surface_get_material(i) as StandardMaterial3D
+			var original := m.mesh.surface_get_material(i) as StandardMaterial3D
+			var base: StandardMaterial3D = (_base_looks.get(m, {}) as Dictionary).get(i, original) as StandardMaterial3D
 			if base == null or base.resource_name == "telegraph_glow" or base.resource_name.ends_with("_skin"):
 				continue
 			if c == Color.WHITE:
-				m.set_surface_override_material(i, null)
+				m.set_surface_override_material(i, base if base != original else null)
 				continue
 			var d := base.duplicate() as StandardMaterial3D
 			d.albedo_color = base.albedo_color * c

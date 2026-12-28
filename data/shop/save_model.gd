@@ -24,7 +24,10 @@ var touch: Dictionary = {}        # BATCH 2 P1.3: touch control settings (TouchS
 var _extra: Dictionary = {}       # keys from a newer save that this build does not know
 
 func level(attr: String) -> int:
-	return int(levels.get(attr, 0))
+	# Saves from another build or a damaged record must never index outside the
+	# current shop's attribute ladder when spawning the player or drawing HUD.
+	var raw: Variant = levels.get(attr, 0)
+	return clampi(int(raw), 0, 3) if raw is int or raw is float or raw is String else 0
 
 func value(attr: String) -> float:
 	return float(ShopData.ATTRIBUTES[attr]["values"][level(attr)])

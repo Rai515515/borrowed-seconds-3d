@@ -1,6 +1,7 @@
 extends Node
 ## Save/load (user://save.json). Headless runs (tests, bots) never touch the real save.
 const TS := preload("res://data/touch/touch_settings.gd")
+const STORAGE := preload("res://core/save_storage.gd")
 signal saved
 signal loaded
 const PATH := "user://save.json"
@@ -11,8 +12,8 @@ func _ready() -> void:
 	Ui.install()
 	GraphicsQuality.install(self)
 	persist = DisplayServer.get_name() != "headless"
-	if persist and FileAccess.file_exists(PATH):
-		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if persist:
+		var d: Variant = STORAGE.read_snapshot(PATH)
 		if d is Dictionary:
 			model.from_dict(d)
 	TS.from_dict(model.touch)   # old saves without "touch" keep the defaults
@@ -22,10 +23,14 @@ func _ready() -> void:
 func write() -> void:
 	model.touch = TS.to_dict()
 	if persist:
-		var f := FileAccess.open(PATH, FileAccess.WRITE)
-		if f != null:
-			f.store_string(JSON.stringify(model.to_dict()))
+		var err := STORAGE.write_snapshot(PATH, model.to_dict())
+		if err != OK:
+			# Keep the last complete save instead of truncating it. The current
+			# in-memory progress remains available for a later successful retry.
+			push_warning("Save could not be written (%s); prior save retained." % error_string(err))
+			return
 	saved.emit()
+
 
 func reset() -> void:
 	model = SaveModel.new()
