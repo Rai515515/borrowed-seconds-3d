@@ -98,11 +98,16 @@ A broader older web-twin run had 63 strict passing cases through the
 mission/town tests; the abuse case timed out under contention but the
 independent native full-workload run passed, and three other tests had
 passing functional assertions with known DummyRenderer diagnostics.
-The gameplay agent recorded 12 input-driven clears across five player
-profiles: eight balanced consecutive campaign jobs on the same save,
+The gameplay agent recorded 13 input-driven clears across five player
+profiles: nine balanced consecutive campaign jobs on the same save,
 one novice clear after a checkpoint death, and three legitimate
 late-game replay fixtures (including the actual final boss, ending
 films and credits). Those runs are not twelve consecutive full-campaign
 jobs on five separate saves. Site version 7 was published publicly at
 the existing browser URL. The original project branches were not merged
-or overwritten.
+or overwritten. The public manifest, loader, first/last PCK parts and
+application HTML/config were verified against the exact deployment; the
+platform's injected body script is distinct from the application. The
+input bot covered 11 of 12 distinct mission files; the remaining file
+passed the full deterministic Acts sim. Camera meter and both scene
+scan thresholds passed in the broader web-twin run.
