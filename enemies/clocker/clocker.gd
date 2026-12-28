@@ -140,13 +140,16 @@ func _process(_delta: float) -> void:
 	else:
 		pivot.position = _prev_pos.lerp(_cur_pos, Engine.get_physics_interpolation_fraction()) - global_position
 
+func time_scale_here() -> float:
+	return TimeDebt.enemy_scale_at(global_position)
+
 func _physics_process(delta: float) -> void:
 	pivot.position = Vector3.ZERO
 	_prev_pos = global_position
 	_cur_pos = global_position
 	if frozen:
 		return
-	var s := TimeDebt.world_scale
+	var s := time_scale_here()
 	dt = delta * s
 	clock += dt
 	if warp_left > 0.0:
@@ -172,6 +175,7 @@ func _physics_process(delta: float) -> void:
 	StepUp.assist(self, delta)
 	move_and_slide()
 	velocity /= s
+	visual.tempo = s
 	_cur_pos = global_position
 
 # ---------- helpers for states ----------

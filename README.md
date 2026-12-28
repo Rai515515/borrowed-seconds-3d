@@ -1,6 +1,9 @@
 # BORROWED SECONDS 3D
 
-Devil May Cry–style cyberpunk action game (Godot 4.7, GDScript). Playable draft: Mission 1 "First Loan" — 3 arenas of Clockers, Chrono Blade combos, Tick pistol, style rank.
+Devil May Cry–style cyberpunk action game (Godot 4.7, GDScript). Playable campaign draft: four acts, 12 missions, three towns, side jobs and bosses. Chrono Blade combos, Tick pistol, style ranks and local Debt glitches. See docs/COMPLETION_STATUS.md for the actual test gate status.
+
+## Play in your browser
+[Play the full campaign](https://borrowed-seconds-3d-playtest.umbersun32.chatgpt.site). Public playtest, no sign-in required; WebGL2 hardware acceleration required, first download ~237 MiB. This is a review build, not a certified Play Store release.
 
 ## Play on a PC (Windows / Linux / Mac)
 1. Install [Godot 4.7](https://godotengine.org/download) (the standard build, not .NET).
@@ -21,6 +24,6 @@ Devil May Cry–style cyberpunk action game (Godot 4.7, GDScript). Playable draf
 After the clear screen: R restart, T training.
 
 ## Android
-A debug APK is attached to the Releases page. There are no touch controls yet (planned), so it needs a gamepad.
+A signed ARM64 debug playtest APK was delivered separately. Touch controls are implemented; real Android installation, thumb comfort and frame rate remain unverified. Do not treat the debug build as a release.
 
 Docs: `docs/GDD.md`, `docs/PROGRESS.md`. Art is original or CC0 (`assets/third_party/LICENSES.md`).

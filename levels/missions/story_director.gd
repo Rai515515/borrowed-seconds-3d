@@ -337,15 +337,27 @@ func _spawn_boss() -> void:
 		if boss is Regent and p == 3:
 			_links())
 	boss.summon_requested.connect(func(types: Array) -> void:
-		for i in types.size():
-			if minions.filter(func(m: Variant) -> bool: return is_instance_valid(m) and m.is_alive()).size() < 4:
-				minions.append(mc.spawner.spawn_enemy(types[i], boss.centre + Vector3(-7.0 + 14.0 * i, 0, 3), false)))
+		_spawn_boss_helpers(types, zone))
 	boss.defeated.connect(_on_boss_defeated)
 	hud.set_boss(boss)
 	hud.boss_name.text = _t("boss_name")
 	if boss is Regent and revealed:                 # he does not put it back on for a second try
 		(boss as Regent).drop_mask(true)
 		hud.boss_name.text = _t("boss_name_2")
+
+## Keep the original two-enemy spread, but fit larger groups within the arena.
+## The Foreman can call three Tickers: the old -7 + 14*i sent the third one to x=21.
+func _spawn_boss_helpers(types: Array, zone: Node3D) -> void:
+	if not is_instance_valid(boss) or types.is_empty():
+		return
+	var span := minf(7.0, maxf(zone.scale.x - 1.0, 0.5))
+	var forward := minf(3.0, maxf(zone.scale.z - 1.0, 0.5))
+	for i in types.size():
+		if minions.filter(func(m: Variant) -> bool: return is_instance_valid(m) and m.is_alive()).size() >= 4:
+			break
+		var x := -span if types.size() == 1 else lerpf(-span, span, float(i) / float(types.size() - 1))
+		var pos := boss.centre + Vector3(x, 0.0, forward)
+		minions.append(mc.spawner.spawn_enemy(types[i], pos, false))
 
 func _clear_fight() -> void:
 	for m in minions:

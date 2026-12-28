@@ -64,3 +64,25 @@ Plain summary: the studio is set up, the project builds and passes its tests, an
 5. Optional but recommended: create the PRIVATE GitHub repo `borrowed-seconds-3d` (`gh` is logged in as Rai515515) — ask Rahul first.
 
 M1 can be started on the provisional decision (Mobile, cap 8) without the phone, but the M1 acceptance test (`phone_perf.sh` ≥ 30 fps in wave 3) still needs the phone.
+
+## 2026-12-28 — Book 4 model integration (local candidate; no remote changes)
+
+Base: draft3-cloud at 313445d. Replaced the 21 character GLBs with Book 4 v3 and added the Book 4 v2 hospital-hands GLB. All original character file names and skeleton bone names/counts were preserved. Mission 1's existing memory script now uses the hands mesh, and retains the capsule stand-in if the model fails to load. The UI theme, music, dialogue, combat and campaign files were not changed.
+
+Cloud verification: exact Godot 4.7.2, headless title and memory-m1 scenes exited 0; all 19 level/performance scene-load checks and nine unit checks were reached without reported errors. Full automated gameplay suite is not yet certified; see the latest progress/test log. Do not call this a release build.
+
+Visual check blocked: the cloud's local-only Xorg display failed to open its local listening sockets on two attempts. Stopped trying. All 22 GLBs did render successfully in Blender; these previews are unposed model renders and not gameplay screenshots. Next visual verification: on the laptop, run the existing Godot shot_talk/shot_portraits/shot_memory scenes using a real display (or xvfb-run if installed). Update the existing portrait images in the frozen UI style if needed, and inspect the memory hands in context. Keep the original music and theme. Then run tools/run_tests.sh and only proceed when it ends ALL TESTS PASSED. Do not push without Rahul's explicit approval.
+
+## 2026-12-28 — end of cloud QA and recovery
+
+Current game: all 12 main missions, three towns, side jobs, five bosses, story and audio are in the existing campaign. The APK delivered to Rai is a signed debug playtest, not a release. The overall strict QA gate failed: headless Bailiff shutdown leaks after two attempts, null material in mission simulation, and p.d == 0 errors in towns. Floor's stale audio callback was fixed and retested successfully. Camera numeric gates passed. See COMPLETION_STATUS.md. Do not retry Bailiff cleanup without new evidence or change the renderer/theme/music/story/thresholds to hide failures.
+
+Current source review: recovered the gameplay scripts from the delivered APK after the cloud reset, using the original Git base and binary art patch. Tests, notes and runner were reconstructed, not recovered byte-for-byte; the previous debug Android manifest repair helper was lost. The delivered APK remains intact and independently verified; do not imply that a new export has been repaired or signed with the same key. If rebuilding, use Godot 4.7.2, preserve package ID, inspect AndroidX provider duplicates / authorities, optional Vulkan features and version fields with aapt2, verify alignment and signature. Use a local debug key (never commit it). Different debug keys may require handling installed saves before switching builds. Do not delete or force-push anything.
+
+Owner: test installation, first three missions with sound, phone touch/readability, and largest fight at >=30 FPS. Developer: investigate towns and mission renderer messages with evidence, review actual gameplay visual capture, then rerun strict gate using the original criteria. No Play Store release until those checks pass.
+
+## 28 Dec — web and five-player QA
+The user lacks an Android device, so a private browser playtest is the next human QA step. The browser build uses an isolated Compatibility-renderer twin; do not switch the Android renderer or story/theme/music. See tools/web/build_current_web.sh and tools/web/package_godot_web.py. Five input-driven campaign runs have separate saves and actual final console/films/credits; read the campaign reports rather than assuming PASS. The camera depth bug and Foreman three-helper position bug were fixed and retested. The browser still requires WebGL2; cloud Chrome lacked it. The strict previous full gate remains incomplete because known dummy-renderer/shutdown errors are unresolved. No release declaration before real visual/feel/performance checks.
+
+## 28 Dec — approved review branch and public playtest
+The final retry from the extreme-Borrow save cleared the genuine restored ending. All five input-driven campaign histories reached the ending after one strategy retry (59/60 first-pass, 60/60 after retry). Version 3 adds the cinematic fixes: 9 films / 79 captions and the memory-control regression passed; actual package title and prologue booted. Browser link is publicly playable: https://borrowed-seconds-3d-playtest.umbersun32.chatgpt.site. The owner authorized a separate review branch only; do not merge or force-push. See COMPLETION_STATUS.md. Priority next: real laptop rendering, audio, controls and performance; no claim of Play Store certification.

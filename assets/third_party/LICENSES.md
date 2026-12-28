@@ -25,3 +25,6 @@
 | assets/models/vignettes/bs3d_env_vignette_{hospital,rooftop,contract}.glb | original, made for this project (Claude Duet 3D pipeline, Art Pack 4a) | project-owned | 2026-12-21 |
 | assets/fonts/ChakraPetch-{Regular,Bold}.ttf (Chakra Petch, Cadson Demak) | Google Fonts, SIL Open Font License 1.1 (`assets/fonts/ChakraPetch-OFL.txt`) | free, OFL 1.1 | 2026-12-22 |
 | assets/models/anims/bs3d_anims_debtor_p5.glb, debtor/ (B1, 23 Dec) | original, made for this project (Claude Duet 3D pipeline) | project-owned | 2026-12-23 |
+
+| Book 4 character models (21 v3 GLBs) | Quaternius Universal Base Characters (Standard, CC0) and project-owned Duet clothing, textures and character adaptations; see docs/ART_ORDER_BOOK_3.md | CC0 base; project-owned adaptations | 2026-12-28 |
+| assets/models/vignettes/bs3d_env_vignette_hands.glb | original, project-owned Duet Book 4 v2 vignette | project-owned | 2026-12-28 |

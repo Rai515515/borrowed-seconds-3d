@@ -68,20 +68,27 @@ static func spawn(parent: Node, pos: Vector3, text: String, color: Color) -> voi
 			l.set_meta("tween", null))
 	l.set_meta("tween", tw)
 
+## Godot 4.7.2 cannot unproject points at zero camera-space depth.
+## Skip labels on/behind the near plane, including the second sample used for pixel size.
+static func can_project(cam: Camera3D, pos: Vector3) -> bool:
+	return cam != null and (cam.get_camera_transform().affine_inverse() * pos).z < -maxf(cam.near, 0.001)
+
 ## Move `l` up until it covers no other live word (screen space).
 static func _step_clear(l: Label3D, live: Array) -> void:
 	var cam := l.get_viewport().get_camera_3d()
-	if cam == null or cam.is_position_behind(l.global_position):
+	if not can_project(cam, l.global_position):
 		return
 	for _i in MAX_ALIVE:
 		var hit := false
 		for o in live:
-			if o == l or not is_instance_valid(o) or not o.visible or cam.is_position_behind(o.global_position):
+			if o == l or not is_instance_valid(o) or not o.visible or not can_project(cam, o.global_position):
 				continue
 			var mine := screen_rect(l, cam)
 			var other := screen_rect(o, cam)
 			if not mine.intersects(other):
 				continue
+			if not can_project(cam, l.global_position) or not can_project(cam, l.global_position + Vector3.UP):
+				return
 			var up_px := cam.unproject_position(l.global_position).y - cam.unproject_position(l.global_position + Vector3.UP).y
 			if up_px < 1.0:
 				return   # looking straight up or down: height does not separate words
@@ -92,6 +99,8 @@ static func _step_clear(l: Label3D, live: Array) -> void:
 
 ## The word's box on screen.
 static func screen_rect(l: Label3D, cam: Camera3D) -> Rect2:
+	if not can_project(cam, l.global_position) or not can_project(cam, l.global_position + cam.global_basis.y):
+		return Rect2()
 	var at := cam.unproject_position(l.global_position)
 	var px := cam.unproject_position(l.global_position + cam.global_basis.y).distance_to(at) * l.pixel_size
 	var size := Ui.TITLE.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE) * px
@@ -107,6 +116,8 @@ static func _fit_pixel_size(parent: Node, pos: Vector3) -> float:
 		return BASE_PIXEL_SIZE
 	var best := BASE_PIXEL_SIZE
 	for p in [pos, pos + Vector3(0, RISE, 0)]:
+		if not can_project(cam, p) or not can_project(cam, p + Vector3.UP):
+			continue
 		var px_per_unit := cam.unproject_position(p).distance_to(cam.unproject_position(p + Vector3(0, 1.0, 0)))
 		if px_per_unit < 0.001:
 			continue

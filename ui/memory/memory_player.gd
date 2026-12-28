@@ -36,6 +36,7 @@ var _starts: Array[float] = []      # when each caption begins
 var _shown: int = -1
 var _heard: Array = ["", {}]
 var _held: float = 0.0
+var _skip_on_release := false
 var set_node: Node3D                # what `extras` built: gets caption_shown(i)
 
 var captions: Array = []
@@ -46,6 +47,7 @@ var _pressed: Dictionary = {}     # presses seen while playing, so a key held fr
 var _was_paused := false
 var _cam: Camera3D
 var _fade: ColorRect
+var _hint: Label
 
 func _ready() -> void:
 	layer = 60
@@ -138,7 +140,8 @@ func _build() -> void:
 	_cap.offset_bottom = -64
 	add_child(_cap)
 	var hint := Label.new()
-	hint.text = "tap: next    hold: skip"
+	_hint = hint
+	hint.text = "tap / key: next    hold / Esc: skip"
 	hint.add_theme_font_size_override("font_size", 16)
 	hint.modulate = Color(1, 1, 1, 0.5)
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -160,10 +163,10 @@ func _process(delta: float) -> void:
 	if not _pressed.is_empty():
 		_held += delta
 		if _held >= HOLD_S:
-			_end(true)
-			return
-	t += delta
-	if t >= duration_s:
+			_skip_on_release = true
+			_hint.text = "release to skip"
+	t = minf(t + delta, duration_s)
+	if t >= duration_s and _pressed.is_empty():
 		_end(false)
 		return
 	_update()
@@ -199,6 +202,7 @@ func _update() -> void:
 		if set_node != null and set_node.has_method("caption_shown"):
 			set_node.caption_shown(i)
 	_fade.color.a = 1.0 - clampf(minf(t, duration_s - t) / FADE_S, 0.0, 1.0)
+	_cap.modulate.a = 1.0 - _fade.color.a
 
 ## The next line, or the end when this was the last.
 func advance() -> void:
@@ -214,24 +218,40 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
-	if event is InputEventKey and (event as InputEventKey).keycode == KEY_ESCAPE and event.is_pressed() and t >= SKIP_GUARD_S:
-		get_viewport().set_input_as_handled()
-		_end(true)
-		return
 	if event is InputEventKey or event is InputEventJoypadButton or event is InputEventScreenTouch or event is InputEventMouseButton:
 		get_viewport().set_input_as_handled()
-		var id := "%s%d" % [event.get_class(), _index_of(event)]
+		var id := "%s:%d:%d" % [event.get_class(), event.device, _index_of(event)]
 		if event.is_pressed():
 			if t >= SKIP_GUARD_S and not event.is_echo():
 				_pressed[id] = true
+				if event is InputEventKey and (event.keycode == KEY_ESCAPE or event.physical_keycode == KEY_ESCAPE):
+					_skip_on_release = true
+					_hint.text = "release to skip"
 		elif _pressed.has(id):
 			_pressed.erase(id)
+			# Finish only once the last tracked button is released. Otherwise a held
+			# attack, movement key or touch can spill directly into resumed gameplay.
+			if not _pressed.is_empty():
+				return
 			_held = 0.0
-			advance()
+			if _skip_on_release:
+				_end(true)
+			elif t >= duration_s:
+				_end(false)
+			else:
+				advance()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and running:
+		# Browser/tab focus loss may swallow the corresponding key-up event.
+		_pressed.clear()
+		_held = 0.0
+		_skip_on_release = false
+		_hint.text = "tap / key: next    hold / Esc: skip"
 
 func _index_of(event: InputEvent) -> int:
 	if event is InputEventKey:
-		return (event as InputEventKey).physical_keycode + (event as InputEventKey).keycode
+		return event.physical_keycode if event.physical_keycode != 0 else event.keycode
 	if event is InputEventScreenTouch:
 		return (event as InputEventScreenTouch).index
 	if event is InputEventMouseButton:

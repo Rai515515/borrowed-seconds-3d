@@ -45,6 +45,15 @@ var expected_move: StringName = &""
 var expected_at: int = -1
 var escape_until: int = 0
 var escape_dir: Vector3 = Vector3.ZERO
+# Explicit player personas; only the bot changes tactics, never the game's rules.
+const PROFILES := ["balanced", "novice", "careful", "borrower", "brawler"]
+var profile: String = "balanced"
+var _last_ui_frame := -100
+var _last_weapon_frame := -100
+var _weapon_switches := 0
+var _borrow_frames := 0
+var _ending_films: Dictionary = {}
+
 
 func ev(name: String, extra: String = "") -> void:
 	var line := "EVENT f=%d t=%.2f %s %s" % [frame, tsec, name, extra]
@@ -57,13 +66,27 @@ func _ready() -> void:
 	if OS.get_environment("BOT_JITTER") != "": reaction_jitter = float(OS.get_environment("BOT_JITTER"))
 	if OS.get_environment("BOT_SEED") != "": seed_value = int(OS.get_environment("BOT_SEED"))
 	if OS.get_environment("BOT_MAXT") != "": max_time_s = float(OS.get_environment("BOT_MAXT"))
+	var style := OS.get_environment("BOT_STYLE")
+	if PROFILES.has(style):
+		profile = style
+	elif style != "":
+		push_error("Unknown BOT_STYLE: " + style)
+		get_tree().quit(2)
+		return
+	rep["profile"] = profile
+	rep["seed"] = seed_value
+	rep["dodge_chance"] = skill_dodge_chance
+	rep["reaction_jitter"] = reaction_jitter
 	seed(seed_value)
+	# The bot must see ending controls while the mission itself is paused.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_physics_priority = -200
 	process_priority = -200
 	var which := OS.get_environment("BOT_MISSION") if OS.get_environment("BOT_MISSION") != "" else "1"
 	if which != "1" or OS.get_environment("BOT_SAVE") != "":
 		_loadout(Campaign.number(which))
 	m = (load("res://levels/missions/mission_%02d.tscn" % int(which)) as PackedScene).instantiate()
+	m.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(m)
 	mc = m.get_node("MissionController")
 	sp = m.get_node("WaveSpawner")
@@ -190,30 +213,40 @@ func flat_dist(a: Vector3, b: Vector3) -> float:
 func _physics_process(_d: float) -> void:
 	frame += 1
 	tsec = frame * DT
-	if mc.mission_id == "5" and mc.state == &"final_clear" and not rep["mission_clear"]:   # the ending choice is a menu: stop here
-		rep["mission_clear"] = true
-		rep["clear_stats"] = {"grade": mc.current_grade(), "debt": TimeDebt.debt, "chips": mc.loot.earned}
-		mc.state = &"done"
-	if tsec > max_time_s or mc.state == &"done":
-		if mc.state == &"done" and not rep.has("_end_frame"):
+	if mc.mission_id == "5" and mc.state == &"final_clear":
+		rep["final_boss_defeated"] = true
+	if tsec > max_time_s or bool(rep["mission_clear"]):
+		if bool(rep["mission_clear"]) and not rep.has("_end_frame"):
 			rep["_end_frame"] = frame
 		if tsec > max_time_s or frame - int(rep.get("_end_frame", frame)) > 150:
 			finish()
 		inp.sim_move = Vector2.ZERO
+		inp.release(&"borrow")
+		return
+	if get_tree().paused or mc.state == &"done":
+		# Never force the mission state or the save clear. Advance the actual
+		# focused game controls, films and credits using a real keyboard event.
+		inp.sim_move = Vector2.ZERO
+		inp.release(&"borrow")
+		if mc.mission_id == "5":
+			_ending_input()
 		return
 	_track()
 	run_queue()
 	if player.state_name == &"dead":
 		inp.sim_move = Vector2.ZERO
 		script_q.clear()
-		for a in [&"attack", &"gun", &"lock_on"]:
+		for a in [&"attack", &"gun", &"lock_on", &"borrow", &"heal"]:
 			inp.release(a)
 		return
+	_update_profile_input()
 	if _maybe_dodge():
 		return
 	if _boss_floor() or _heal():
 		return
 	if frame < busy_until:
+		return
+	if _profile_weapon():
 		return
 	var cs := clockers()
 	if mc.state != &"arena" and _chase_courier():
@@ -232,6 +265,65 @@ func _physics_process(_d: float) -> void:
 		_smash(mc.pieces.pending(mc.current_arena))
 	else:
 		_travel()
+
+func _key_accept() -> void:
+	var press := InputEventKey.new()
+	press.keycode = KEY_ENTER
+	press.pressed = true
+	Input.parse_input_event(press)
+	var release := InputEventKey.new()
+	release.keycode = KEY_ENTER
+	release.pressed = false
+	Input.parse_input_event(release)
+
+func _ending_input() -> void:
+	if frame - _last_ui_frame < 30:
+		return
+	for c in mc.get_children():
+		if c.is_queued_for_deletion():
+			continue
+		if c is MemoryPlayer and c.running:
+			_ending_films[c.scene_file_path] = true
+			if c.t >= MemoryPlayer.SKIP_GUARD_S:
+				_last_ui_frame = frame
+				_key_accept()
+			return
+		if c is RootConsole:
+			# The game's chosen/default focus is "original voluntary transfer",
+			# then "no more lending". This uses the GUI's normal accept action.
+			_last_ui_frame = frame
+			_key_accept()
+			return
+		if c is Credits and c.t > 0.5:
+			_last_ui_frame = frame
+			_key_accept()
+			return
+
+func _update_profile_input() -> void:
+	# Only the indebted persona holds Borrow. Everyone else saves time for
+	# healing and unlocked moves, rather than directly changing TimeDebt.
+	var want := profile == "borrower" and mc.state == &"arena" and not clockers().is_empty()
+	if want:
+		_borrow_frames += 1
+		if not inp.held(&"borrow"):
+			inp.press(&"borrow")
+	else:
+		inp.release(&"borrow")
+
+func _profile_weapon() -> bool:
+	if profile != "brawler" or not player.owns("gauntlets") or player.weapon_locked:
+		return false
+	# Prefer fists after acquiring them, but switch back for bosses requiring
+	# reliable range. Both changes are actual simulated SWITCH input.
+	var target := nearest(clockers())
+	var wants: StringName = &"blade" if target != null and (target is Collector or target is Regent or target is ActBoss) else &"gauntlets"
+	if player.weapon != wants and player.state_name != &"attack" and frame - _last_weapon_frame > 20:
+		inp.tap(&"weapon_switch")
+		_last_weapon_frame = frame
+		_weapon_switches += 1
+		busy_until = frame + 3
+		return true
+	return false
 
 func _track() -> void:
 	var r := StyleMeter.rank()
@@ -404,7 +496,11 @@ func _tide() -> bool:
 	return true
 
 func _heal() -> bool:
-	var want := player.health.current < player.health.max_health * 0.45 and TimeDebt.can_spend(3.0) and TimeDebt.debt < 4.0
+	var threshold := 0.45
+	if profile == "novice": threshold = 0.30
+	elif profile == "careful": threshold = 0.65
+	elif profile == "borrower": threshold = 0.35
+	var want := player.health.current < player.health.max_health * threshold and TimeDebt.can_spend(3.0) and TimeDebt.debt < 4.0
 	var near := nearest(clockers())
 	if not want or (near != null and flat_dist(near.global_position, player.global_position) < 4.5):
 		inp.release(&"heal")
@@ -544,7 +640,7 @@ func _fight(cs: Array[Clocker]) -> void:
 		return
 	inp.release(&"gun")
 	if d > 2.0:
-		if d < 6.0 and d > 3.5 and randf() < 0.02:
+		if d < 6.0 and d > 3.5 and randf() < (0.0 if profile == "novice" else 0.02):
 			_do_stinger()
 			return
 		if _stuck_t > 0.35:
@@ -567,7 +663,23 @@ func _fight(cs: Array[Clocker]) -> void:
 		else:
 			_do_string(tgt)
 		return
+	# Simple attack mashing, careful varied combos, the all-in borrower, and
+	# a heavy/fist specialist exercise different move timing and damage paths.
+	if profile == "novice":
+		if combo_n % 5 == 0: _do_heavy()
+		else: _do_string(tgt)
+		return
+	if profile == "borrower":
+		if combo_n % 3 == 0: _do_heavy()
+		else: _do_string(tgt)
+		return
+	if profile == "brawler":
+		if combo_n % 3 == 0: _do_string(tgt)
+		else: _do_heavy()
+		return
 	var pick := combo_n % 5
+	if profile == "careful" and combo_n % 3 == 0:
+		pick = 2
 	if not demo_done["string"]:
 		pick = 0
 	elif not demo_done["juggle"]:
@@ -582,9 +694,12 @@ func _do_string(tgt: Clocker) -> void:
 	if not demo_done["string"]:
 		demo_done["string"] = true
 		ev("DEMO_STRING", "lock=%s" % (player.lock_target != null))
-	for i in 4:
-		at(i * 12, func() -> void: inp.tap(&"attack"))
-	busy_until = frame + 4 * 12 + 20
+	var gaunt := player.weapon == &"gauntlets"
+	var taps := 3 if gaunt else 4
+	var gap := 19 if gaunt else 12
+	for i in taps:
+		at(i * gap, func() -> void: inp.tap(&"attack"))
+	busy_until = frame + taps * gap + 20
 
 func _do_rush() -> void:
 	at(0, func() -> void: inp.tap(&"attack"))
@@ -646,7 +761,20 @@ func _campaign_save() -> void:
 	if FileAccess.file_exists(path):
 		Save.model.from_dict(JSON.parse_string(FileAccess.get_file_as_string(path)))
 	var got: Array = []
-	for id in ["vitality", "edge", "rewind_step", "vitality", "edge", "reserve", "second_hand", "tickmag", "vitality", "edge", "reserve", "mend", "mend", "tickmag", "round_trip", "weight", "credit"]:
+	var buys := ["vitality", "edge", "rewind_step", "vitality", "edge", "reserve", "second_hand", "tickmag", "vitality", "edge", "reserve", "mend", "mend", "tickmag", "round_trip", "weight", "credit"]
+	match profile:
+		"novice":
+			buys = ["vitality", "vitality", "edge", "reserve", "vitality", "edge", "tickmag", "edge", "reserve"]
+		"careful":
+			buys = ["vitality", "reserve", "edge", "rewind_step", "vitality", "reserve", "tickmag", "edge", "mend", "mend"]
+		"borrower":
+			buys = ["reserve", "credit", "edge", "vitality", "reserve", "credit", "overtime", "edge", "vitality", "credit", "reserve", "edge", "second_hand"]
+		"brawler":
+			buys = ["vitality", "edge", "vitality", "reserve", "tickmag", "weight", "weight", "vitality", "weight", "mend", "edge"]
+	for id in buys:
+		# These upgrades live in Ilse's workshop, only once accessible.
+		if id in ["weight", "mend"] and not Campaign.town_open("row"):
+			continue
 		var target := 1
 		if ShopData.ATTRIBUTES.has(id):
 			target = got.count(id) + 1
@@ -661,12 +789,24 @@ func _campaign_save() -> void:
 	rep["moves"] = Save.model.moves.duplicate()
 
 func finish() -> void:
-	if OS.get_environment("BOT_SAVE") != "":
-		if mc.mission_id == "5":
-			Save.model.record_clear("5", mc.current_grade(), mc.elapsed)
+	# Only successful game-generated receipt/clear signals advance the save.
+	if bool(rep["mission_clear"]) and OS.get_environment("BOT_SAVE") != "":
 		var sf := FileAccess.open(OS.get_environment("BOT_SAVE"), FileAccess.WRITE)
-		sf.store_string(JSON.stringify(Save.model.to_dict()))
-		sf.close()
+		if sf == null:
+			push_error("Could not write isolated bot save")
+			rep["mission_clear"] = false
+		else:
+			sf.store_string(JSON.stringify(Save.model.to_dict()))
+			sf.close()
+	rep["mission_id"] = mc.mission_id
+	rep["receipt_visible"] = hud.clear_panel.visible
+	rep["saved_clear"] = Save.model.cleared(mc.mission_id)
+	rep["ending_restored"] = Save.model.ending == "restored"
+	rep["ending_extra"] = Save.model.talked("ending_extra")
+	rep["ending_films"] = _ending_films.keys()
+	rep["weapon_switches"] = _weapon_switches
+	rep["borrow_held_s"] = snappedf(_borrow_frames * DT, 0.1)
+	rep["timed_out"] = not bool(rep["mission_clear"]) and tsec > max_time_s
 	rep["borrowed"] = snappedf(TimeDebt.borrowed, 0.1)
 	rep["bank"] = Save.model.chips
 	rep["time_s"] = snappedf(tsec, 0.1)
@@ -676,7 +816,14 @@ func finish() -> void:
 	rep["final_state"] = String(mc.state)
 	rep["arena"] = mc.current_arena
 	var f := FileAccess.open(OS.get_environment("BOT_REPORT") if OS.get_environment("BOT_REPORT") != "" else "user://bot_report.json", FileAccess.WRITE)
+	if f == null:
+		push_error("Could not write bot report")
+		get_tree().quit(2)
+		return
 	f.store_string(JSON.stringify(rep, "  "))
 	f.close()
 	print("BOT DONE t=", rep["time_s"], " clear=", rep["mission_clear"], " deaths=", rep["deaths"])
-	get_tree().quit()
+	if lp != null:
+		lp.free_rids()
+		lp = null
+	get_tree().quit(0 if bool(rep["mission_clear"]) else 1)

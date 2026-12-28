@@ -1,9 +1,16 @@
 extends Node3D
-## Stand-in for the Mission 1 memory: his hand on the hospital bed, another hand holding it. Built from capsules
-## in the set's own grey; the wristband uses the set's neon accent. Replace with a real model (art request in docs/BACKLOG.md).
+## Mission 1 memory: the real Book 4 hands model matches the hospital bed.
+## Keep the original capsule stand-in as a fallback.
 const TOP := 0.80   # mattress height of the hospital vignette
 
 func _ready() -> void:
+	var model := load("res://assets/models/vignettes/bs3d_env_vignette_hands.glb") as PackedScene
+	if model != null:
+		add_child(model.instantiate())
+		return
+	_build_fallback()
+
+func _build_fallback() -> void:
 	var accent: Material
 	for mi in get_parent().find_children("*", "MeshInstance3D", true, false):
 		var mesh := (mi as MeshInstance3D).mesh

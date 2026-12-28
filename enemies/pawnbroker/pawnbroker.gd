@@ -222,7 +222,7 @@ func boss_update(s: StringName, t: float, d: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if linked():
-		_jam_t += delta * TimeDebt.world_scale
+		_jam_t += delta * time_scale_here()
 		if _jam_t >= JAM_S:
 			_jam_t = 0.0
 			for l in links:

@@ -30,10 +30,10 @@ func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame
 
-func _key(pressed: bool) -> void:
+func _key(pressed: bool, code: Key = KEY_SPACE) -> void:
 	var e := InputEventKey.new()
-	e.keycode = KEY_SPACE
-	e.physical_keycode = KEY_SPACE
+	e.keycode = code
+	e.physical_keycode = code
 	e.pressed = pressed
 	Input.parse_input_event(e)
 
@@ -84,3 +84,42 @@ func _run() -> void:
 	check(r[1].is_empty(), "release of an older press skipped it")
 	r[0].queue_free()
 	get_tree().paused = false
+
+	# 5) A held skip action may request a skip, but must not unpause gameplay
+	# while its triggering key (or another tracked key) is still held.
+	r = _start()
+	await _frames(40)
+	_key(true)
+	_key(true, KEY_J)
+	await _frames(60)
+	check(r[1].is_empty() and get_tree().paused and r[0]._skip_on_release, "long hold resumed before key release")
+	_key(false)
+	await _frames(3)
+	check(r[1].is_empty() and get_tree().paused, "long hold resumed before second key release")
+	_key(false, KEY_J)
+	await _frames(3)
+	check(r[1] == [true], "long hold did not skip on release")
+	_clean("long hold")
+	# 6) Desktop Escape behaves the same way and cannot open the game pause
+	# menu with the same press.
+	r = _start()
+	await _frames(40)
+	_key(true, KEY_ESCAPE)
+	await _frames(3)
+	check(r[1].is_empty() and get_tree().paused, "Escape finished on press")
+	_key(false, KEY_ESCAPE)
+	await _frames(3)
+	check(r[1] == [true], "Escape release did not skip")
+	_clean("Escape")
+	# 7) A lost browser focus cannot trap the film behind a missing key-up.
+	r = _start()
+	await _frames(40)
+	_key(true)
+	await _frames(3)
+	r[0].notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_key(false)
+	await _frames(3)
+	check(r[1].is_empty() and r[0]._pressed.is_empty(), "focus loss left stale input")
+	r[0]._end(false)
+	await _frames(3)
+	_clean("focus loss")

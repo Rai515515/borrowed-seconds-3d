@@ -1,0 +1,40 @@
+# Borrowed Seconds 3D — browser playtest and five-player QA
+28 December 2026. Public playtest: https://borrowed-seconds-3d-playtest.umbersun32.chatgpt.site
+
+## Results
+All five automated, input-driven campaign profiles attempted all 12 main missions at 60 Hz. Four completed the actual ending console, films and credits, and the fifth reached the final boss but timed out. 59/60 genuine mission clears; this is not a 100% pass or a human playthrough. Total simulated game time ~4 hours 47 minutes.
+
+| Player profile | Missions cleared | Game minutes (incl. failure) | Deaths | Borrowed seconds | Ending |
+|---|---:|---:|---:|---:|---|
+| Balanced | 12/12 | 48.1 | 4 | 0.0 | Restored, 3 films |
+| Beginner | 12/12 | 60.5 | 19 | 21.9 | Restored, 3 films |
+| Cautious | 12/12 | 49.9 | 0 | 10.5 | Restored, 3 films |
+| Close-range brawler | 12/12 | 48.3 | 5 | 33.6 | Restored, 2 films |
+| Extreme Borrow | 11/12 | 80.6 | 47 | 1215.5 | 20-minute final-boss timeout |
+
+The extreme Borrow player earned nearly no spendable Chips because interest consumed them. It had zero upgrades and 77 Chips entering the finale; it died 19 times there. This is a game-balance/learning finding, not evidence of a crash or broken story. Four other styles beat the existing boss without cheat damage or forced completion. A separate recovery attempt from the same save completed with cautious tactics; see the final recovery result below. Do not weaken the debt system or boss solely to make a deliberately risky tactic succeed.
+
+## Fixed and verified
+- 22 Book 4 models, textures and hands integrated; prior game story, UI theme, music and save IDs preserved.
+- High-debt glitch (local enemy acceleration) and capped debt; targeted debt test passes.
+- Stale deferred music-player callback fixed; music transition regression passes.
+- Camera projection at zero depth fixed. Both projection regression and full town/side-job/shop test pass cleanly (all three towns).
+- Real campaign bug: in Old Workshop, boss summons using lateral offsets -7, +7, +21 put third Ticker off the arena. Recorded in balanced, brawler and borrower runs. Fixed symmetric in-bounds helper positions. Targeted three-helper ground test passed and exact-seed full brawler/borrower M10 retests cleared with zero falls. Historical reports preserved below; subsequent novice M10 clear also had zero falls.
+- A single temporary stuck enemy report in balanced Mission 4 resolved in play; arena and campaign cleared. No persistent blocked progression observed. No script errors in campaign logs.
+- Hardened harness (authentic ending, isolated saves, no fake clears); future runs now treat CLOCKER_FELL as a strict QA error as well.
+
+## Web build
+Actual Godot 4.7.2 Web export uses a separate single-threaded Compatibility-renderer twin; Android/base game renderer unchanged. Export v2 exited zero with no error or warning output. The 209,123,476-byte game pack and 39,514,754-byte WASM were chunked under the hosting limit and SHA-256 checked after reassembly. Current owner-private Site version 2 successfully published; initial download approximately 237 MiB. No game GitHub writes. Cloud browser reported unavailable WebGL2, so no visual/browser-frame-rate validation is claimed. Use a WebGL2-capable browser on the laptop, hardware acceleration enabled.
+
+## Not a final release
+Prior strict full-suite run was not all green; the remaining dummy-renderer null material warnings persist in the functional Mission 2–5/Overtime simulation even though all assertions pass. Prior Bailiff headless shutdown resource leaks exhausted two attempts. These engine reports are not silently suppressed. Actual human rendering, usability, sound, and performance remain unverified; Android installation/30 FPS still deferred. The project is ready for public browser playtesting, not yet certified Play Store release-ready.
+
+## Final recovery result — 08:22 UTC
+PASS. The same extreme-Borrow campaign save entered the Regent fight with 77 Chips, zero purchased attribute upgrades, and its original unlocked moves. No game rules or health were edited. The player adapted tactics (stopped holding Borrow constantly, used careful dodge, varied strings and earlier healing). Seed 23. The genuine mission clear and save-clear signals were received, then the restored ending (two films). Final fight: 622.5 simulated seconds, six deaths, 15 borrowed seconds, 319 banked Chips, zero enemies falling out; exit 0, no runtime errors. This demonstrates the high-debt save is recoverable and not a progression softlock, although mechanically demanding. Five distinct campaign histories have now reached the real ending, with 60/60 mission objectives cleared after one strategy retry. Original first-pass result remains 59/60 (not 60/60 first try).
+The source and published version are unchanged from the review backup; this is evidence-only addendum.
+
+## Cinematic and public browser update — version 3
+- Nine production story films (opening, five memories, two regular ending films, conditional bonus film), 79 captions: all passed the scene regression. Fixed the bonus film's previously unreachable final camera shot and the final-memory Tower cut timing. Added speaker camera cuts and talk/idle poses at the stall. Long-hold and Escape skip now wait for key release, focus loss clears stale holds, and captions fade with the image.
+- Exact Godot 4.7.2: memory control simulation, nine-film regression and story unit test all passed. The new pack's title and prologue also booted from an empty directory with no runtime error. The editor/export process issued diagnostic-folder and teardown leak reports, but export exited 0. No claim of visual or audio verification; the cloud's 3D display was unavailable.
+- Web PCK: 209,125,188 bytes, SHA-256 `719dcea46e4b6c8b2dc4a9ea48e6ec49efef3f7344b06cbb2f70f9c44af318bb`. WASM: 39,514,754 bytes, SHA-256 `fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0`. Published version 3; public unauthenticated manifest verified with these exact values. First load ~237 MiB.
+- The owner authorized a separate public review branch. Existing branches, deployment history, theme, story, music and Android renderer remain unchanged. Play on a WebGL2-capable browser; actual human controls, audio, visuals, performance and Android release testing remain pending.

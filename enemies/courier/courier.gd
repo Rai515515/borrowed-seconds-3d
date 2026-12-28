@@ -16,7 +16,8 @@ func _ready() -> void:
 	collision_layer = 0   # does not body-block
 
 func _physics_process(delta: float) -> void:
-	dt = delta * TimeDebt.world_scale
+	var s := time_scale_here()
+	dt = delta * s
 	var p := get_player()
 	var want := Vector3.ZERO
 	if not running_away:
@@ -33,10 +34,11 @@ func _physics_process(delta: float) -> void:
 		want = steer(path[leg]) * SPEED
 		face(want, 12.0)
 		visual.play(&"Sprint")
-	velocity.x = want.x * TimeDebt.world_scale
-	velocity.z = want.z * TimeDebt.world_scale
+	velocity.x = want.x * s
+	velocity.z = want.z * s
 	velocity.y = -0.5 if is_on_floor() else velocity.y - CombatConsts.GRAVITY * dt
 	move_and_slide()
+	visual.tempo = s
 
 func receive_hit(info: HitInfo) -> bool:
 	if _dead or info.move_id != &"tick":

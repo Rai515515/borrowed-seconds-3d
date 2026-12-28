@@ -1244,3 +1244,40 @@ SIM PASS
   SCAN a3 views=5568 blocked=0.7%
 ALL TESTS PASSED
 ```
+
+## 2026-12-28 — Dot: Book 4 art integration (candidate, not release-ready)
+
+- Base 313445d (draft3-cloud). Imported 21 v3 people and one v2 memory-hands GLB. All 21 character rigs have the same bone counts and retained original bone names. No external texture dependencies.
+- Original stable paths retained, old textures not deleted; Godot imported the new embedded textures alongside them.
+- The hospital-memory scene now instantiates the hands model, keeping the old capsule fallback. Added the Book 4 CC0 base-character attribution.
+- Exact Godot 4.7.2: title and Mission 1 memory scenes exited 0; all 19 scene-load checks and 9 unit checks reached without error output. Targeted sim_memory, sim_sounds and sim_talk each exited 0 with SIM PASS.
+- Full tools/run_tests.sh did not reach ALL TESTS PASSED at this checkpoint; its first long abuse simulation exceeded the script timeout without a verdict. Further gameplay/camera tests and native gameplay screenshots remain required. Cloud virtual display failed twice; Blender rendered every new GLB successfully in its rest pose, which is not in-game visual verification.
+- No remote write, engine version change, UI/theme, dialogue, audio or gameplay tuning changes.
+
+- Suite wrapper exited 124 after 600 seconds, at sim_acts; sim_abuse produced no PASS line. This is an incomplete run, not a confirmed gameplay assertion failure.
+
+## 2026-12-28 — Android playtest build and full cloud QA
+
+- Added local high-Debt arena glitch (at 5 seconds Debt, a visible magenta ring gives enemies 1.3× their normal time scale, composed with Overclock). The player and global engine time are unchanged. Stolen Debt is capped; repaying/refunding below half the Credit Line rearms the Collector.
+- Fixed stale deferred music transition callbacks without replacing any music. The packaged build included this fix.
+- Original verified Book 4 model integration, preserved story, campaign, UI theme, Save keys and resource paths. Batch 8 launcher/store art restored from its checked Drive archive.
+- Godot 4.7.2: 19 smoke and 9 unit checks passed; 25 strict simulation passes; the camera meter and two scans stayed within all existing limits. Four simulations had error output (Bailiff, floor, missions and towns); floor was fixed and targeted retest and music-switch regression passed. Bailiff teardown remained noisy after two attempts. Missions and towns still need investigation. This is a failed overall gate, not a release candidate.
+- Signed ARM64 debug APK passed signature, alignment, manifest and ZIP integrity checks; APK SHA-256 e45f3a09d2609315c7df08783f724c97834ef022a247ef8902a59bdb1f6304ef. Real Android install and 30 FPS are not yet verified.
+- Cloud workspace reset after APK delivery; Git base + the previously saved binary art patch + the saved APK recovered the runtime fixes. Reconstructed tests and runner are not byte-identical to the lost source, and their results must be distinguished from pre-reset tests. See COMPLETION_STATUS.md. No remote writes.
+- Recovered source smoke: official 4.7.2 second import clean; reconstructed unit time_debt and sim_debt_glitch and sim_music_switch all pass without error output. Original full gate still not green; no second full gate claimed.
+
+## 2026-12-28 — Five player-style QA and web port
+- Added genuine input-driven campaign profiles: balanced, novice (simple strings + late heals), careful (high dodge + early heals), high-Borrow, brawler (fists/heavy). Each has isolated save state and real game-generated mission completion, final console, ending films and credits. No direct final-clear shortcut or unconditional save update. Towns/shops/side jobs covered separately by sim_towns; profile shop purchases use game purchase rules before missions, not actual town walking.
+- Fixed Godot 4.7.2 camera projection divide-by-zero by checking near-plane depth before projecting pop text and the lock target HUD. Targeted sim_projection_near_plane and complete sim_towns now pass cleanly, as do debt and music regressions.
+- Real campaign bug: Foreman summoned three Tickers using -7+14*i, placing third at x=21, outside boss arena. Fixed to symmetric in-bound spacing. Confirmed sim_boss_summon_bounds and exact original brawler and borrower same-seed M10 retests: complete, zero enemies fall. Earlier historical runs recorded the problem.
+- The mission simulation still reports two null material errors from the Godot dummy renderer while all functional assertions pass. Bailiff shutdown cleanup leak remains documented, two attempts already exhausted. No intentional suppression or renderer changes to Android.
+- Separate web twin uses Godot 4.7.2 Compatibility (single thread); Android and PC project settings unchanged. Updated web export exited 0 with no errors/warnings. PCK and WASM split into <=20 MiB assets and reassembled hashes verified. Private Site version 2 saved (includes Foreman fix); no game GitHub changes. Cloud Chrome cannot start WebGL2, so real browser rendering/controls must be tested on a device with supported graphics.
+- Five campaign results: 59/60 missions cleared; balanced, novice, careful and brawler completed actual restored ending (4/5), high Borrow reached final boss but timed out after 19 deaths on the final mission, 47 across campaign. Same save recovery follow-up started; original stress failure remains documented. See COMPLETION_STATUS.md. Private version 2 web playtest was published and link delivered.
+
+## 2026-12-28 — final campaign recovery and cinematic review
+- The unchanged high-debt campaign save (77 Chips, no purchased upgrades before finale) won using cautious tactics on retry. Five genuine campaign histories reached the restored ending; 60/60 objectives after retry, 59/60 first-pass.
+- `sim_memory`: PASS (including long hold, Escape and lost focus).
+- `sim_story_films`: PASS on retest, 9 films, 79 captions. Initial test detected the invalid bonus shot index; fixed.
+- `test_story`: PASS.
+- Godot 4.7.2 export v3 exit 0; editor diagnostic/teardown reports remain documented. The actual title and prologue boot from the exported game pack. Published public v3 and verified its manifest without authentication.
+- No human 3D rendering, sound, frame-rate or Android installation verification. Do not claim full release certification.

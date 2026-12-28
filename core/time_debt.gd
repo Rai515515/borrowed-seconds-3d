@@ -7,6 +7,10 @@ signal collector_noticed
 const OVERCLOCK_SCALE := 0.5
 const DRAIN_PER_S := 1.0
 const PURPLE_AT := 5.0
+const GLITCH_MULT := 1.3
+const GLITCH_HEIGHT := 2.5
+var glitch_center := Vector3.ZERO
+var glitch_radius := 0.0
 var world_scale: float = 1.0:
 	set(v):
 		world_scale = v
@@ -34,6 +38,7 @@ func reset_run(reserve: float = 10.0, credit: float = 10.0) -> void:
 	no_drain = false
 	drain_mult = 1.0
 	_slow_left = 0.0
+	clear_glitch_zone()
 	_apply()
 	_changed()
 
@@ -41,8 +46,7 @@ func earn(amount: float) -> void:
 	var pay := minf(debt, amount)
 	debt -= pay
 	seconds = minf(seconds + amount - pay, max_seconds)
-	if debt < credit_line * 0.5:
-		noticed = false
+	_rearm_collector()
 	_changed()
 
 func can_spend(amount: float) -> bool:
@@ -63,7 +67,7 @@ func spend(amount: float) -> float:
 func steal(amount: float) -> void:
 	var from_bar := minf(seconds, amount)
 	seconds -= from_bar
-	debt += amount - from_bar
+	debt = minf(debt + amount - from_bar, credit_line)
 	_check_cap()
 	_changed()
 
@@ -82,6 +86,7 @@ func slow_mo(scale: float, duration: float) -> void:
 ## Perfect dodge: a Second of Debt is forgiven.
 func refund_debt(amount: float) -> void:
 	debt = maxf(debt - amount, 0.0)
+	_rearm_collector()
 	_changed()
 
 func tick(delta: float) -> void:
@@ -102,6 +107,26 @@ func _apply() -> void:
 	if _slow_left > 0.0:
 		s = minf(s, _slow_scale)
 	world_scale = s
+
+## Local arena glitch affects enemies only. Overclock still slows the rest of the world.
+func set_glitch_zone(center: Vector3, radius: float) -> void:
+	glitch_center = center
+	glitch_radius = maxf(radius, 0.0)
+
+func clear_glitch_zone() -> void:
+	glitch_radius = 0.0
+
+func enemy_scale_at(at: Vector3) -> float:
+	if debt < PURPLE_AT or glitch_radius <= 0.0:
+		return world_scale
+	var d := at - glitch_center
+	if absf(d.y) <= GLITCH_HEIGHT and Vector2(d.x, d.z).length_squared() <= glitch_radius * glitch_radius:
+		return world_scale * GLITCH_MULT
+	return world_scale
+
+func _rearm_collector() -> void:
+	if debt < credit_line * 0.5:
+		noticed = false
 
 func _check_cap() -> void:
 	if not noticed and debt >= credit_line - 0.001:

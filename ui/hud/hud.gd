@@ -477,7 +477,7 @@ func _update_lock_bar() -> void:
 		return
 	var hc := t.get_node_or_null("Health") as HealthComponent
 	var head := t.global_position + Vector3(0, 2.2, 0)
-	if hc == null or cam.is_position_behind(head):
+	if hc == null or not PopText.can_project(cam, head):
 		lock_bar.visible = false
 		return
 	lock_bar.visible = true

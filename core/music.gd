@@ -13,6 +13,7 @@ var _calm: AudioStreamPlayer
 var _drums: AudioStreamPlayer
 var _before: String = ""             # what played before a memory
 var _duck: float = 0.0
+var _start_serial: int = 0
 
 static func _node() -> Music:
 	if me == null or not is_instance_valid(me):
@@ -93,6 +94,7 @@ func _start(what: String) -> void:
 	if what == track:
 		return
 	track = what
+	_start_serial += 1
 	fighting = false
 	for old in [_calm, _drums]:
 		if old != null and is_instance_valid(old):
@@ -109,11 +111,16 @@ func _start(what: String) -> void:
 	_calm = _player(what + ("_calm" if two else ""), -60.0)
 	if two:
 		_drums = _player(what + "_fight", -60.0)
-	_go.call_deferred(_calm, _drums)
+	_go.call_deferred(_start_serial)
 
-func _go(a: AudioStreamPlayer, b: AudioStreamPlayer) -> void:
+func _go(serial: int) -> void:
 	if not is_inside_tree():
 		await ready
+	# A rapid track switch can free the original players before this deferred callback.
+	if serial != _start_serial:
+		return
+	var a := _calm
+	var b := _drums
 	if is_instance_valid(a) and a.stream != null:
 		a.play()
 		_level(a, _duck, FADE_S)

@@ -1,5 +1,13 @@
 extends Node3D
 ## The last scene of the story: Ito's stall, one table, and a bowl for whoever needs it. Built from what the game already has.
+const SPEAKER_AT := {0: "ITO", 1: "DEXTER", 2: "ITO", 3: "MARA", 4: "ITO", 5: "DEXTER", 7: "ORIN", 8: "ITO", 9: "MARA", 10: "DEXTER", 11: "MARA", 12: "DEXTER"}
+var actors: Dictionary = {}
+
+func caption_shown(i: int) -> void:
+	var speaker: String = SPEAKER_AT.get(i, "")
+	for name in actors:
+		TalkScene.pose(actors[name], &"Idle_Talking" if name == speaker else &"Idle")
+
 func _ready() -> void:
 	var g := GreyLevel.new()      # only used as a builder here
 	g.layout = "table"
@@ -16,12 +24,19 @@ func _ready() -> void:
 		n.rotation.y = p[3]
 		if p[1] == "child":
 			n.scale = Vector3.ONE * 0.68
-		n.play_clip(&"Idle_Talking" if p[1] in ["orin", "child"] else &"Idle")
+		n.play_clip(&"Idle")
+		if p[1] == "mara_real":
+			actors["MARA"] = n
+		elif p[1] == "orin":
+			actors["ORIN"] = n
+		elif p[0] == "ito":
+			actors["ITO"] = n
 	var dexter := (load("res://player/visual/player_visual.tscn") as PackedScene).instantiate() as PlayerVisual
 	dexter.yaw_offset = 0.0
 	add_child(dexter)
 	dexter.position = Vector3(0.6, 0, -0.9)
 	dexter.play(&"Idle")
+	actors["DEXTER"] = dexter
 	var warm := OmniLight3D.new()
 	warm.light_color = Color(1.0, 0.75, 0.45)
 	warm.light_energy = 3.0

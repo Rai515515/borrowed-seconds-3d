@@ -45,3 +45,8 @@
 - Use Duet's `app_icon_512.png` and `feature_1024x500.jpg` (batch 8, Drive) when the store page is made.
 - Real sounds for the UI: stamp, tick, tempo up/down are placeholders made in code.
 - Check on a phone: small HUD text, and frame rate while the screen edge effect is on (debt, borrowing).
+
+## 28 Dec QA update (supersedes older stand-in notes where applicable)
+- Debt glitch mechanic, Book 4 3D character/hands integration and batch 8 launcher/store art now included.
+- Strict QA remains red: Bailiff headless teardown resource leaks (two attempts, stop until new evidence); missions dummy renderer null material (functional simulation passes); towns zero-distance plane errors (exit 0, strict fail).
+- Actual device install, first three missions with sound/feel, 30 FPS largest fight, visual verification/portrait context remain required. No new UI theme or music needed.

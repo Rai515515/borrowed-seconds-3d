@@ -40,7 +40,7 @@ func _physics_process(delta: float) -> void:
 	_cur_pos = global_position
 	if frozen:
 		return
-	var s := TimeDebt.world_scale
+	var s := time_scale_here()
 	dt = delta * s
 	clock += dt
 	if warp_left > 0.0:
@@ -66,6 +66,7 @@ func _physics_process(delta: float) -> void:
 	velocity *= s
 	move_and_slide()
 	velocity /= s
+	visual.tempo = s
 	_cur_pos = global_position
 
 func receive_hit(info: HitInfo) -> bool:

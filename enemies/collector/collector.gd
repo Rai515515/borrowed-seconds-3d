@@ -49,7 +49,7 @@ func invulnerable() -> bool:
 
 func _physics_process(delta: float) -> void:
 	if phase == 2 and state_name != &"roar":
-		summon_t -= delta * TimeDebt.world_scale
+		summon_t -= delta * time_scale_here()
 		if summon_t <= 0.0:
 			summon_t = SUMMON_EVERY
 			if not summon_types.is_empty():

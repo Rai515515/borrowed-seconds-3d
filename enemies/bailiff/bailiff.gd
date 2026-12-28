@@ -15,7 +15,7 @@ func guard_up() -> bool:
 
 func _physics_process(delta: float) -> void:
 	if _tick_t > 0.0:
-		_tick_t -= delta * TimeDebt.world_scale
+		_tick_t -= delta * time_scale_here()
 		if _tick_t <= 0.0 and guard > 0.0:
 			guard = GUARD_MAX
 	super(delta)
