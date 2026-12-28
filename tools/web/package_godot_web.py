@@ -272,7 +272,7 @@ def inject_brand(html: str) -> str:
         raise ValueError("Browser identity is already installed")
     if '</head>' not in html or '<div id="status">' not in html or 'id="status-progress"' not in html:
         raise ValueError("Unexpected Godot web template; refuse to replace loading UI")
-    return html.replace('</head>', BRAND_CSS + '\n</head>', 1).replace(
+    return re.sub(r'(?m)[ \t]*</head>', lambda _: BRAND_CSS.rstrip() + '\n</head>', html, count=1).replace(
         '<div id="status">', '<div id="status">' + BRAND_MARKUP, 1
     ).replace('<progress id="status-progress">', '<progress id="status-progress" aria-label="Loading game data">', 1)
 
