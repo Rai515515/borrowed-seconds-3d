@@ -66,7 +66,7 @@ func _ready() -> void:
 			ok(skipped, "skipper never skipped")
 		if is_instance_valid(e) and e.is_alive():
 			if type.ends_with("+"):
-				ok(e.elite and e.health.max_health >= 199.0, type + " is not tougher")
+				ok(e.elite and is_equal_approx(e.health.max_health, e.data.max_hp * 2.0), type + " must retain double the rebalanced base health")
 			e.debug_kill()
 			await wait(5)
 			ok(not is_instance_valid(e) or not e.is_alive(), type + " would not die")
