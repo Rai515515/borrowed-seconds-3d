@@ -23,6 +23,9 @@ static func paint(cv: CanvasItem, id: StringName, c: Vector2, r: float, down: bo
 
 static func _icon(cv: CanvasItem, id: StringName, c: Vector2, k: float, col: Color, w: float, op: float, down: bool) -> void:
 	match id:
+		&"more":
+			for j in 3:
+				cv.draw_circle(c + Vector2((j - 1) * k * 0.65, 0.0), maxf(2.0, k * 0.15), col)
 		&"attack":          # a slash: a thin moon
 			var p := PackedVector2Array()
 			for i in 15:

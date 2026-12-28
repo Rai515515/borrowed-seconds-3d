@@ -13,6 +13,7 @@ var lock_bar: ProgressBar
 var banner: Headline
 var wave_label: Label
 var help_label: Label
+var aim_reticle: Control
 var clear_panel: PanelContainer
 var clear_box: VBoxContainer
 var clear_text: Label
@@ -135,13 +136,25 @@ func _ready() -> void:
 	banner.visible = false
 	add_child(banner)
 	# --- help (bottom) ---
-	help_label = _label("WASD MOVE   SPACE JUMP   J ATTACK   K TICK   SHIFT DODGE   Q LOCK   E BORROW   F HEAL   R SWITCH   ESC PAUSE", 14)
+	help_label = _label("WASD MOVE   SPACE JUMP   J ATTACK   HOLD K LASER   SHIFT DODGE   Q LOCK   E BORROW   F HEAL   R SWITCH   ESC PAUSE", 14)
 	help_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	help_label.position = Vector2(16, -28)
 	help_label.modulate = Color(1, 1, 1, 0.80)
 	Ui.plate(help_label, Ui.BRASS)
 	help_label.visible = not DisplayServer.is_touchscreen_available()   # keyboard hints mean nothing on a phone
 	add_child(help_label)
+	# Only while the player is deliberately aiming without assistance.
+	aim_reticle = Control.new()
+	aim_reticle.set_anchors_preset(Control.PRESET_CENTER)
+	aim_reticle.offset_left = -14
+	aim_reticle.offset_top = -14
+	aim_reticle.offset_right = 14
+	aim_reticle.offset_bottom = 14
+	aim_reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	aim_reticle.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	aim_reticle.draw.connect(_draw_aim_reticle)
+	aim_reticle.visible = false
+	add_child(aim_reticle)
 	# --- clear panel ---
 	clear_panel = PanelContainer.new()
 	# centred and grows both ways from the middle, so the text + button always fit on a short phone screen
@@ -453,8 +466,24 @@ func _on_rank_changed(_r: String) -> void:
 	tempo_word.strike(Standing.TEMPO[_last_rank])
 	Sfx.play(self, "up" if up else "down")
 
+func _draw_aim_reticle() -> void:
+	var centre := aim_reticle.size * 0.5
+	for axis in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		aim_reticle.draw_line(centre + axis * 5.0, centre + axis * 10.0, Color(Ui.INK, 0.85), 3.0, true)
+		aim_reticle.draw_line(centre + axis * 5.0, centre + axis * 10.0, Color(Ui.TIME, 0.90), 1.4, true)
+	aim_reticle.draw_circle(centre, 1.5, Color(Ui.TIME, 0.9), true)
+
 func _process(delta: float) -> void:
+	var touch_layer := player.get_node_or_null("TouchControls") if player != null and is_instance_valid(player) else null
+	var using_touch: bool = touch_layer != null and bool(touch_layer.get("touch_mode"))
+	# Some hybrid browsers only reveal touch capacity after the first input.
+	# Remove keyboard help immediately and move speech out of the thumb zone.
+	help_label.visible = not using_touch and not DisplayServer.is_touchscreen_available()
+	if using_touch and not _sub_on_top:
+		StoryData.place_subtitle(sub_panel, sub_text)
+		_sub_on_top = sub_panel.anchor_top == 0.0
 	var blocked := overlays_open()
+	aim_reticle.visible = not blocked and not TouchSettings.aim_assist_enabled() and Input.is_action_pressed("gun")
 	if not blocked and _banner_left > 0.0:
 		_banner_left -= delta
 		if _banner_left < 0.5:

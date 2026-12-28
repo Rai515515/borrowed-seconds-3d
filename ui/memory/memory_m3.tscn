@@ -13,3 +13,6 @@ cam_from = Vector3(2.4, 2.2, 2.6)
 cam_to = Vector3(0.7, 1.5, 1.0)
 look_from = Vector3(0, 0.8, 0)
 look_to = Vector3(0, 0.8, 0)
+
+shots = [[0, Vector3(1.9,1.8,1.7), Vector3(1.5,1.6,1.45), Vector3(-0.1,0.85,0), Vector3(-0.1,0.83,0), 46.0], [1, Vector3(1.1,1.6,0.85), Vector3(1.0,1.55,0.75), Vector3(0,0.85,0.08), Vector3(0,0.85,0.08), 37.0], [6, Vector3(0.48,1.42,0.48), Vector3(0.35,1.40,0.36), Vector3(0,0.81,0.07), Vector3(0,0.81,0.07), 31.0], [7, Vector3(1.8,1.9,1.6), Vector3(2.1,2.1,1.9), Vector3(-0.1,0.85,0), Vector3(-0.1,0.95,0), 45.0]]
+silent_beats = [0, 6]

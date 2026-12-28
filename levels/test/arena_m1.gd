@@ -18,7 +18,7 @@ func _ready() -> void:
 	label.text = "WASD move  Space jump  J attack (tap x4 / hold = heavy)  Shift dodge  Q lock-on\n" \
 		+ "Lock (Q) + S + J = launcher (hold J to follow up, then J J J in the air)   Lock + W + J = stinger\n" \
 		+ "In the air: Lock + S + J = helm breaker   Arrow keys / mouse (click) = camera   Pad: X attack, A jump, B dodge, RB lock\n" \
-		+ "K (hold) = Tick pistol (Pad Y)   F2 = back to Mission 1"
+		+ "K (hold) = Tick energy stream (Pad Y)   F2 = back to Mission 1"
 
 func _unhandled_input(event: InputEvent) -> void:
 	var k := event as InputEventKey

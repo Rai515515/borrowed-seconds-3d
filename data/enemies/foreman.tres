@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"foreman"
-max_hp = 1800.0
+max_hp = 1350.0
 jog_speed = 2.8
 turn_rate = 7.0
 body_scale = 1.6

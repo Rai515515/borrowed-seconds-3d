@@ -109,8 +109,9 @@ func _ready() -> void:
 	_point_to_next()
 	interacted.connect(_on_interacted)
 	GameState.set_state(&"hub")
+	GraphicsQuality.configure_world(self)
 
-## One OmniLight3D per light_<colour>_NN marker: colour from the name, energy 2.5, range 11, no shadows.
+## One OmniLight3D per light_<colour>_NN marker: colour from the name, energy 1.3, range 8, no shadows.
 ## The market remembers what happened (order book 7.6): lanterns, wanted posters, repossession tape, the night of the
 ## foreclosure. The bad things go away again.
 func _market_changes() -> void:
@@ -137,8 +138,8 @@ func _make_lights() -> void:
 		var l := OmniLight3D.new()
 		l.name = "Omni_" + String(n.name)
 		l.light_color = col
-		l.light_energy = 2.5
-		l.omni_range = 11.0
+		l.light_energy = 1.3
+		l.omni_range = 8.0
 		l.shadow_enabled = false
 		level.add_child(l)
 		l.global_position = (n as Node3D).global_position
@@ -549,7 +550,7 @@ func _make_arrow() -> void:
 	mat.albedo_color = Color(1.0, 0.82, 0.3)
 	mat.emission_enabled = true
 	mat.emission = Color(1.0, 0.7, 0.2)
-	mat.emission_energy_multiplier = 2.0
+	mat.emission_energy_multiplier = 1.1
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	mat.alpha_scissor_threshold = 0.5
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -679,5 +680,5 @@ func _setup_debt_display() -> void:
 	display_mat.emission_enabled = true
 	display_mat.emission = Color.WHITE
 	display_mat.emission_texture = tex
-	display_mat.emission_energy_multiplier = 1.6
+	display_mat.emission_energy_multiplier = 1.05
 	d.set_surface_override_material(0, display_mat)

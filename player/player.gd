@@ -15,20 +15,24 @@ const JUMP_VELOCITY := 9.5
 const JUMP_CUT := 2.4            # extra gravity while rising after Jump is let go: tap = hop, hold = full jump
 const FALL_GRAVITY := 1.2        # a little heavier on the way down
 const COYOTE_S := 0.1            # Jump still counts as a ground jump this long after running off an edge
+const AIM_SETTINGS := preload("res://data/touch/touch_settings.gd")
 const GLIDE_FROM := 1.7          # a ground hit slides you onto a target up to GLIDE_TO away
-const GLIDE_TO := 3.6
-const GLIDE_SPEED := 9.0
+const GLIDE_TO := 4.0
+const GLIDE_SPEED := 12.0
 const CHAIN_DODGE_S := 0.4       # dodges closer together than this are a chain; from the third on they protect less
 const MOVE_IDS: Array[StringName] = [&"ground_1", &"ground_2", &"ground_3", &"ground_4", &"rush_3", &"heavy",
 	&"launcher", &"stinger", &"air_1", &"air_2", &"air_3", &"helm_breaker",
-	&"second_hand", &"round_trip", &"overtime", &"gaunt_1", &"gaunt_2", &"gaunt_3", &"gaunt_heavy"]
-## Tick pistol
-const TICK_DAMAGE := 6.0
+	&"second_hand", &"round_trip", &"overtime", &"clock_break", &"gaunt_shock", &"gaunt_1", &"gaunt_2", &"gaunt_3", &"gaunt_heavy"]
+## Tick energy stream: lower damage than a committed blade combo; no forced firing pauses.
+const TICK_DAMAGE := 4.0
 const TICK_INTERVAL := 0.12
 const TICK_RANGE := 30.0
 const TICK_STYLE := 3
 const SPECIALS: Array[StringName] = [&"launcher", &"stinger", &"helm_breaker", &"heavy", &"gaunt_heavy"]
-const TICK_RELOAD_S := 0.6
+const TICK_RELOAD_S := 0.12 # old magazine timing retained for read-only callers; pulse cadence stays continuous.
+const BREAK_COST := 1.5
+const BREAK_HOLD_S := 0.38
+const BREAK_MOVES: Array[StringName] = [&"clock_break", &"gaunt_shock"]
 const HEAL_HOLD_S := 1.0
 const HEAL_COST := 3.0
 const HEAL_HP := 25.0
@@ -71,6 +75,12 @@ var spawn_transform: Transform3D
 var hits_landed: int = 0
 var current_move_id: StringName = &""
 var fire_cd: float = 0.0
+var _beam: MeshInstance3D
+var _beam_requested: bool = false
+var _beam_audio_cd: float = 0.0
+var _aim_target: Node3D
+var _swing_target: Node3D
+var _break_used: bool = false
 var shots_fired: int = 0
 var _charge_k: float = 0.0
 var _lock_held: float = -1.0
@@ -95,6 +105,7 @@ var weapon: StringName = &"blade"   # or &"gauntlets" (from Mission 3)
 var hub_mode: bool = false     # Night Market hub: no lock-on, Overclock, Tick or heal
 
 func _ready() -> void:
+	buffer.attack_window = 0.32 # intentional attack taps survive the hit-stop before recovery
 	visual.boost_readability()
 	visual.walks_like("ground")
 	(load("res://ui/touch/touch_controls.gd") as GDScript).attach(self, self)
@@ -147,6 +158,7 @@ func _poll_time(delta: float) -> void:
 	TimeDebt.set_overclock(want)
 	if TimeDebt.overclock and not was:
 		overtime_used = false
+		_break_used = false
 		Sfx.play(get_tree().current_scene, "blink")
 	# heal: hold F for 1 s, a hit interrupts it
 	if not hub_mode and input.just_pressed(&"heal") and health.current < health.max_health and TimeDebt.can_spend(HEAL_COST):
@@ -175,9 +187,15 @@ func _poll_moves(delta: float) -> void:
 	# Heavy: keep holding J and the first swing turns into the guard breaker
 	if not input.held(&"attack"):
 		_heavy_used = false
-	elif not _heavy_used and attack_held_t >= CombatConsts.HEAVY_HOLD_S and is_on_floor() and _can_turn_heavy():
-		_heavy_used = true
-		start_attack(moves[&"gaunt_heavy" if weapon == &"gauntlets" else &"heavy"])
+	elif not _heavy_used and is_on_floor() and _can_turn_heavy():
+		# Holding attack during borrowed time is a deliberate, once-per-hold special.
+		# A short tap keeps the normal combo and never spends extra Seconds.
+		if TimeDebt.overclock and attack_held_t >= BREAK_HOLD_S and not _break_used and TimeDebt.can_spend(BREAK_COST):
+			_heavy_used = true
+			start_attack(moves[&"gaunt_shock" if weapon == &"gauntlets" else &"clock_break"])
+		elif attack_held_t >= CombatConsts.HEAVY_HOLD_S and (not TimeDebt.overclock or _break_used or not TimeDebt.can_spend(BREAK_COST)):
+			_heavy_used = true
+			start_attack(moves[&"gaunt_heavy" if weapon == &"gauntlets" else &"heavy"])
 	# Second Hand: keep holding J after a ground string
 	if not input.held(&"attack"):
 		_second_used = false
@@ -246,7 +264,7 @@ func overtime_hit() -> void:
 func area_attack(m: MoveData) -> void:
 	for n in get_tree().get_nodes_in_group("targetable"):
 		var t := n as Node3D
-		if t == null or not _target_ok(t) or t.global_position.distance_to(global_position) > m.radius + 0.4:
+		if t == null or not _target_ok(t) or t.global_position.distance_to(global_position) > m.radius + 0.4 or not _visible_target(t):
 			continue
 		var i := make_info(m)
 		var away := t.global_position - global_position
@@ -274,16 +292,20 @@ func _process(_delta: float) -> void:
 	pivot.position = smooth_position() - global_position
 
 func _physics_process(delta: float) -> void:
+	_beam_requested = false
 	clock += delta
 	pivot.position = Vector3.ZERO   # hit boxes always sit on the real position
 	_prev_pos = global_position
 	_cur_pos = global_position
 	_poll_input(delta)
 	fire_cd = maxf(fire_cd - delta, 0.0)
+	_beam_audio_cd = maxf(_beam_audio_cd - delta, 0.0)
 	_poll_time(delta)
 	if is_on_floor():
 		air_dodged = false
 	if frozen:
+		if not input.held(&"gun"):
+			_hide_tick_beam()
 		return # hit-stop: hold velocity, timers and animation
 	if not is_instance_valid(lock_target) and typeof(lock_target) == TYPE_OBJECT:
 		lock_target = null
@@ -292,6 +314,8 @@ func _physics_process(delta: float) -> void:
 		set_lock(null)
 	_poll_moves(delta)
 	state.physics_update(delta)
+	if not _beam_requested:
+		_hide_tick_beam()
 	StepUp.assist(self, delta)
 	move_and_slide()
 	_cur_pos = global_position
@@ -483,26 +507,68 @@ func to_lock() -> Vector3:
 	d.y = 0
 	return d
 
-## Soft auto-target: nearest living target within 5 m, roughly in front of where we're heading.
-func soft_target() -> Node3D:
-	var heading := world_move()
-	if heading == Vector3.ZERO:
-		heading = facing
+## An assist is body/weapon focus only: it never takes camera ownership.
+## Explicit lock-on is still available in manual mode.
+func aim_assist_enabled() -> bool:
+	# The touch settings dictionary is also used by desktop settings and old saves.
+	return bool(AIM_SETTINGS.to_dict().get("aim_assist", Save.model.touch.get("aim_assist", true)))
+
+func _target_point(t: Node3D) -> Vector3:
+	return t.global_position + Vector3.UP * 0.95
+
+func _visible_target(t: Node3D) -> bool:
+	var origin := global_position + Vector3.UP * 1.05
+	var q := PhysicsRayQueryParameters3D.create(origin, _target_point(t), CombatConsts.L_WORLD)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return true
+	# Destructible mission objects own a world-layer solid as well as their hurtbox.
+	var blocker := hit.get("collider") as Node
+	return blocker != null and t.is_ancestor_of(blocker)
+
+func can_hit_with_melee(target: Node3D) -> bool:
+	return is_instance_valid(target) and _visible_target(target)
+
+## Nearest accessible living target, with a preference for where the player intends to move.
+## We score rather than rejecting behind/side enemies, so players fighting a crowd don't whiff
+## when a foe circles them. Height and walls are real constraints.
+func _assist_target(radius: float, heading: Vector3, melee: bool) -> Node3D:
 	var best: Node3D
-	var best_d := 5.0
+	var best_score := INF
 	for n in get_tree().get_nodes_in_group("targetable"):
 		var t := n as Node3D
-		if t == null or not _target_ok(t):
+		if t == null or t == self or not _target_ok(t):
 			continue
 		var to := t.global_position - global_position
-		to.y = 0
-		if to.length() < best_d and to.normalized().dot(heading.normalized()) > 0.3:
-			best_d = to.length()
+		if melee and absf(to.y) > (1.55 if is_on_floor() else 3.0):
+			continue
+		var flat := Vector3(to.x, 0, to.z)
+		var dist := flat.length() if melee else to.length()
+		if dist > radius or not _visible_target(t):
+			continue
+		var angle := flat.normalized().angle_to(heading.normalized()) if flat.length() > 0.01 else 0.0
+		var score := dist + angle * (1.15 if melee else 2.4)
+		if score < best_score:
+			best_score = score
 			best = t
 	return best
 
+func soft_target() -> Node3D:
+	if not aim_assist_enabled():
+		return null
+	var heading := world_move()
+	if heading == Vector3.ZERO:
+		heading = facing
+	return _assist_target(5.0, heading, true)
+
 func attack_target() -> Node3D:
-	return lock_target if lock_target != null else soft_target()
+	if is_instance_valid(lock_target) and _target_ok(lock_target):
+		return lock_target
+	if not aim_assist_enabled():
+		return null
+	if is_instance_valid(_swing_target) and _target_ok(_swing_target) and _swing_target.global_position.distance_to(global_position) < 5.5 and _visible_target(_swing_target):
+		return _swing_target
+	return soft_target()
 
 # ---------- attacks ----------
 func move_dot_facing() -> float:
@@ -536,7 +602,7 @@ func plan_attack(prev: MoveData, t: float) -> MoveData:
 		return moves[&"round_trip"]
 	if owns("overtime") and TimeDebt.overclock and not overtime_used and not airborne and lock_target is Clocker \
 			and _target_ok(lock_target) and global_position.distance_to(lock_target.global_position) < 4.0 \
-			and TimeDebt.can_spend(OVERTIME_COST):
+			and TimeDebt.can_spend(OVERTIME_COST) and (prev == null or t >= prev.active_end_s()):
 		return moves[&"overtime"]
 	if prev != null:
 		# a move from the other "layer" (ground move then airborne, or air move then landed) starts a fresh chain
@@ -579,20 +645,57 @@ func plan_attack(prev: MoveData, t: float) -> MoveData:
 
 func start_attack(m: MoveData) -> void:
 	buffer.consume(&"attack", clock)
-	if m.id == &"overtime":
+	if BREAK_MOVES.has(m.id):
+		_break_used = true
+		TimeDebt.spend(BREAK_COST)
+		PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.4, 0), "CLOCK BREAK", Color(0.40, 0.90, 1.0))
+	elif m.id == &"overtime":
 		overtime_used = true
 		TimeDebt.spend(OVERTIME_COST)
 		PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.4, 0), "OVERTIME", Color(1.0, 0.85, 0.2))
 	change_state(&"attack", {"move": m})
 
 func face_for_attack() -> void:
+	# Retarget at the start of EVERY combo beat; do not snap the camera.
+	_swing_target = null
 	var t := attack_target()
+	_swing_target = t
 	if t != null:
 		snap_face(t.global_position - global_position)
 		return
 	var wm := world_move()
 	if wm != Vector3.ZERO:
 		snap_face(wm)
+
+## Resolve the sweep as an arc of the blade, not just a small forward box.
+## Existing Area3D hits and the fallback share one registry (one damage event per target/swing).
+func cleave_attack(m: MoveData) -> void:
+	if not is_inside_tree():
+		return
+	var wide := m.id in [&"ground_4", &"rush_3", &"heavy", &"gaunt_3", &"gaunt_heavy", &"air_3"]
+	var reach := 2.9 if wide else 2.45
+	if String(m.id).begins_with("gaunt"):
+		reach *= 0.83
+	if m.id in [&"launcher", &"stinger"]:
+		reach = 2.35
+	var cos_limit := 0.05 if wide else 0.30
+	for n in get_tree().get_nodes_in_group("targetable"):
+		var t := n as Node3D
+		if t == null or not _target_ok(t) or not t.has_method("receive_hit"):
+			continue
+		var to := t.global_position - global_position
+		if absf(to.y) > (1.25 if is_on_floor() else 1.8):
+			continue
+		var flat := Vector3(to.x, 0, to.z)
+		if flat.length() > reach or (flat.length() > 0.01 and flat.normalized().dot(facing) < cos_limit):
+			continue
+		if not _visible_target(t) or not hitbox.registry.try_register(t):
+			continue
+		var i := make_info(m)
+		# Push a side-hit away from the attacker while preserving the move's launch.
+		i.knockback = flat.normalized() * absf(m.knockback.z) + Vector3.UP * m.knockback.y
+		if t.receive_hit(i):
+			_on_hitbox_hit(t, i)
 
 func make_info(m: MoveData) -> HitInfo:
 	var i := HitInfo.new()
@@ -636,62 +739,93 @@ func handle_common_actions() -> bool:
 func can_dodge() -> bool:
 	return is_on_floor() or (owns("rewind_step") and not air_dodged)
 
-## Hold Gun to fire (0.12 s apart, short reload after each magazine). Called by states that allow shooting.
+## Hold Tick for a continuous energy stream. Damage pulses at a capped fixed interval;
+## the visual is one pooled beam updated per physics frame, not a new effect per frame.
 func try_fire() -> bool:
-	if hub_mode or fire_cd > 0.0 or not input.held(&"gun"):
+	if hub_mode or not input.held(&"gun"):
 		return false
-	fire_cd = TICK_INTERVAL
-	shots_left -= 1
-	if shots_left <= 0:
-		shots_left = tick_mag
-		fire_cd = TICK_RELOAD_S
-		Sfx.play(get_tree().current_scene, "reload")
-		if Loot.run_items.has("battery"):
-			Loot.run_items.erase("battery")
-			fire_cd = TICK_INTERVAL
-			PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.2, 0), "SPARE BATTERY", Color(0.3, 1.0, 1.0))
-	fire_tick()
-	return true
+	_beam_requested = true
+	var pulse := fire_cd <= 0.0
+	var dmg := tick_damage
+	if pulse:
+		fire_cd = TICK_INTERVAL
+		shots_left -= 1
+		if shots_left <= 0:
+			shots_left = tick_mag
+			# Battery and Tick Mag still matter: a charge cycle ends in one weak pulse
+			# rather than a disruptive hard reload. A spare battery saves that pulse.
+			if Loot.run_items.has("battery"):
+				Loot.run_items.erase("battery")
+				PopText.spawn(get_tree().current_scene, global_position + Vector3(0, 2.2, 0), "SPARE BATTERY", Color(0.3, 1.0, 1.0))
+			else:
+				dmg *= 0.5
+		shots_fired += 1
+	_tick_stream(pulse, dmg)
+	return pulse
 
 func aim_direction(origin: Vector3) -> Vector3:
-	if lock_target != null and _target_ok(lock_target):
-		return (lock_target.global_position + Vector3(0, 0.95, 0) - origin).normalized()
+	if is_instance_valid(lock_target) and _target_ok(lock_target):
+		return (_target_point(lock_target) - origin).normalized()
 	var fwd := Vector3(0, 0, -1).rotated(Vector3.UP, camera_yaw())
-	var best: Node3D
-	var best_ang := 0.25 # ~14 degrees
-	for n in get_tree().get_nodes_in_group("targetable"):
-		var t := n as Node3D
-		if t == null or not _target_ok(t):
-			continue
-		var to := t.global_position + Vector3(0, 0.95, 0) - origin
-		if to.length() > TICK_RANGE:
-			continue
-		var flat := Vector3(to.x, 0, to.z)
-		var ang := flat.normalized().angle_to(fwd)
-		if ang < best_ang:
-			best_ang = ang
-			best = t
-	if best != null:
-		return (best.global_position + Vector3(0, 0.95, 0) - origin).normalized()
+	if not aim_assist_enabled():
+		_aim_target = null
+		# Advanced play uses the center of the actual view (pitch as well as yaw).
+		# Aim from the player's chest toward that point rather than from the camera;
+		# the second ray in _tick_stream still collides with nearby cover.
+		var cam := get_viewport().get_camera_3d()
+		if cam == null:
+			return fwd
+		var center := get_viewport().get_visible_rect().size * 0.5
+		var start := cam.project_ray_origin(center)
+		var view := cam.project_ray_normal(center)
+		var end := start + view * (TICK_RANGE + 8.0)
+		var q := PhysicsRayQueryParameters3D.create(start, end, CombatConsts.L_WORLD | CombatConsts.L_ENEMY_HURT)
+		q.collide_with_areas = true
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		var goal: Vector3 = end if hit.is_empty() else hit["position"]
+		var dir := goal - origin
+		return dir.normalized() if dir.dot(view) > 0.25 else view
+	# Keep a visible target until it dies or leaves range. Retarget automatically then.
+	if not is_instance_valid(_aim_target) or not _target_ok(_aim_target) or _aim_target.global_position.distance_to(global_position) > TICK_RANGE or not _visible_target(_aim_target):
+		_aim_target = _assist_target(TICK_RANGE, fwd, false)
+	if is_instance_valid(_aim_target):
+		return (_target_point(_aim_target) - origin).normalized()
 	return fwd
 
-func fire_tick() -> void:
-	var origin := global_position + Vector3(0, 1.25, 0)
+func _show_tick_beam(from: Vector3, to: Vector3) -> void:
+	if not is_instance_valid(_beam):
+		_beam = TickFx.make_beam()
+		add_child(_beam)
+	var d := to - from
+	_beam.visible = d.length() > 0.02
+	if not _beam.visible:
+		return
+	_beam.global_position = from + d * 0.5
+	_beam.look_at(to, Vector3.UP if absf(d.normalized().y) < 0.99 else Vector3.RIGHT)
+	_beam.scale = Vector3(1.0, 1.0, d.length())
+
+func _hide_tick_beam() -> void:
+	if is_instance_valid(_beam):
+		_beam.visible = false
+	_aim_target = null
+
+func _tick_stream(pulse: bool, dmg: float) -> void:
+	var origin := global_position + Vector3.UP * 1.25
 	var aim := aim_direction(origin)
-	snap_face(aim)
-	shots_fired += 1
-	var space := get_world_3d().direct_space_state
+	# During blade recovery, preserve the stroke's pose; otherwise turn the body smoothly.
+	if state_name != &"attack":
+		turn_toward(aim, get_physics_process_delta_time(), 28.0)
 	var q := PhysicsRayQueryParameters3D.create(origin, origin + aim * TICK_RANGE, CombatConsts.L_WORLD | CombatConsts.L_ENEMY_HURT)
 	q.collide_with_areas = true
-	var res := space.intersect_ray(q)
+	var res := get_world_3d().direct_space_state.intersect_ray(q)
 	var end := origin + aim * TICK_RANGE
 	var muzzle := origin + aim * 0.7
 	if not res.is_empty():
 		end = res["position"]
 		var hb := res["collider"] as HurtboxComponent
-		if hb != null:
+		if pulse and hb != null:
 			var info := HitInfo.new()
-			info.damage = tick_damage
+			info.damage = dmg
 			info.knockback = Vector3.ZERO
 			info.hitstop_s = 0.0
 			info.style_points = TICK_STYLE
@@ -703,13 +837,13 @@ func fire_tick() -> void:
 				hits_landed += 1
 				StyleMeter.add_hit(&"tick", TICK_STYLE)
 				TimeDebt.earn(0.02)
-				Sfx.play(get_tree().current_scene, "hit", end, -9.0)
-		else:
-			HitSpark.spawn(get_tree().current_scene, end, Color(0.5, 1.0, 1.0))
+				Sfx.play(get_tree().current_scene, "hit", end, -13.0)
 	if weapon == &"blade" and visual.skeleton != null:
 		muzzle = visual.show_gun(aim)
-	TickFx.shot(get_tree().current_scene, muzzle, end)
-	Sfx.play(get_tree().current_scene, "shot", Vector3.INF, -3.0)
+	_show_tick_beam(muzzle, end)
+	if _beam_audio_cd <= 0.0:
+		_beam_audio_cd = 0.24
+		Sfx.play(get_tree().current_scene, "shot", Vector3.INF, -11.0)
 
 func _on_hitbox_hit(_target: Node, info: HitInfo) -> void:
 	StyleMeter.add_hit(info.move_id, float(info.style_points) * (OVERCLOCK_STYLE if TimeDebt.overclock else 1.0), not is_on_floor())
@@ -767,5 +901,7 @@ func respawn() -> void:
 	heal_t = -1.0
 	StyleMeter.reset()
 	shots_left = tick_mag
+	_break_used = false
+	_hide_tick_beam()
 	change_state(&"idle")
 	respawned.emit()

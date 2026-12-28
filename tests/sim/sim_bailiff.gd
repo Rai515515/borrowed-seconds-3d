@@ -49,11 +49,11 @@ func _ready() -> void:
 
 	setup()
 	await step(2)
-	check(not hit(&"ground_1") and b.health.current == 260.0, "front hit is blocked")
+	check(not hit(&"ground_1") and b.health.current == b.health.max_health, "front hit is blocked")
 	check(b.state_name != &"stagger", "  and he does not stagger")
 	setup()
 	await step(2)
-	check(hit(&"heavy", 40.0) and b.state_name == &"stagger" and b.health.current == 220.0, "heavy breaks the guard")
+	check(hit(&"heavy", 40.0) and b.state_name == &"stagger" and b.health.current == b.health.max_health - 40.0, "heavy breaks the guard")
 	check(hit(&"launcher", 14.0, 2.6) and b.state_name == &"airborne", "  then he can be launched")
 	setup()
 	await step(2)
@@ -65,7 +65,7 @@ func _ready() -> void:
 	setup()
 	await step(2)
 	b.pivot.rotation.y = PI   # turned away from the player
-	check(hit(&"ground_1", 12.0) and b.health.current == 248.0, "a hit from behind damages him")
+	check(hit(&"ground_1", 12.0) and b.health.current == b.health.max_health - 12.0, "a hit from behind damages him")
 
 	for d in [3.0, 4.5]:
 		setup(d)

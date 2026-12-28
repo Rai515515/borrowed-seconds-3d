@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"skipper"
 swipe = ExtResource("2")
-max_hp = 90.0
+max_hp = 65.0
 walk_speed = 3.2
 circle_min = 5.0
 circle_max = 8.0

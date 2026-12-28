@@ -17,12 +17,15 @@ const BTN_LOCK := &"lock_on"
 const BTN_BORROW := &"borrow"
 const BTN_HEAL := &"heal"
 const BTN_SWITCH := &"weapon_switch"   # only once the Debt Gauntlets are owned
-const BUTTONS: Array[StringName] = [BTN_ATTACK, BTN_DODGE, BTN_JUMP, BTN_PAUSE, BTN_GUN, BTN_LOCK, BTN_BORROW, BTN_HEAL, BTN_SWITCH]
+const BTN_MORE := &"more"
+const OPTIONAL: Array[StringName] = [BTN_LOCK, BTN_HEAL, BTN_SWITCH]
+const BUTTONS: Array[StringName] = [BTN_ATTACK, BTN_DODGE, BTN_JUMP, BTN_PAUSE, BTN_GUN, BTN_LOCK, BTN_BORROW, BTN_HEAL, BTN_SWITCH, BTN_MORE]
 const LABELS := {&"attack": "ATTACK", &"dodge": "DODGE", &"jump": "JUMP", &"pause": "II", &"gun": "GUN", &"lock_on": "LOCK",
-	&"borrow": "BORROW", &"heal": "HEAL", &"weapon_switch": "SWITCH"}
+	&"borrow": "BORROW", &"heal": "HEAL", &"weapon_switch": "SWITCH", &"more": "MORE"}
 
 static var force: bool = false           # tests / `--touch` on a desktop
 static var dpi_override: float = 0.0     # tests: pretend to be a phone
+static var runtime_touch: bool = false   # some hybrid web browsers report touch only after first contact
 
 var player: Node
 var shown: bool = false
@@ -35,14 +38,16 @@ var _taps: Array[StringName] = []        # actions to release next frame
 var _stick_origin: Vector2 = Vector2.ZERO
 var _stick_pos: Vector2 = Vector2.ZERO
 var _stick_finger: int = -1
+var _camera_finger: int = -1
+var _more_open: bool = false
 var canvas: Control
 var _dimmed: Array[StringName] = []
 
 static func wanted() -> bool:
-	return force or DisplayServer.is_touchscreen_available() or OS.get_cmdline_user_args().has("--touch")
+	return force or runtime_touch or DisplayServer.is_touchscreen_available() or OS.get_cmdline_user_args().has("--touch")
 
 static func attach(parent: Node, for_player: Node) -> Node:
-	if not wanted():
+	if not wanted() and not OS.has_feature("web"):
 		return null
 	var t := (load("res://ui/touch/touch_controls.gd") as GDScript).new() as CanvasLayer
 	t.name = "TouchControls"
@@ -71,34 +76,40 @@ static func px_per_mm(vp: Vector2, win: Vector2i) -> float:
 	return clampf(dpi / 25.4 / maxf(scale, 0.01), TS.DPI_MIN, TS.DPI_MAX)
 
 ## Right-hand button layout for a W x H logical screen and `um` px per mm. `margin` = safe-area margin.
-static func layout(w: float, h: float, um: float, margin: float, with_pause: bool = true) -> Dictionary:
+static func layout(w: float, h: float, um: float, margin: float, with_pause: bool = true, show_optional: bool = false) -> Dictionary:
 	var bs: float = TS.button_scale
-	var ra := TS.ATTACK_R * bs * um       # attack radius (18 mm across at scale 1)
-	var rb := TS.SMALL_R * bs * um        # dodge / jump radius (14 mm)
-	var rp := TS.PAUSE_R * bs * um        # pause (13 mm)
+	# Visuals are smaller and lighter; hit areas stay at least 12 mm across.
+	var ra := maxf(TS.MIN_MM * 0.5, TS.ATTACK_R * bs) * um
+	var rb := maxf(TS.MIN_MM * 0.5, TS.SMALL_R * bs) * um
+	var rp := maxf(TS.MIN_MM * 0.5, TS.PAUSE_R * bs) * um
 	var gap := TS.GAP * um
-	var mb := maxf(margin * 0.6, TS.BOTTOM_MIN_PX)   # bottom edge needs less room than the sides in landscape
+	var mb := maxf(margin * 0.6, TS.BOTTOM_MIN_PX)
 	var d := {}
 	var attack := Vector2(w - margin - ra, h - mb - ra)
 	var jy := attack.y - ra - gap - rb
 	var dx := attack.x - ra - gap - rb
-	var dy := attack.y - TS.ATTACK_R * bs * um
+	var dy := attack.y
+	var gx := dx - 2.0 * rb - gap
 	d["attack"] = {"c": attack, "r": ra}
 	d["jump"] = {"c": Vector2(attack.x, jy), "r": rb}
 	d["dodge"] = {"c": Vector2(dx, dy), "r": rb}
-	d["lock_on"] = {"c": Vector2(dx - (2.0 * rb + gap), dy), "r": rb}           # left of Dodge
-	d["gun"] = {"c": Vector2(dx - 2.0 * (2.0 * rb + gap), dy), "r": rb}        # left of Lock
+	d["gun"] = {"c": Vector2(gx, dy), "r": rb}
 	if with_pause:
-		# top-right corner, left of the HUD style-rank block (which is 200 px wide, pinned to the right edge)
-		d["pause"] = {"c": Vector2(w - TS.PAUSE_HUD_W - gap - rp, maxf(margin * 0.6, TS.BOTTOM_MIN_PX) + rp), "r": rp}
-		# combat only (no pause = hub): a second row above Lock and Gun, clear of the Interact pill
-		var row2 := dy - (2.0 * rb + gap)
-		d["weapon_switch"] = {"c": Vector2(dx, row2), "r": rb}
-		d["borrow"] = {"c": Vector2(d["lock_on"]["c"].x, row2), "r": rb}
-		d["heal"] = {"c": Vector2(d["gun"]["c"].x, row2), "r": rb}
-	# the hub's context (Interact) button: a wide pill just above Jump
+		d["pause"] = {"c": Vector2(w - TS.PAUSE_HUD_W - gap - rp, mb + rp), "r": rp}
+		d["borrow"] = {"c": Vector2(dx, jy), "r": rb}
+		if TS.compact_controls:
+			d["more"] = {"c": Vector2(gx, jy), "r": rb}
+		if show_optional or not TS.compact_controls:
+			var lx := gx - 2.0 * rb - gap
+			d["lock_on"] = {"c": Vector2(lx, dy), "r": rb}
+			d["heal"] = {"c": Vector2(lx, jy), "r": rb}
+			d["weapon_switch"] = {"c": Vector2(lx - 2.0 * rb - gap, dy), "r": rb}
+	else:
+		# Towns need only locomotion and the context action. The combat row is hidden.
+		d.erase("attack")
+		d.erase("gun")
 	var jc: Vector2 = d["jump"]["c"]
-	var iw := TS.INTERACT_W * bs * um
+	var iw := maxf(TS.MIN_MM, TS.INTERACT_W * bs) * um
 	var ih := TS.INTERACT_H * bs * um
 	d["interact"] = {"rect": Rect2(Vector2(jc.x + rb - iw, jc.y - rb - gap - ih), Vector2(iw, ih))}
 	return d
@@ -114,11 +125,13 @@ func _safe_margin(vp: Vector2) -> float:
 		m = maxf(m, float(sa.position.x) * k)
 	return m
 
-func relayout() -> void:
+func relayout(cancel_active: bool = true) -> void:
+	if cancel_active:
+		release_all()
 	var vp := get_viewport().get_visible_rect().size
 	u = px_per_mm(vp, get_window().size)
 	var hub: bool = player != null and bool(player.get("hub_mode"))
-	rects = layout(vp.x, vp.y, u, _safe_margin(vp), not hub)
+	rects = layout(vp.x, vp.y, u, _safe_margin(vp), not hub, _more_open)
 	if not _has_second_weapon():
 		rects.erase("weapon_switch")
 	if canvas != null:
@@ -128,7 +141,9 @@ func relayout() -> void:
 func _ready() -> void:
 	layer = 11
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	touch_mode = force or DisplayServer.is_touchscreen_available() or OS.get_cmdline_user_args().has("--touch")
+	touch_mode = wanted()
+	if touch_mode and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	canvas = Control.new()
 	canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -147,7 +162,7 @@ func _process(_d: float) -> void:
 		_set_shown(want)
 	if shown and player != null and bool(player.get("hub_mode")) != (not rects.has("pause")):
 		relayout()
-	if shown and rects.has("pause") and rects.has("weapon_switch") != _has_second_weapon():
+	if shown and rects.has("pause") and rects.has("weapon_switch") != (_has_second_weapon() and (_more_open or not TS.compact_controls)):
 		relayout()
 	if shown:
 		var dim := _unavailable()
@@ -220,11 +235,12 @@ func release_all() -> void:
 	_held.clear()
 	_fingers.clear()
 	_stick_finger = -1
+	_camera_finger = -1
 	_stick_pos = _stick_origin
 	for a in _taps:
 		_send(a, false)
 	_taps.clear()
-	if canvas != null:
+	if canvas != null and is_instance_valid(canvas):
 		canvas.queue_redraw()
 
 func _set_move(v: Vector2) -> void:
@@ -236,12 +252,20 @@ func _set_move(v: Vector2) -> void:
 
 # ---------- touch handling ----------
 func _button_at(p: Vector2) -> StringName:
+	# If enlarged hit rings touch, choose the nearest centre, not an arbitrary list order.
+	var best := &""
+	var closest := INF
 	for id in BUTTONS:
 		if rects.has(id):
 			var r: Dictionary = rects[id]
-			if p.distance_to(r["c"]) <= float(r["r"]) * TS.HIT_SLOP:
-				return id
-	return &""
+			var distance := p.distance_to(r["c"])
+			if distance <= float(r["r"]) * TS.HIT_SLOP and distance < closest:
+				best = id
+				closest = distance
+	return best
+
+func is_camera_dragging() -> bool:
+	return _camera_finger != -1
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey or event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5):
@@ -249,28 +273,56 @@ func _input(event: InputEvent) -> void:
 			return
 		if touch_mode and not force:
 			touch_mode = false
+			runtime_touch = false
 			_set_shown(false)
 		return
 	if event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
-		if not touch_mode:
-			touch_mode = true
-		if not shown:
-			return
-		if st.canceled:
+		if st.pressed:
+			if not touch_mode:
+				touch_mode = true
+				runtime_touch = true
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			# Do not lose the first touch on a scene transition or on switching
+			# from keyboard to touch.
+			if not shown and not get_tree().paused and not _overlay_open():
+				_set_shown(true)
+		if st.canceled or not st.pressed:
 			_finger_up(st.index)
-		elif st.pressed:
+		elif shown and not get_tree().paused and not _overlay_open():
 			_finger_down(st.index, st.position)
-		else:
-			_finger_up(st.index)
-	elif event is InputEventScreenDrag and shown:
+	elif event is InputEventScreenDrag and shown and not get_tree().paused and not _overlay_open():
 		var sd := event as InputEventScreenDrag
 		_finger_drag(sd.index, sd.position, sd.relative)
 
+func _context_at(p: Vector2) -> bool:
+	for c in get_tree().get_nodes_in_group("touch_context_buttons"):
+		var b: Button = c.get("button")
+		if b != null and b.is_visible_in_tree() and b.get_global_rect().grow(6.0).has_point(p):
+			return true
+	return false
+
+func _toggle_more() -> void:
+	_more_open = not _more_open
+	if not _more_open:
+		# Closing the tray must release a held optional control, but never move/camera fingers.
+		for index in _fingers.keys():
+			var f: Dictionary = _fingers[index]
+			if f["role"] == "btn" and OPTIONAL.has(f["id"]):
+				_finger_up(index)
+	relayout(false)
+
 func _finger_down(i: int, p: Vector2) -> void:
+	if _fingers.has(i):
+		return   # duplicate press for same index never changes that finger's role
 	var vp := get_viewport().get_visible_rect().size
 	var id := _button_at(p)
-	if id != &"":
+	if _context_at(p):
+		_fingers[i] = {"role": "ui"}
+	elif id == BTN_MORE:
+		_fingers[i] = {"role": "ui"}
+		_toggle_more()
+	elif id != &"":
 		_fingers[i] = {"role": "btn", "id": id}
 		if id == BTN_PAUSE:
 			_send(BTN_PAUSE, true)
@@ -278,18 +330,22 @@ func _finger_down(i: int, p: Vector2) -> void:
 		else:
 			_send(id, true)
 		canvas.queue_redraw()
-	elif rects.has("interact") and (rects["interact"]["rect"] as Rect2).grow(6.0).has_point(p):
-		_fingers[i] = {"role": "ui"}   # the hub's Interact button owns this finger
-	elif p.x < vp.x * 0.5 and _stick_finger == -1:
+	elif p.x < vp.x * 0.5:
+		if _stick_finger != -1:
+			_fingers[i] = {"role": "ignored"}
+			return
 		_stick_finger = i
 		_stick_origin = p
 		_stick_pos = p
 		_fingers[i] = {"role": "stick"}
 		canvas.queue_redraw()
+	elif _camera_finger == -1:
+		_camera_finger = i
+		_fingers[i] = {"role": "cam", "last": p}
 	else:
-		_fingers[i] = {"role": "cam"}
+		_fingers[i] = {"role": "ignored"}   # a second camera finger cannot steal ownership
 
-func _finger_drag(i: int, p: Vector2, rel: Vector2) -> void:
+func _finger_drag(i: int, p: Vector2, _rel: Vector2) -> void:
 	if not _fingers.has(i):
 		return
 	match String(_fingers[i]["role"]):
@@ -309,9 +365,20 @@ func _finger_drag(i: int, p: Vector2, rel: Vector2) -> void:
 			_set_move(v)
 			canvas.queue_redraw()
 		"cam":
+			if i != _camera_finger:
+				return
+			# Browser coalescing can supply a relative vector from another contact.
+			# Compute it from this finger's own last position and normalize to the
+			# reference landscape height; discard impossible coordinate jumps.
+			var last: Vector2 = _fingers[i]["last"]
+			_fingers[i]["last"] = p
+			var h := maxf(get_viewport().get_visible_rect().size.y, 1.0)
+			var delta := (p - last) * (720.0 / h)
+			if delta.length() > 300.0:
+				return
 			var rig := get_tree().get_first_node_in_group("camera_rig")
 			if rig != null and rig.has_method("touch_orbit"):
-				rig.touch_orbit(rel * TS.cam_sens)
+				rig.touch_orbit(delta.limit_length(120.0) * TS.cam_sens)
 
 func _finger_up(i: int) -> void:
 	if not _fingers.has(i):
@@ -320,11 +387,14 @@ func _finger_up(i: int) -> void:
 	_fingers.erase(i)
 	match String(f["role"]):
 		"btn":
-			if f["id"] != BTN_PAUSE:
+			if f["id"] != BTN_PAUSE and not is_pressed(f["id"]):
 				_send(f["id"], false)
 		"stick":
 			_stick_finger = -1
 			_set_move(Vector2.ZERO)
+		"cam":
+			if i == _camera_finger:
+				_camera_finger = -1
 	canvas.queue_redraw()
 
 func is_pressed(id: StringName) -> bool:
@@ -342,10 +412,10 @@ func _draw_controls() -> void:
 			continue
 		var r: Dictionary = rects[id]
 		var c: Vector2 = r["c"]
-		var rad: float = r["r"]
+		var rad: float = float(r["r"]) * (0.73 if TS.compact_controls else 0.94)
 		var down := is_pressed(id)
 		var op: float = TS.opacity * (TS.DIM if _dimmed.has(id) else 1.0)
-		TouchIcon.paint(canvas, id, c, rad, down, op, LABELS[id])
+		TouchIcon.paint(canvas, id, c, rad, down or (id == BTN_MORE and _more_open), op, "LESS" if id == BTN_MORE and _more_open else LABELS[id])
 	if _stick_finger != -1:
 		var op2: float = TS.opacity
 		var up_c := TS.COLOR_BTN_UP

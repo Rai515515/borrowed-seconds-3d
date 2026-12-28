@@ -1,0 +1,14 @@
+# Cinematic direction, 28 Dec 2026 — player feedback pass
+
+This is an original stylized, in-engine cinematic revision, not a copy of any game or a photoreal or motion-capture claim. The production research used primary sources:
+- [Naughty Dog postmortem](https://media.gdcvault.com/GD_Mag_Archives/GDM_April_2008.pdf#page=28): block performances through, layer acting and use gesture rather than unnecessary spoken exposition.
+- [Ubisoft GDC: Procedural Generation of Cinematic Dialogues](https://gdcvault.com/play/1025980/Procedural-Generation-of-Cinematic-Dialogues): systematic staging, acting, framing, editing and lighting.
+- [Epic: camera movement and framing](https://dev.epicgames.com/documentation/fortnite/making-cinematics-3-camera-movement-and-framing-in-unreal-editor-for-fortnite): differentiate tracking, insert, reaction and establishing frames.
+- [Epic: lighting and color](https://dev.epicgames.com/documentation/fortnite/making-cinematics-2-lighting-and-color-in-unreal-editor-for-fortnite): soft key/fill and scene temperature.
+- [Ninja Theory GDC](https://gdcvault.com/play/1014989/Performance-Capture-A-Creative): plan capture, performance and edit together.
+
+All nine production films preserve the 79 timed story beats, while selected action-only captions become motion cues. Original narrative-important content is retained. Shot-specific FOVs, physical transfers, a running character, moving bowl, pen signatures, clock gifts, restrained scene lighting, skeletal reaching gestures, and a more deliberate camera edit replace stiff holds. The interactive opening also performs the soup and wrist-time gift in the actual market. Existing character animation library and original assets are retained. The live 3D world viewport is disabled while the separate film viewport renders, restored on completion/skip/unexpected exit, reducing redundant work.
+
+Four original wardrobe GLBs for Dexter/Mara in workshop and dawn variants modify cloth palette, material feel and tailored hem but preserve bones, skin and weights. Source generator: tools/art/make_cinematic_wardrobe.py. A 1600×900 Blender wardrobe audit rendered successfully; these are model-review T-poses, not movie stills. [Drive model archive, source and rendered review](https://drive.google.com/drive/folders/1Mh30nkpOHI2hB9WTQDNC38-HPk18rH_4). The uploaded ZIP was retrieved through Drive and archive/member SHA-256s verified identical. No source models were overwritten.
+
+Verification: isolated 4.7.2 simulations passed all nine films, timed dialogue/visual beats, eight prop motion checks and restoration of the viewport, and the interactive wake transfer test. Actual game device graphics, cinematic acting quality and complete rendered movement cannot be certified in the cloud browser (WebGL2 unavailable); the owner should review on a supported device.

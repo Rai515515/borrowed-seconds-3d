@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="MoveData" format=3]
+
+[ext_resource type="Script" path="res://combat/move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"clock_break"
+animation = &"U2_Sword_Regular_C"
+anim_hit_s = 0.66
+anim_speed = 1.4
+damage = 35.0
+startup_s = 0.22
+active_s = 0.14
+recovery_s = 0.3
+cancel_from_s = 0.36
+hitstop_s = 0.08
+knockback = Vector3(0, 0, -5)
+launch_height = 0.0
+style_points = 36
+input_pattern = "Hold Borrow + Attack"
+radius = 3.15

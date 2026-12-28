@@ -46,7 +46,7 @@ func _ready() -> void:
 	boss = mc.story.boss
 	park()
 	await step(90)
-	check(boss.health.current == 1000.0 and boss.phase == 1, "1000 HP, phase 1")
+	check(boss.health.current == 750.0 and boss.phase == 1, "750 HP, phase 1")
 	hit(14.0, &"launcher", 2.6)
 	await step(10)
 	check(boss.is_on_floor(), "cannot be launched before stagger")
@@ -59,7 +59,7 @@ func _ready() -> void:
 	check(absf((hp - boss.health.current) - 17.5) < 0.1, "  and takes 1.25x damage")
 	await step(220)
 	park()
-	hit(boss.health.current - 1000.0 * 0.65)
+	hit(boss.health.current - boss.health.max_health * 0.65)
 	check(boss.phase == 2 and boss.state_name == &"roar", "phase 2 at 66 %")
 	check(not hit(50.0), "  invulnerable during the roar")
 	await step(100)
@@ -75,7 +75,7 @@ func _ready() -> void:
 	await step(50)
 	check(player.health.current == 100.0 - boss._moves["blink"].damage, "  and hits if you stay (hp %.0f)" % player.health.current)
 	check(TimeDebt.seconds == 9.0, "  stealing 1 Second")
-	hit(boss.health.current - 1000.0 * 0.32)
+	hit(boss.health.current - boss.health.max_health * 0.32)
 	check(boss.phase == 3, "phase 3 at 33 %")
 	await step(100)
 	park()
@@ -103,7 +103,7 @@ func _ready() -> void:
 	player.health.damage(1000.0)
 	await step(150)
 	boss = mc.story.boss
-	check(boss.health.current == 1000.0 and mc.story.boss_active and TimeDebt.seconds == 5.0, "death restarts the boss fight at full HP with 5 Seconds")
+	check(boss.health.current == 750.0 and mc.story.boss_active and TimeDebt.seconds == 5.0, "death restarts the boss fight at full HP with 5 Seconds")
 	mc.boss_phases = 2
 	mc.boss_hp_mult = 0.8
 	player.health.damage(1000.0)
@@ -111,7 +111,7 @@ func _ready() -> void:
 	boss = mc.story.boss
 	park()
 	await step(90)
-	check(boss.health.max_health == 800.0, "Mission 1: 800 HP")
+	check(boss.health.max_health == 600.0, "Mission 1: 600 HP")
 	hit(boss.health.current - 100.0)
 	await step(120)
 	hit(1.0)

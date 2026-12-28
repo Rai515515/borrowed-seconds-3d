@@ -5,7 +5,7 @@ const ATTRIBUTES := {
 	"vitality": {"name": "Vitality", "effect": "Max HP 125 / 150 / 200", "prices": [200, 400, 700], "values": [100, 125, 150, 200]},
 	"reserve": {"name": "Reserve", "effect": "Max Seconds 12 / 14 / 16", "prices": [250, 450, 750], "values": [10, 12, 14, 16]},
 	"edge": {"name": "Edge", "effect": "Sword damage +10 / 20 / 30 %", "prices": [250, 500, 800], "values": [1.0, 1.10, 1.20, 1.30]},
-	"tickmag": {"name": "Tick Mag", "effect": "8 / 10 / 12 shots, +10 % damage each", "prices": [150, 300, 500], "values": [6, 8, 10, 12]},
+	"tickmag": {"name": "Tick Mag", "effect": "8 / 10 / 12 full-power pulses, +10 % damage each", "prices": [150, 300, 500], "values": [6, 8, 10, 12]},
 	"weight": {"name": "Weight", "effect": "Gauntlet damage +12 / 24 / 36 %", "prices": [300, 550, 850], "values": [1.0, 1.12, 1.24, 1.36]},
 	"mend": {"name": "Steady Hands", "effect": "HEAL gives back 25 / 50 / 75 % more", "prices": [200, 400, 650], "values": [1.0, 1.25, 1.5, 1.75]},
 	"credit": {"name": "Credit Line", "effect": "Debt cap 12 / 14 / 16", "prices": [200, 400, 600], "values": [10, 12, 14, 16]},

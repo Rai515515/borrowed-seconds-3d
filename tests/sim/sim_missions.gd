@@ -183,7 +183,8 @@ func run() -> void:
 	check(not mc.pieces.walls[0].is_alive(), "a cracked wall breaks")
 	await run_arenas(4)
 	check(await wait_until(func() -> bool: return mc.story.boss != null, 300), "the Collector is back")
-	check(mc.story.boss.health.max_health > 1200.0, "tougher this time")
+	var collector_base: float = (load("res://data/enemies/collector.tres") as EnemyData).max_hp
+	check(is_equal_approx(mc.story.boss.health.max_health, collector_base * 1.3) and mc.story.boss.health.max_health > collector_base, "M4 Collector preserves the tougher 1.3x multiplier after HP rebalance")
 	await step(90)
 	mc.story.boss.debug_kill()
 	await finish(4)

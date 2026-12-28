@@ -20,6 +20,9 @@ func _physics_process(_delta: float) -> void:
 		var hurtbox := area as HurtboxComponent
 		if hurtbox == null or hurtbox.entity == null:
 			continue
+		# Player cleaves and physical overlaps use the same visibility policy.
+		if is_instance_valid(info.source) and info.source.has_method("can_hit_with_melee") and not info.source.can_hit_with_melee(hurtbox.entity):
+			continue
 		if not registry.try_register(hurtbox.entity):
 			continue
 		if hurtbox.receive_hit(info):

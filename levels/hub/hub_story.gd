@@ -151,9 +151,7 @@ func _play_opening() -> void:
 	Save.write()
 	var mem := (load("res://ui/memory/prologue.tscn") as PackedScene).instantiate() as MemoryPlayer
 	mem.captions = TEXT.lines["opening"]
-	Music.scene("memory")
 	mem.finished.connect(func(_s: bool) -> void:
-		Music.scene_over()
 		Ambience.scene_over()
 		_scene("wake"))
 	hub.add_child(mem)

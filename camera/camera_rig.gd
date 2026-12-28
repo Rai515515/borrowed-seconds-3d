@@ -119,9 +119,22 @@ func touch_orbit(rel: Vector2) -> void:
 	pitch = clampf(pitch + rel.y * (-1.0 if invert_y else 1.0), -0.1, 1.0)
 	_idle_input_t = 0.0
 
+func _touch_layer() -> Node:
+	if target != null and is_instance_valid(target):
+		return target.get_node_or_null("TouchControls")
+	return null
+
+func _touch_active() -> bool:
+	var tc := _touch_layer()
+	return tc != null and bool(tc.get("touch_mode"))
+
 func _unhandled_input(event: InputEvent) -> void:
-	if (event is InputEventMouseMotion or event is InputEventMouseButton) and event.device == InputEvent.DEVICE_ID_EMULATION:
-		return   # a finger also makes a fake mouse event; the touch layer already handles it
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		# Web touch bridges can deliver both screen and mouse motion (sometimes with
+		# a physical-looking device ID). Touch owns the camera until actual
+		# keyboard/gamepad input switches mode.
+		if event.device == InputEvent.DEVICE_ID_EMULATION or _touch_active():
+			return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= event.relative.x * mouse_sens
 		pitch = clampf(pitch + event.relative.y * mouse_sens * (-1.0 if invert_y else 1.0), -0.1, 1.0)
@@ -134,7 +147,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if target == null:
 		return
-	var o := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
+	var touch_active := _touch_active()
+	var tc := _touch_layer()
+	var manual_touch: bool = touch_active and tc != null and tc.has_method("is_camera_dragging") and tc.is_camera_dragging()
+	var o := Vector2.ZERO if touch_active else Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
 	if o.length() > 0.1:
 		_idle_input_t = 0.0
 	else:
@@ -155,14 +171,17 @@ func _process(delta: float) -> void:
 	if locked:
 		var to := lock_target.global_position - target.global_position
 		var flat := Vector3(to.x, 0, to.z)
-		if flat.length() > 0.5:
-			yaw = lerp_angle(yaw, atan2(-flat.x, -flat.z), 1.0 - exp(-lock_yaw_rate * delta))
-		pitch = lerpf(pitch, default_pitch + 0.06, 1.0 - exp(-4.0 * delta))
+		if not manual_touch and (not touch_active or _idle_input_t > 0.35):
+			if flat.length() > 0.5:
+				yaw = lerp_angle(yaw, atan2(-flat.x, -flat.z), 1.0 - exp(-lock_yaw_rate * delta))
+			pitch = lerpf(pitch, default_pitch + 0.06, 1.0 - exp(-4.0 * delta))
 		focus = at + to * 0.35
 		dist = minf(base_distance + flat.length() * 0.2, 5.6)
 		if to.y > 0.8:   # juggle: lift the pivot toward an airborne target
 			height = pivot_height + to.y * 0.5
-	elif flat_vel.length() > 1.0 and _idle_input_t > recentre_after_s:
+	# Camera-relative movement must never feed back into touch yaw (strafe/back
+	# would continually change the velocity heading). Touch users own their view.
+	elif not touch_active and flat_vel.length() > 1.0 and _idle_input_t > recentre_after_s:
 		yaw = lerp_angle(yaw, atan2(-flat_vel.x, -flat_vel.z), 1.0 - exp(-recentre_rate * delta))
 		pitch = lerpf(pitch, default_pitch, 1.0 - exp(-2.0 * delta))
 	var near := 0

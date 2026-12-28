@@ -155,10 +155,12 @@ func _ready() -> void:
 	player.set_lock(dummy)
 	player.shots_left = 1
 	player.fire_cd = 0.0
+	var pulses := player.shots_fired
 	player.input.press(&"gun")
-	await step(5)
+	await step(25)
+	check(player.shots_fired - pulses >= 3 and player.fire_cd <= Player.TICK_INTERVAL, "charge cycle keeps the Tick stream continuous")
+	check(player.shots_left > 0 and player.shots_left <= player.tick_mag, "charge cycle safely wraps")
 	player.input.release(&"gun")
-	check(player.fire_cd > 0.3, "empty magazine -> short reload")
 
 	# pickups and timed power-ups
 	clear()

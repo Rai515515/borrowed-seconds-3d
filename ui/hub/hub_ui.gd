@@ -63,6 +63,9 @@ func say_now(lines: Array) -> void:
 	say(lines)
 
 func _process(delta: float) -> void:
+	var tc := get_tree().get_first_node_in_group("touch_controls")
+	if sub_panel.anchor_top != 0.0 and tc != null and bool(tc.get("touch_mode")):
+		StoryData.place_subtitle(sub_panel, sub_text)
 	ledger.text = "CHIPS  %d" % Save.model.chips
 	if _lines.is_empty():
 		sub_panel.visible = false

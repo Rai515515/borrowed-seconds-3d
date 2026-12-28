@@ -21,6 +21,7 @@ var _hold_t: float = 0.0
 var _elite_in: bool = false
 var peak_alive: int = 0
 var _token: int = 0   # bumps on restart so stale timers do nothing
+var _scene_cache: Dictionary = {} # retain scene resources for this mission, not spawned actors
 
 func start_arena(a: int, first_wave: int = 0) -> void:
 	clear_all()
@@ -146,11 +147,53 @@ func _spawn_types(types: Variant) -> void:
 		spawn_enemy(types[i], pos)
 	peak_alive = maxi(peak_alive, alive.size())
 
+## The actual mission's roster only; do not instantiate dummy enemies or fire
+## their ready/signals to warm resources. Holds and ambushes need the same cache.
+func roster_scene_ids() -> Array[String]:
+	var ids: Dictionary = {}
+	if waves == null:
+		return []
+	for set_waves in waves.arenas:
+		for group in set_waves:
+			for kind in group:
+				ids[String(kind).trim_suffix("+")] = true
+	if waves.hold_arena >= 0 and waves.hold_arena < waves.arenas.size():
+		for kind in waves.hold_mix:
+			ids[String(kind).trim_suffix("+")] = true
+		ids[waves.hold_elite.trim_suffix("+")] = true
+	for ambush in waves.ambushes:
+		if ambush.size() >= 2:
+			for entry in ambush[1]:
+				if not entry.is_empty():
+					ids[String(entry[0]).trim_suffix("+")] = true
+	var result: Array[String] = []
+	for kind in ids:
+		if MissionWaves.SCENES.has(kind):
+			result.append(kind)
+	result.sort()
+	return result
+
+func prime_enemy_scenes() -> int:
+	for kind in roster_scene_ids():
+		_scene_for(kind)
+	return _scene_cache.size()
+
+func _scene_for(kind: String) -> PackedScene:
+	kind = kind.trim_suffix("+")
+	if not MissionWaves.SCENES.has(kind):
+		return enemy_scene
+	if not _scene_cache.has(kind):
+		var scene := load(MissionWaves.SCENES[kind]) as PackedScene
+		if scene == null:
+			return enemy_scene
+		_scene_cache[kind] = scene
+	return _scene_cache[kind] as PackedScene
+
 ## Add one enemy of `type` to the current fight.
 func spawn_enemy(type: String, pos: Vector3, tracked: bool = true) -> Clocker:
 	var top := type.ends_with("+")
 	type = type.trim_suffix("+")
-	var scene: PackedScene = load(MissionWaves.SCENES[type]) if MissionWaves.SCENES.has(type) else enemy_scene
+	var scene: PackedScene = _scene_for(type)
 	var c := scene.instantiate() as Clocker
 	enemy_root.add_child(c)
 	c.global_position = pos + Vector3(0, 0.05, 0)

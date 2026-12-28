@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"ticker"
 swipe = ExtResource("2")
-max_hp = 45.0
+max_hp = 35.0
 jog_speed = 6.2
 circle_min = 0.6
 circle_max = 0.9

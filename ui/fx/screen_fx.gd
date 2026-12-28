@@ -16,7 +16,7 @@ void fragment() {
 	float mark = (1.0 - smoothstep(0.09, 0.13 + five * 0.06, m)) * smoothstep(0.985 - five * 0.045, 1.0 - five * 0.03, edge);
 	float red = clamp(owe * (vig * 0.75 + mark) + hit * vig * 1.1 + low * vig * 0.85, 0.0, 1.0);
 	float blue = clamp(borrow * (vig * 0.35 + mark * 0.9), 0.0, 1.0);
-	float al = max(red, blue) * 0.82;
+	float al = max(red, blue) * 0.42;
 	vec3 tone = mix(time_col.rgb, debt.rgb, red / max(red + blue, 0.001));
 	// Sparse, steady violet marks show the local glitch without a rapid flash.
 	float notch = step(0.82, edge) * step(0.78, fract((p.y + 1.0) * 12.0 + spin * 0.12));
@@ -57,12 +57,12 @@ func step(delta: float, health: HealthComponent) -> void:
 	_borrow = move_toward(_borrow, 1.0 if TimeDebt.overclock else 0.0, delta * 5.0)
 	_spin += delta * (-(1.5 + 5.0 * _owe) if _owe > 0.02 else 9.0 * _borrow)
 	var beat := pow(maxf(sin(_t * 5.2), 0.0), 3.0)
-	var low := clampf((0.30 - k) / 0.30, 0.0, 1.0) * (0.45 + 0.55 * beat) if k > 0.0 else 0.0
+	var low := clampf((0.30 - k) / 0.30, 0.0, 1.0) * (0.70 + 0.30 * beat) if k > 0.0 else 0.0
 	visible = _hit + _owe + _borrow + low > 0.01     # a full-screen layer at alpha 0 still costs fill rate
 	if visible:
 		mat.set_shader_parameter("aspect", size.x / maxf(size.y, 1.0))
 		mat.set_shader_parameter("spin", _spin)
-		mat.set_shader_parameter("owe", _owe * (0.75 + 0.25 * sin(_t * 6.0)))
+		mat.set_shader_parameter("owe", _owe * (0.92 + 0.08 * sin(_t * 2.5)))
 		mat.set_shader_parameter("hit", _hit)
 		mat.set_shader_parameter("borrow", _borrow)
 		mat.set_shader_parameter("low", low)

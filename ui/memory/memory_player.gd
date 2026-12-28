@@ -19,6 +19,11 @@ const SKIP_GUARD_S := 0.4
 @export var layout: String = ""                 # which set the `extras` script builds (StorySets)
 ## Cuts: [first caption, camera from, to, look from, to]. Empty = the one move above.
 @export var shots: Array = []
+## Visual-only beats retain timing and audio indices without printing stage directions.
+@export var silent_beats: Array = []
+var _direction: RefCounted
+var _shade: TextureRect
+var _film: String
 const HOLD_S := 0.7
 ## Film -> what the place sounds like, and what is heard when a line comes up: {line number: sound}.
 const HEARD := {
@@ -45,6 +50,7 @@ var t := 0.0
 var running := false
 var _pressed: Dictionary = {}     # presses seen while playing, so a key held from before cannot skip
 var _was_paused := false
+var _was_3d_disabled := false
 var _cam: Camera3D
 var _fade: ColorRect
 var _hint: Label
@@ -60,10 +66,15 @@ func _ready() -> void:
 			_starts.append(duration_s)
 			duration_s += 1.9 + String(c[1]).length() * 0.052
 		duration_s += FADE_S + 0.6
-	_heard = HEARD.get(scene_file_path.get_file().get_basename(), ["", {}])
+	_film = scene_file_path.get_file().get_basename()
+	_heard = HEARD.get(_film, ["", {}])
+	Music.film(_film)
 	Ambience.scene(_heard[0])
 	_build()
+	_direction = preload("res://ui/memory/film_direction.gd").new(_film, set_node)
 	_was_paused = get_tree().paused
+	_was_3d_disabled = get_viewport().disable_3d
+	get_viewport().disable_3d = true
 	get_tree().paused = true
 	get_tree().call_group("hud", "push_modal", self)
 	running = true
@@ -77,6 +88,8 @@ func _build() -> void:
 	add_child(box)
 	var view := SubViewport.new()
 	view.own_world_3d = true
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	view.scaling_3d_scale = get_viewport().scaling_3d_scale
 	view.msaa_3d = get_viewport().msaa_3d        # smooth edges, like the game
 	box.add_child(view)
 	var env := Environment.new()
@@ -84,14 +97,15 @@ func _build() -> void:
 	env.background_color = Color(0.015, 0.015, 0.015)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.5, 0.5, 0.5)
-	env.ambient_light_energy = 0.5
-	env.glow_enabled = true
+	env.ambient_light_energy = 0.42
+	env.glow_enabled = false
 	var we := WorldEnvironment.new()
 	we.environment = env
 	view.add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, 35, 0)
-	sun.light_energy = 0.9
+	sun.light_energy = 0.62
+	sun.light_color = Color(0.94, 0.90, 0.84)
 	view.add_child(sun)
 	if vignette != null:
 		var base := vignette.instantiate() as Node3D
@@ -106,15 +120,25 @@ func _build() -> void:
 		env.background_color = set_node.get("sky")
 	_cam = Camera3D.new()
 	_cam.fov = 45.0
+	_cam.near = 0.07
+	_cam.far = 180.0
 	view.add_child(_cam)
 	_cam.current = true
+	# A restrained lens-side fill makes faces readable without a hard white flash.
+	var fill := OmniLight3D.new()
+	fill.light_color = Color(1.0, 0.91, 0.82)
+	fill.light_energy = 0.48
+	fill.omni_range = 5.5
+	fill.position = Vector3(0.65, 0.45, -0.35)
+	_cam.add_child(fill)
 	_fade = ColorRect.new()
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.color = Color.BLACK
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_fade)
 	if not captions.is_empty():
-		var shade := TextureRect.new()             # the words must be readable over a bright picture
+		var shade := TextureRect.new()
+		_shade = shade             # the words must be readable over a bright picture
 		var g := GradientTexture2D.new()
 		g.gradient = Gradient.new()
 		g.gradient.set_color(0, Color(0.01, 0.01, 0.03, 0.0))
@@ -122,14 +146,14 @@ func _build() -> void:
 		g.fill_to = Vector2(0, 1)
 		shade.texture = g
 		shade.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-		shade.offset_top = -250
+		shade.offset_top = -150
 		shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		shade.stretch_mode = TextureRect.STRETCH_SCALE
 		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(shade)
 		move_child(shade, _fade.get_index())
 	_cap = Label.new()
-	_cap.add_theme_font_size_override("font_size", 24)
+	_cap.add_theme_font_size_override("font_size", 21)
 	_cap.add_theme_constant_override("outline_size", 8)
 	_cap.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -139,7 +163,7 @@ func _build() -> void:
 	_cap.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_cap.offset_left = 160
 	_cap.offset_right = -160
-	_cap.offset_bottom = -64
+	_cap.offset_bottom = -47
 	add_child(_cap)
 	# The story is unchanged; the overlay uses the same etched ledger plates
 	# as dialogue and menus and never reveals a future plot event.
@@ -207,21 +231,33 @@ func _update() -> void:
 		elif _starts.size() > sh[0]:
 			b = _starts[sh[0]]
 			break
-	var k := smoothstep(0.0, 1.0, clampf((t - a) / maxf(b - a, 0.1), 0.0, 1.0))
+	var k := clampf((t - a) / maxf(b - a, 0.1), 0.0, 1.0)
+	# A gentle dolly, not the same constant ease-in/ease-out for every camera.
+	k = lerpf(k, smoothstep(0.0, 1.0, k), 0.36)
+	_cam.fov = float(cam[5]) if cam.size() >= 6 else 45.0
 	_cam.look_at_from_position((cam[1] as Vector3).lerp(cam[2], k), (cam[3] as Vector3).lerp(cam[4], k), Vector3.UP)
 	var i := _line_now()
 	if i != _shown and i >= 0:
 		_shown = i
 		var line: Array = captions[i]
-		_cap.text = line[1] if line[0] == "" else "%s\n%s" % [line[0], line[1]]
+		_cap.text = "" if silent_beats.has(i) else (line[1] if line[0] == "" else "%s\n%s" % [line[0], line[1]])
+		_cap.visible = not silent_beats.has(i)
+		if _shade != null:
+			_shade.visible = _cap.visible
+		Music.film_beat(i)
 		_cap.add_theme_color_override("font_color", Ui.voice(line[0]) if line[0] != "" else Ui.PAPER)
 		if _heard[1].has(i):
 			Ambience.sound(_heard[1][i])
 		if set_node != null and set_node.has_method("caption_shown"):
 			set_node.caption_shown(i)
+		if _direction != null:
+			_direction.call("beat", i, String(line[0]))
+	if _direction != null and i >= 0:
+		var end_at := _starts[i + 1] if i + 1 < _starts.size() else duration_s - FADE_S
+		_direction.call("tick", i, clampf((t - _starts[i]) / maxf(end_at - _starts[i], 0.1), 0.0, 1.0))
 	_fade.color.a = 1.0 - clampf(minf(t, duration_s - t) / FADE_S, 0.0, 1.0)
 	_cap.modulate.a = 1.0 - _fade.color.a
-	_archive.modulate.a = _cap.modulate.a
+	_archive.modulate.a = _cap.modulate.a * (1.0 - smoothstep(3.0, 5.0, t))
 	_progress.modulate.a = _cap.modulate.a
 	if not captions.is_empty():
 		_progress.text = "RECORD  %02d / %02d" % [maxi(_shown + 1, 1), captions.size()]
@@ -286,5 +322,12 @@ func _end(skipped: bool) -> void:
 	running = false
 	get_tree().call_group("hud", "pop_modal", self)
 	get_tree().paused = _was_paused
+	get_viewport().disable_3d = _was_3d_disabled
+	Music.film_over()
 	finished.emit(skipped)
 	queue_free()
+
+func _exit_tree() -> void:
+	if running and is_instance_valid(get_viewport()):
+		get_viewport().disable_3d = _was_3d_disabled
+		Music.film_over()

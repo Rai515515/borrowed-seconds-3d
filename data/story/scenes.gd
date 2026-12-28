@@ -6,14 +6,14 @@ extends RefCounted
 const S := {
 # ---------- PROLOGUE ----------
 "wake": [
-	["@", "pose DEXTER Crouch_Idle"], ["@", "wide"], ["", "Rain. Footsteps. Far away, a market."],
+	["@", "pose DEXTER Crouch_Idle"], ["@", "wide"], ["@", "hold 1.4"],
 	["MARA", "Dexter? Can you hear me?"], ["DEXTER", "Who...?"], ["MARA", "Don't stand up. Your clock is almost empty."],
 	["DEXTER", "Ten seconds. What's happening?"],
 	["MARA", "Listen to me. My name is Mara. I'm your sister."], ["DEXTER", "My... sister?"],
 	["MARA", "I know you can't remember. The Tower damaged your memory and scattered the five archives we prepared. We need to get them back."],
 	["MARA", "I said don't move!"],
 	["ITO", "She's right. You don't look like someone who should be standing."],
-	["@", "sound bowl"], ["@", "sound give"], ["", "He puts down a bowl of soup, and presses his wrist against yours. The two clocks tick together."],
+	["@", "sound bowl"], ["@", "offer_time"], ["@", "hold 2.4"],
 	["@", "pose DEXTER Idle"], ["ITO", "There. You can breathe now."], ["DEXTER", "Why did you help me?"], ["ITO", "You were dying. I had time to spare."],
 	["DEXTER", "Two bowls?"], ["ITO", "One for you. The other stays there."], ["DEXTER", "Why?"], ["ITO", "Habit."],
 	["MARA", "Dexter, we need to move. One of the archives is being carried through the market. Look for a courier with a metal case."]],

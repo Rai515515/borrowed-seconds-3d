@@ -7,7 +7,7 @@ var active_over: bool = false
 var followed: bool = false
 var _flurry_t: float = 0.0
 var sounded: bool = false
-const BIG: Array[StringName] = [&"heavy", &"launcher", &"stinger", &"helm_breaker", &"second_hand", &"round_trip", &"gaunt_heavy"]
+const BIG: Array[StringName] = [&"heavy", &"launcher", &"stinger", &"helm_breaker", &"second_hand", &"round_trip", &"gaunt_heavy", &"clock_break", &"gaunt_shock"]
 
 func enter(args: Dictionary = {}) -> void:
 	move = args["move"]
@@ -56,9 +56,15 @@ func physics_update(delta: float) -> void:
 		if move.radius > 0.0:
 			if in_active:
 				player.area_attack(move)
+				if Player.BREAK_MOVES.has(move.id):
+					# Low-intensity clock ripple; never a full-screen flash.
+					FloorMark.sector(player.get_tree().current_scene, player.global_position, move.radius - 0.18, move.radius, 0.0, TAU, Color(0.3, 0.8, 0.86), 0.25)
+					Sfx.play(player, "slam", Vector3.INF, -7.0)
 		elif move.id != &"overtime":
 			player.hitbox.set_active(in_active)
-	if move.radius > 0.0:
+	if in_active and move.radius <= 0.0 and move.id != &"overtime":
+		player.cleave_attack(move)
+	if move.radius > 0.0 and not Player.BREAK_MOVES.has(move.id):
 		player.pivot.rotate_y(TAU * delta / (move.active_end_s() + 0.1) if t < move.active_end_s() else 0.0)
 	if move.id == &"overtime" and in_active:
 		_flurry_t -= delta

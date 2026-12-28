@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"mender"
 swipe = ExtResource("2")
-max_hp = 95.0
+max_hp = 70.0
 walk_speed = 2.9
 circle_min = 9.0
 circle_max = 13.0

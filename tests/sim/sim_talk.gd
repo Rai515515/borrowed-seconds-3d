@@ -79,6 +79,20 @@ func _ready() -> void:
 			t.advance()
 			await frames(1)
 		check(guard < 400 and not get_tree().paused, "scene %s plays through" % id)
+	# The opening offer is a physical prop movement, not narrated text.
+	t = TalkScene.play(hub, [["ITO", "Ready."], ["@", "offer_time"], ["@", "hold 2.4"], ["ITO", "Done."]], {"ITO":hub.ito,"DEXTER":p})
+	await frames(2)
+	t._offer_time()
+	var bowl := t.get_node_or_null("OfferBowl") as Node3D
+	check(is_instance_valid(bowl), "wake offer creates bowl prop")
+	if is_instance_valid(bowl):
+		var first := bowl.global_position
+		await get_tree().create_timer(0.82).timeout
+		check(bowl.global_position.distance_to(first) > 0.05, "bowl is physically brought down")
+		check(t.get_node_or_null("OfferPulse") != null, "gift pulse travels during scene")
+	t.skip()
+	await frames(3)
+	check(not get_tree().paused, "scene cleanup restores world")
 	TalkScene.fast = true
 	print("SIM PASS talk" if fails.is_empty() else "SIM FAIL talk: %s" % [fails])
 	get_tree().quit(0 if fails.is_empty() else 1)

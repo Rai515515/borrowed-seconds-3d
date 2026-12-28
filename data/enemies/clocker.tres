@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 id = &"clocker"
-max_hp = 100.0
+max_hp = 75.0
 swipe = ExtResource("2")
 lunge = ExtResource("3")
 chips = 7

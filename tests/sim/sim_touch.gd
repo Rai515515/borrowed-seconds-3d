@@ -67,7 +67,16 @@ func collect(node: Node, out: Array) -> void:
 		collect(c, out)
 
 func _ready() -> void:
+	Save.persist = false
+	TouchSettings.reset()
 	TC.force = true
+	var old_touch := TouchSettings.to_dict()
+	TouchSettings.aim_assist = false
+	TouchSettings.compact_controls = false
+	var saved_touch := TouchSettings.to_dict()
+	TouchSettings.from_dict(saved_touch)
+	check(not TouchSettings.aim_assist_enabled() and not TouchSettings.compact_controls, "saved controls restore chosen modes")
+	TouchSettings.from_dict(old_touch)
 	TC.dpi_override = 270.0   # a 400 dpi phone whose 1080 px height is scaled down to the 720 logical px canvas
 	get_window().size = Vector2i(1280, 720)
 	await frames(2)
@@ -83,6 +92,11 @@ func _ready() -> void:
 		return
 	await frames(3)
 	check(tc.shown, "layer is shown on a touch device")
+	check(tc.rects.has("more") and not tc.rects.has("lock_on") and not tc.rects.has("heal"), "default compact hides secondary buttons")
+	touch(7, btn("more"), true)
+	touch(7, btn("more"), false)
+	await frames(1)
+	check(tc.rects.has("lock_on") and tc.rects.has("heal"), "MORE instantly reveals secondary buttons")
 	# --- each button fires its action, release clears it
 	for id in ["attack", "dodge", "jump", "gun", "lock_on", "borrow", "heal"]:
 		touch(1, btn(id), true)
@@ -117,6 +131,94 @@ func _ready() -> void:
 	touch(4, Vector2(960, 250), false)
 	await frames(1)
 	check(Input.get_action_strength("move_forward") == 0.0 and Input.get_action_strength("move_right") == 0.0, "lifting the stick clears all movement")
+	# Browser regression: corrupt relative, overlapping fingers and pointer-derived mouse input.
+	var p_stick := Vector2(220, 380)
+	touch(11, p_stick, true)
+	drag(11, p_stick + Vector2(0, -150), Vector2(0, -150))
+	var p_cam := Vector2(860, 180)
+	touch(12, p_cam, true)
+	var start_yaw := rig.yaw
+	drag(12, p_cam + Vector2(40, 0), Vector2(1900, -999))
+	check(absf(rig.yaw - start_yaw + 40.0 * TouchSettings.cam_sens) < 0.001, "camera uses only its own positions, not corrupt browser relative")
+	var stable := rig.yaw
+	touch(13, Vector2(300, 300), true)
+	drag(13, Vector2(80, 80), Vector2(-220, -220))
+	touch(14, Vector2(1000, 190), true)
+	drag(14, Vector2(1150, 220), Vector2(150, 30))
+	touch(11, Vector2(900, 170), true) # duplicate press must never steal the stick
+	check(absf(rig.yaw - stable) < 0.001 and tc.is_camera_dragging(), "secondary fingers and duplicate press cannot rotate or steal camera")
+	await frames(1)
+	check(Input.get_action_strength("move_forward") > 0.9, "camera and extra contacts preserve held forward")
+	var mouse := InputEventMouseMotion.new()
+	mouse.relative = Vector2(800, 100)
+	mouse.device = 0
+	rig._unhandled_input(mouse)
+	mouse.device = InputEvent.DEVICE_ID_EMULATION
+	rig._unhandled_input(mouse)
+	check(absf(rig.yaw - stable) < 0.001, "synthetic and physical-looking mouse motion are ignored on touch")
+	drag(12, Vector2(120, 700), Vector2(-780, 520))
+	check(absf(rig.yaw - stable) < 0.001, "impossible coordinate jump is rebased without snapping camera")
+	drag(12, Vector2(140, 700), Vector2(20, 0))
+	check(absf(rig.yaw - stable + 20.0 * TouchSettings.cam_sens) < 0.001, "camera recovers with normal relative movement after rebase")
+	for i in [13, 14, 12]:
+		touch(i, Vector2(140, 700), false)
+	# Long sideways walk used to feed camera-relative player velocity back to yaw.
+	drag(11, Vector2(470, 380), Vector2(250, 150))
+	var before_strafe := rig.yaw
+	await frames(125)
+	check(absf(rig.yaw - before_strafe) < 0.001, "camera holds orientation during long touch-controlled strafing")
+	touch(11, Vector2(470, 380), false)
+	# Two fingers on the same button: do not release until the final one lifts.
+	touch(15, btn("attack"), true)
+	touch(16, btn("attack"), true)
+	touch(15, btn("attack"), false)
+	await frames(1)
+	check(Input.is_action_pressed("attack"), "releasing one duplicate attack contact leaves the other held")
+	touch(16, btn("attack"), false)
+	await frames(1)
+	check(not Input.is_action_pressed("attack"), "last attack contact releases")
+	# Closing More while an optional button is held releases only that option.
+	touch(17, Vector2(230, 350), true)
+	drag(17, Vector2(230, 220), Vector2(0, -130))
+	touch(18, btn("heal"), true)
+	touch(19, btn("more"), true)
+	touch(19, btn("more"), false)
+	await frames(1)
+	check(not tc.rects.has("heal") and not Input.is_action_pressed("heal") and Input.is_action_pressed("move_forward"), "closing MORE releases hidden option without clearing movement")
+	touch(17, Vector2(230, 220), false)
+	touch(18, Vector2.ZERO, false)
+	touch(20, btn("more"), true)
+	touch(20, btn("more"), false)
+	await frames(1)
+	# Exercise Godot's real viewport event routing, as well as direct synthetic
+	# input above. Move with one contact; look with the other.
+	var routed_touch := InputEventScreenTouch.new()
+	routed_touch.index = 21
+	routed_touch.position = Vector2(240, 390)
+	routed_touch.pressed = true
+	get_viewport().push_input(routed_touch)
+	var routed_cam := InputEventScreenTouch.new()
+	routed_cam.index = 22
+	routed_cam.position = Vector2(940, 180)
+	routed_cam.pressed = true
+	get_viewport().push_input(routed_cam)
+	var route_yaw := rig.yaw
+	var routed_move := InputEventScreenDrag.new()
+	routed_move.index = 21
+	routed_move.position = Vector2(240, 240)
+	get_viewport().push_input(routed_move)
+	var routed_look := InputEventScreenDrag.new()
+	routed_look.index = 22
+	routed_look.position = Vector2(990, 180)
+	get_viewport().push_input(routed_look)
+	await frames(2)
+	check(Input.is_action_pressed("move_forward") and absf(rig.yaw - route_yaw + 50.0 * TouchSettings.cam_sens) < 0.001, "viewport-routed move and look work together")
+	routed_touch.pressed = false
+	routed_cam.pressed = false
+	get_viewport().push_input(routed_touch)
+	get_viewport().push_input(routed_cam)
+	await frames(1)
+	check(not Input.is_action_pressed("move_forward") and not tc.is_camera_dragging(), "viewport-routed releases clear both controls")
 	# --- never stuck
 	touch(1, btn("attack"), true)
 	touch(2, Vector2(260, 480), true)
@@ -200,6 +302,15 @@ func _ready() -> void:
 	await frames(2)
 	check(tc.shown, "a touch shows them again")
 	TC.force = true
+	TouchSettings.aim_assist = false
+	touch(23, btn("gun"), true)
+	await frames(2)
+	var hud_check: Hud = m.get_node("Hud")
+	check(hud_check.aim_reticle.visible, "manual aim displays a subtle reticle while using gun")
+	touch(23, btn("gun"), false)
+	await frames(2)
+	check(not hud_check.aim_reticle.visible, "reticle disappears when gun is released")
+	TouchSettings.aim_assist = true
 	# --- sizes and overlap at 16:9 and 20:9
 	var hud: Hud = m.get_node("Hud")
 	hud.debug_stress()
@@ -278,6 +389,13 @@ func _ready() -> void:
 			await click(tbtn)
 			await frames(2)
 			var r0: float = float(tc.rects["attack"]["r"])
+			check(pm.aim_toggle != null and pm.compact_toggle != null, "settings exposes aim assist and compact layout")
+			await click(pm.aim_toggle)
+			check(not TouchSettings.aim_assist_enabled() and not bool(TouchSettings.to_dict()["aim_assist"]), "aim assist toggles and serializes for both input methods")
+			await click(pm.compact_toggle)
+			check(not TouchSettings.compact_controls and tc.rects.has("heal") and not tc.rects.has("more"), "full mode reveals options without MORE")
+			await click(pm.compact_toggle)
+			check(TouchSettings.compact_controls, "compact mode is restorable")
 			(pm.sliders["button_scale"] as HSlider).value = 1.08
 			(pm.sliders["opacity"] as HSlider).value = 0.5
 			(pm.sliders["stick_mm"] as HSlider).value = 13.0
@@ -298,7 +416,8 @@ func _ready() -> void:
 			if reset_btn != null:
 				await click(reset_btn)
 				await frames(2)
-				check(absf(TouchSettings.button_scale - 1.0) < 0.001 and absf(TouchSettings.opacity - 1.0) < 0.001
+				check(absf(TouchSettings.button_scale - 1.0) < 0.001 and absf(TouchSettings.opacity - float(TouchSettings.DEFAULTS["opacity"])) < 0.001
+					and TouchSettings.aim_assist_enabled() and TouchSettings.compact_controls
 					and absf(TouchSettings.stick_mm - 11.0) < 0.01 and absf(TouchSettings.cam_sens - 0.0045) < 0.00005
 					and absf(float(tc.rects["attack"]["r"]) - r0) < 0.5, "Reset to default restores the touch controls")
 			if back_btn != null:

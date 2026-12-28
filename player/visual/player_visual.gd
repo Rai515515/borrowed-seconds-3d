@@ -44,6 +44,7 @@ var weapon_node: Node3D
 var _fists: Array[BoneAttachment3D] = []
 const GUN_SHOWN_S := 0.45
 var _gun: Node3D
+var _gun_muzzle: Node3D
 var _gun_bone: int = -1
 var _gun_left: float = 0.0
 var _gun_aim: Vector3 = Vector3.FORWARD
@@ -245,7 +246,7 @@ func play_move(clip: StringName, hit_s: float, startup: float, speed: float, rec
 	if from < 0.0:
 		from = 0.0
 		speed = hit_s / maxf(startup, 0.01)
-	play(clip, speed, 0.05)
+	play(clip, speed, minf(0.09, startup * 0.65))
 	anim.seek(from, false)
 	if rec != &"" and has_clip(rec):
 		anim.queue(_key(rec))
@@ -272,11 +273,12 @@ func show_gun(aim: Vector3) -> Vector3:
 		_gun = HandGear.tick()
 		add_child(_gun)
 		_gun_bone = skeleton.find_bone("DEF-hand.L")
+		_gun_muzzle = _gun.find_child("muzzle", true, false) as Node3D
 	_gun_left = GUN_SHOWN_S
 	_gun_aim = aim
 	_gun.visible = true
 	_place_gun()
-	return (_gun.find_child("muzzle", true, false) as Node3D).global_position
+	return _gun_muzzle.global_position if is_instance_valid(_gun_muzzle) else _gun.global_position
 
 func _place_gun() -> void:
 	var hand := (skeleton.global_transform * skeleton.get_bone_global_pose(_gun_bone)).origin
@@ -318,7 +320,10 @@ func play(clip: StringName, speed: float = 1.0, blend: float = 0.08) -> void:
 		return
 	_speed = speed
 	anim.clear_queue()
-	anim.stop()
+	# Stopping EVERY previous clip discards its pose and nullifies the requested crossfade.
+	# Keep the outgoing clip playing for the blend; only restart the same one-shot.
+	if anim.current_animation == n:
+		anim.stop(true)
 	anim.play(n, blend, speed, speed < 0.0)
 	anim.speed_scale = 0.0 if _frozen else 1.0
 

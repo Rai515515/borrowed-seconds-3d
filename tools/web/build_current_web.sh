@@ -16,12 +16,12 @@ shutil.copytree(src,dst,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git',
 p=dst/'project.godot'
 s=p.read_text().replace('"4.7", "Mobile"','"4.7", "GL Compatibility"').replace('renderer/rendering_method="mobile"','renderer/rendering_method="gl_compatibility"').replace('renderer/rendering_method.mobile="mobile"','renderer/rendering_method.mobile="gl_compatibility"').replace('anti_aliasing/quality/msaa_3d=2','anti_aliasing/quality/msaa_3d=0')
 s=s.replace('textures/vram_compression/import_etc2_astc=true','textures/vram_compression/import_etc2_astc=true\ntextures/vram_compression/import_s3tc_bptc=true')
+s=s.replace('anti_aliasing/quality/msaa_3d=0','anti_aliasing/quality/msaa_3d=0\nscaling_3d/mode=0\nscaling_3d/scale=0.8\nlimits/opengl/max_lights_per_object=4')
 p.write_text(s)
 # Existing Web preset is unthreaded and tuned for browser compatibility.
 preset=dst/'export_presets.cfg'
 web=(src/'tools/web/web_preset.cfg').read_text().replace('[preset.1','[preset.0')
 web=web.replace('vram_texture_compression/for_mobile=false','vram_texture_compression/for_mobile=true')
-web=web.replace('assets/models/*/report.md, assets/third_party/quaternius_ual2/*, docs/*, tests/*, tools/*','assets/models/*/report.md, assets/models/_old_v1/*, docs/*, build/*, tests/*, tools/*')
 preset.write_text(web)
 PY
 cd "$TWIN"

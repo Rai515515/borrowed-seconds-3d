@@ -77,6 +77,10 @@ func _ready() -> void:
 		arena_count += 1
 	if waves != null:
 		spawner.waves = waves
+	# Decode and retain this mission's roster behind the scene-loading wipe on
+	# web, rather than synchronously reading each scene in the first fight.
+	if OS.has_feature("web"):
+		spawner.prime_enemy_scenes()
 	for i in range(1, arena_count * 2):
 		gates[i] = level.get_node("gate_%02d" % i)
 		gate_open[i] = false
@@ -86,6 +90,7 @@ func _ready() -> void:
 	_make_zones()
 	_make_lights()
 	_setup_streaming()
+	GraphicsQuality.configure_world(root)
 	var sp := level.get_node("spawn_player") as Node3D
 	player.global_position = sp.global_position + Vector3(0, 0.05, 0)
 	player.spawn_transform = player.global_transform
@@ -199,7 +204,7 @@ func _stream() -> void:
 	for i in _zone_nodes.size():
 		var on := absi(i - z) <= 1
 		for n in _zone_nodes[i]:
-			(n as Node3D).visible = on
+			(n as Node3D).visible = on and (not n is ReflectionProbe or GraphicsQuality.reflection_probes_enabled())
 
 # ---------- level markers ----------
 func _make_zones() -> void:
@@ -241,8 +246,8 @@ func _make_lights() -> void:
 		var col: Color = LIGHT_COLORS.get(parts[1], Color.WHITE)
 		var l := OmniLight3D.new()
 		l.light_color = col
-		l.omni_range = 7.0 if not level is ActLevel else 11.0
-		l.light_energy = 1.5 if not level is ActLevel else 2.6
+		l.omni_range = 7.0 if not level is ActLevel else 8.0
+		l.light_energy = 1.05 if not level is ActLevel else 1.35
 		l.shadow_enabled = false
 		level.add_child(l)
 		l.global_position = (n as Node3D).global_position

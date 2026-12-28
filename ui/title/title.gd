@@ -17,8 +17,8 @@ func _ready() -> void:
 		if String(n.name).begins_with("light_"):
 			var l := OmniLight3D.new()
 			l.light_color = {"cyan": Color(0.0, 0.85, 1.0), "magenta": Color(1.0, 0.15, 0.7), "amber": Color(1.0, 0.6, 0.2)}.get(String(n.name).split("_")[1], Color(0.62, 0.3, 1.0))
-			l.light_energy = 2.5
-			l.omni_range = 11.0
+			l.light_energy = 1.3
+			l.omni_range = 8.0
 			level.add_child(l)
 			l.global_position = (n as Node3D).global_position
 	var hero := (load("res://player/visual/player_visual.tscn") as PackedScene).instantiate() as PlayerVisual
@@ -31,6 +31,7 @@ func _ready() -> void:
 	add_child(cam)
 	cam.current = true
 	_build_menu()
+	GraphicsQuality.configure_world(self)
 
 func _build_menu() -> void:
 	ui = CanvasLayer.new()

@@ -16,6 +16,9 @@ var main_box: VBoxContainer
 var touch_page: VBoxContainer
 var sliders: Dictionary = {}
 var value_labels: Dictionary = {}
+var aim_toggle: Button
+var compact_toggle: Button
+var graphics_toggle: Button
 
 static func open(parent: Node) -> PauseMenu:
 	var p := PauseMenu.new()
@@ -102,7 +105,7 @@ func _ready() -> void:
 	left.add_theme_constant_override("separation", 10)
 	cols.add_child(left)
 	var resume := _button(left, "Resume" if touch_ui else "Resume (Esc)", close)
-	_button(left, "Touch controls", _open_touch_page)
+	_button(left, "Touch controls" if touch_ui else "Controls & display", _open_touch_page)
 	var in_town := get_tree().current_scene != null and "town_id" in get_tree().current_scene
 	_button(left, "Save and go to the title" if in_town else "Walk out on the job", _return_to_hub)
 	for v in [["MUSIC", "music_vol"], ["SOUND", "sound_vol"]]:
@@ -134,10 +137,11 @@ func _ready() -> void:
 	cols.add_child(right)
 	if touch_ui:   # BATCH 2 P1.5: touch hints instead of keyboard hints
 		_line(right, "Left half: drag to move.  Right half: drag to look.")
-		_line(right, "Hold BORROW to slow time.  Hold HEAL to heal.")
+		_line(right, "Hold GUN for energy stream." + (" MORE opens HEAL and LOCK." if TS.compact_controls else ""))
+		_line(right, "Hold BORROW to slow time. BORROW + ATTACK = Clock Break.")
 	else:
-		for k in [["J x4", "Slash.  J J, wait, J = flurry.  Hold J = heavy"], ["K", "Tick pistol"], ["Shift", "Dodge.  Just in time saves a second"], ["Q", "Lock on"],
-				["Q + S + J", "Launch.  In the air: helm breaker"], ["Q + W + J", "Stinger"], ["E", "Hold to borrow time"], ["F", "Hold to heal, 3 seconds"]]:
+		for k in [["J x4", "Slash.  J J, wait, J = flurry.  Hold J = heavy"], ["K (hold)", "Energy stream"], ["Shift", "Dodge.  Just in time saves a second"], ["Q", "Lock on"],
+				["Q + S + J", "Launch.  In the air: helm breaker"], ["Q + W + J", "Stinger"], ["E", "Hold to borrow time. E + hold J = Clock Break"], ["F", "Hold to heal, 3 seconds"]]:
 			_key(right, k[0], k[1])
 	for id in ShopData.MOVES:
 		var mv: Dictionary = ShopData.MOVES[id]
@@ -171,7 +175,36 @@ func _build_touch_page(root: VBoxContainer) -> void:
 	touch_page = VBoxContainer.new()
 	root.add_child(touch_page)
 	_line(touch_page, "TOUCH CONTROLS", false, 30)
-	_line(touch_page, "Drag a slider. Changes apply at once.", true, 15)
+	_line(touch_page, "Drag a slider. Compact hides extra controls under MORE.", true, 15)
+	var toggles := HBoxContainer.new()
+	toggles.add_theme_constant_override("separation", 10)
+	touch_page.add_child(toggles)
+	aim_toggle = Button.new()
+	aim_toggle.text = "Aim assist: %s" % ("On" if TS.aim_assist else "Off")
+	aim_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	aim_toggle.pressed.connect(func() -> void:
+		TS.aim_assist = not TS.aim_assist
+		_update_control_labels())
+	toggles.add_child(aim_toggle)
+	compact_toggle = Button.new()
+	compact_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	compact_toggle.pressed.connect(func() -> void:
+		TS.compact_controls = not TS.compact_controls
+		_update_control_labels()
+		_apply_touch_live())
+	toggles.add_child(compact_toggle)
+	# The graphics helper is provided by the performance workstream, when present.
+	var quality_path := "res://core/graphics_quality.gd"
+	if ResourceLoader.exists(quality_path):
+		var quality: GDScript = load(quality_path)
+		graphics_toggle = Button.new()
+		graphics_toggle.text = "Graphics: " + String(quality.label())
+		graphics_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		graphics_toggle.pressed.connect(func() -> void:
+			quality.cycle()
+			graphics_toggle.text = "Graphics: " + String(quality.label()))
+		toggles.add_child(graphics_toggle)
+	_update_control_labels()
 	for row in SLIDER_ROWS:
 		var key: String = row["key"]
 		var lim: Array = TS.LIMITS[key]
@@ -211,6 +244,12 @@ func _build_touch_page(root: VBoxContainer) -> void:
 	touch_page.add_child(back)
 	(load("res://ui/touch/touch_controls.gd") as GDScript).fit(touch_page)
 
+func _update_control_labels() -> void:
+	if aim_toggle != null:
+		aim_toggle.text = "Aim assist: %s" % ("On" if TS.aim_assist else "Off")
+	if compact_toggle != null:
+		compact_toggle.text = "Layout: %s" % ("Compact" if TS.compact_controls else "Full")
+
 func _on_slider(v: float, key: String, val_l: Label, fmt: String) -> void:
 	var c := TS.set_value(key, v)
 	val_l.text = fmt % c
@@ -218,6 +257,7 @@ func _on_slider(v: float, key: String, val_l: Label, fmt: String) -> void:
 
 func _reset_touch() -> void:
 	TS.reset()
+	_update_control_labels()
 	for key in sliders:
 		var sl: HSlider = sliders[key]
 		sl.set_value_no_signal(TS.get_value(key))

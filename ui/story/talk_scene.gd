@@ -7,7 +7,7 @@ extends CanvasLayer
 ## actors = speaker name -> the figure in the world. Somebody without a figure is a voice (radio, loudspeaker).
 signal finished
 const CHARS_PER_S := 46.0
-const BAR := 62.0
+const BAR := 39.0
 const FADE_S := 0.28
 static var fast: bool = DisplayServer.get_name() == "headless"      # tests and bots: play the cues, show nothing
 
@@ -84,7 +84,7 @@ func _ready() -> void:
 		_cam.current = true
 		var key := OmniLight3D.new()          # a soft light by the lens: faces can be read in the darkest street
 		key.light_color = Color(1.0, 0.90, 0.80)
-		key.light_energy = 1.5
+		key.light_energy = 0.8
 		key.omni_range = 4.6
 		key.shadow_enabled = false
 		_cam.add_child(key)
@@ -149,7 +149,7 @@ func _build() -> void:
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_bottom = -BAR - 14.0
-	_panel.custom_minimum_size = Vector2(820, 112)
+	_panel.custom_minimum_size = Vector2(720, 88)
 	var box := TicketBox.make(TicketBox.Kind.SLANT, Color(Ui.INK, 0.93), Color(Ui.PAPER, 0.16), Ui.TIME, Vector2(26, 12))
 	_panel.add_theme_stylebox_override("panel", box)
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -158,7 +158,7 @@ func _build() -> void:
 	row.add_theme_constant_override("separation", 18)
 	_panel.add_child(row)
 	_photo = SpeakerPhoto.new()
-	_photo.custom_minimum_size = Vector2(88, 88)
+	_photo.custom_minimum_size = Vector2(64, 64)
 	_photo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_photo)
 	var col := VBoxContainer.new()
@@ -167,9 +167,9 @@ func _build() -> void:
 	row.add_child(col)
 	_name = Ui.label("", 19, Ui.TIME, true)
 	col.add_child(_name)
-	_text = Ui.label("", 24, Ui.PAPER)
+	_text = Ui.label("", 21, Ui.PAPER)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.custom_minimum_size = Vector2(620, 62)
+	_text.custom_minimum_size = Vector2(540, 48)
 	col.add_child(_text)
 	_more = Ui.label(">", 22, Ui.BRASS, true)
 	_more.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -202,12 +202,80 @@ func _cue(what: String) -> void:
 		_shoot(what.trim_prefix("look "))
 	elif what == "wide":
 		_wide()
+	elif what == "offer_time":
+		_offer_time()
 	elif what.begins_with("pose "):
 		pose(actors.get(what.get_slice(" ", 1)), StringName(what.get_slice(" ", 2)))
 	elif what.begins_with("sound "):
 		Ambience.sound(what.trim_prefix("sound "))
 	elif cue.is_valid():
 		cue.call(what)
+
+## An authored wake-scene action in the real market, not a caption describing it.
+## This is cosmetic: TimeDebt/save values and encounter state are untouched.
+func _wrist(n: Node3D, side: String) -> Vector3:
+	var sk := n.find_child("Skeleton3D",true,false) as Skeleton3D
+	if sk != null:
+		var b := sk.find_bone("DEF-hand." + side)
+		if b >= 0: return sk.global_transform * sk.get_bone_global_pose(b).origin
+	return n.global_position + Vector3(0,0.85,0)
+
+func _offer_time() -> void:
+	if fast or not is_instance_valid(actors.get("ITO")) or not is_instance_valid(actors.get("DEXTER")):
+		return
+	var ito := actors["ITO"] as Node3D
+	var dex := actors["DEXTER"] as Node3D
+	pose(ito,&"Interact")
+	_wide()
+	var bowl := MeshInstance3D.new()
+	bowl.name = "OfferBowl"
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.15
+	bm.bottom_radius = 0.115
+	bm.height = 0.085
+	var ceramic := StandardMaterial3D.new()
+	ceramic.albedo_color = Color(0.43,0.22,0.14)
+	ceramic.roughness = 0.74
+	bm.material = ceramic
+	bowl.mesh = bm
+	add_child(bowl)
+	bowl.global_position = _wrist(ito,"R")
+	var soup := MeshInstance3D.new()
+	var liquid := CylinderMesh.new()
+	liquid.top_radius = 0.129
+	liquid.bottom_radius = 0.129
+	liquid.height = 0.012
+	var broth := StandardMaterial3D.new()
+	broth.albedo_color = Color(0.69,0.44,0.20)
+	liquid.material = broth
+	soup.mesh = liquid
+	bowl.add_child(soup)
+	soup.position.y = 0.047
+	var drop := dex.global_position.lerp(ito.global_position,0.22) + Vector3.UP*0.10
+	var orb := MeshInstance3D.new()
+	orb.name = "OfferPulse"
+	var pulse := SphereMesh.new()
+	pulse.radius = 0.07
+	pulse.height = 0.14
+	var tint := StandardMaterial3D.new()
+	tint.albedo_color = Color(0.32,0.78,0.85)
+	tint.emission_enabled = true
+	tint.emission = tint.albedo_color
+	tint.emission_energy_multiplier = 0.65
+	pulse.material = tint
+	orb.mesh = pulse
+	add_child(orb)
+	orb.visible = false
+	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(bowl,"global_position",drop,0.68).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(orb): orb.visible = true
+		Ambience.sound("give"))
+	tw.tween_method(func(k: float) -> void:
+		if not is_instance_valid(ito) or not is_instance_valid(dex) or not is_instance_valid(orb): return
+		orb.global_position = _wrist(ito,"L").lerp(_wrist(dex,"L"),k) + Vector3.UP*sin(k*PI)*0.14,0.0,1.0,0.95)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(orb): orb.queue_free())
 
 func _next() -> void:
 	index += 1
@@ -262,14 +330,12 @@ func _shoot(who: String) -> void:
 		_voices += 1
 		if _last_face == "" or not actors.has(_last_face):       # a voice: watch whoever is listening
 			_shoot(actors.keys()[0])
-		elif _voices % 3 == 0:                                   # ...and look at him from the other side now and then
-			var same := _last_face
-			_side[same] = -float(_side.get(same, 0.52))
-			_last_face = ""
-			_shoot(same)
+		elif _voices % 3 == 0:                                   # radio takes us to a contextual wide, not a reversed axis
+			_wide()
 		return
 	if who == _last_face:
 		return
+	_cam.fov = 40.0
 	var me := actors[who] as Node3D
 	var head := head_of(me)
 	var other := head + Vector3(0, 0, 3)
@@ -314,8 +380,9 @@ static func head_height(n: Node3D) -> float:
 	return clampf((head_of(n).y - n.global_position.y) / 1.62, 0.6, 2.2)
 
 func _wide() -> void:
-	if _cam == null:
+	if _cam == null or actors.is_empty():
 		return
+	_cam.fov = 48.0
 	var mid := Vector3.ZERO
 	for n in actors:
 		mid += head_of(actors[n])

@@ -456,9 +456,7 @@ func play_memory(after: Callable) -> bool:
 func _film(path: String, captions: Array, then: Callable) -> void:
 	var mem := (load(path) as PackedScene).instantiate() as MemoryPlayer
 	mem.captions = captions
-	Music.scene("morning" if path.contains("ending") else "memory")
 	mem.finished.connect(func(_skipped: bool) -> void:
-		Music.scene_over()
 		Ambience.scene_over()
 		then.call())
 	mc.add_child(mem)

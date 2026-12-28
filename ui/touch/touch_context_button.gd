@@ -9,6 +9,7 @@ const TouchSettingsRef := preload("res://data/touch/touch_settings.gd")
 var force_show: bool = false      # tests set this: headless has no touchscreen
 
 func _ready() -> void:
+	add_to_group("touch_context_buttons")
 	layer = 12
 	button = Button.new()
 	button.visible = false

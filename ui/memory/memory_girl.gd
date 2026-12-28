@@ -1,4 +1,5 @@
 extends Node3D
+var sky := Color(0.40, 0.54, 0.59)
 ## Memory 2: the girl on the ledge (order 7.1), laughing over her shoulder.
 func _ready() -> void:
 	add_child(figure("res://assets/models/vignettes/bs3d_npc_memory_girl.glb", &"B3_Rooftop_Laugh", Vector3(0, 0.596, -1.83), PI))
