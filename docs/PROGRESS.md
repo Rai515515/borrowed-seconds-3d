@@ -1281,3 +1281,11 @@ ALL TESTS PASSED
 - `test_story`: PASS.
 - Godot 4.7.2 export v3 exit 0; editor diagnostic/teardown reports remain documented. The actual title and prologue boot from the exported game pack. Published public v3 and verified its manifest without authentication.
 - No human 3D rendering, sound, frame-rate or Android installation verification. Do not claim full release certification.
+
+## 2026-12-28 — unified Borrowed Seconds interface and atmosphere
+- Owner requested a whole-game visual polish. Keep the existing original art, approved story, music, game controls and balancing. Refined the existing pawn-ticket / clock visual language with blackened brass, warm paper, cyan time, red debt and separate violet glitch accents.
+- Title screen has its own city-network identifier and clock mark; shared terminal panels, button states, registration marks and title cards use the same visual vocabulary. Rows fit their name/description without colliding with prices or upgrade pips; full descriptions remain available on hover. Selected shop tabs and insufficient funds are legible without relying on dimming alone.
+- Health and rank dials, quarter markers, timer wording, debt threshold and active-glitch indication, touch icons, town credits and actual tower display. Interaction prompts use the project's typeface; the debt screen pulses more gently. Conversations and all nine cinematic overlays use matching archive/signal furniture. No story captions were changed.
+- Browser load screen now uses an original CSS ledger/clock treatment, preserves Godot's real progress/error controls, includes the first-download note and honors reduced-motion preference.
+- Exact Godot 4.7.2 tests: title start exit 0; sim_ui_polish PASS; sim_hud PASS (zero overlaps; pop text max 27.3 px); sim_touch PASS; sim_memory PASS; sim_story_films PASS (9 films, 79 captions); sim_talk PASS; sim_towns PASS (all three towns, shops and side jobs). Browser loading shell tests: 2 PASS.
+- Native renderer unchanged. Cloud 3D rendering and audio still unavailable; these are automated behavioral/layout tests, not proof of final visual quality or release certification. Prior full-suite dummy-renderer reports remain documented.

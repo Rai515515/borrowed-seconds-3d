@@ -28,7 +28,8 @@ func _draw() -> void:
 	var col := Standing.COLORS[step]
 	if fell and kick > 0.0:
 		c += Vector2(sin(kick * 60.0) * 5.0 * kick, 0)
-	draw_circle(c, r + 4.0, Color(Ui.INK, 0.78))
+	draw_circle(c, r + 4.0, Color(Ui.INK, 0.92))
+	draw_arc(c, r + 5.5, 0, TAU, 56, Color(Ui.BRASS, 0.45), 1.0, true)
 	var seg := TAU / Standing.STEPS
 	for i in Standing.STEPS:
 		var a := -PI / 2 + seg * i + 0.05

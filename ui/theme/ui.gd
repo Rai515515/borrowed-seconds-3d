@@ -8,7 +8,9 @@ const SEAL: Texture2D = preload("res://assets/ui/seal.png")
 const GUILLOCHE: Texture2D = preload("res://assets/ui/guilloche.png")
 const PAPER_TEX: Texture2D = preload("res://assets/ui/paper.png")
 const INK := Color(0.050, 0.040, 0.085)        # night
-const INK2 := Color(0.115, 0.095, 0.165)
+const INK2 := Color(0.105, 0.085, 0.150)
+const STEEL := Color(0.20, 0.18, 0.27) # blackened clockwork
+const GLITCH := Color(0.86, 0.42, 1.0) # debt distortion, distinct from ordinary red debt
 const PAPER := Color(0.935, 0.885, 0.775)      # ticket paper: all reading text
 const DIM := Color(0.66, 0.62, 0.62)
 const BRASS := Color(0.93, 0.70, 0.30)         # money, what to do next
@@ -30,14 +32,18 @@ static func install() -> void:
 	_done = true
 	var K := TicketBox.Kind.SLANT
 	var pad := Vector2(18, 7)
-	th.set_stylebox("normal", "Button", TicketBox.make(K, Color(INK2, 0.94), Color(PAPER, 0.20), Color.TRANSPARENT, pad))
-	th.set_stylebox("hover", "Button", TicketBox.make(K, PAPER, Color.TRANSPARENT, BRASS, pad))
-	th.set_stylebox("focus", "Button", TicketBox.make(K, PAPER, Color.TRANSPARENT, BRASS, pad))
+	# Buttons read as stamped ledger controls, not stock widgets.
+	th.set_stylebox("normal", "Button", TicketBox.make(K, Color(INK2, 0.97), Color(BRASS, 0.34), Color(BRASS, 0.58), pad))
+	th.set_stylebox("hover", "Button", TicketBox.make(K, PAPER, BRASS, TIME, pad))
+	th.set_stylebox("focus", "Button", TicketBox.make(K, PAPER, BRASS, TIME, pad))
 	th.set_stylebox("pressed", "Button", TicketBox.make(K, BRASS, Color.TRANSPARENT, PAPER, pad))
-	th.set_stylebox("disabled", "Button", TicketBox.make(K, Color(INK2, 0.45), Color(PAPER, 0.10), Color.TRANSPARENT, pad))
+	th.set_stylebox("disabled", "Button", TicketBox.make(K, Color(INK2, 0.68), Color(PAPER, 0.19), Color(STEEL, 0.65), pad))
 	for c in [["font_color", PAPER], ["font_hover_color", INK], ["font_focus_color", INK], ["font_pressed_color", INK], ["font_hover_pressed_color", INK], ["font_disabled_color", Color(PAPER, 0.38)]]:
 		th.set_color(c[0], "Button", c[1])
 	th.set_color("font_color", "Label", PAPER)
+	th.set_color("font_disabled_color", "Label", DIM)
+	th.set_constant("separation", "HBoxContainer", 10)
+	th.set_constant("separation", "VBoxContainer", 6)
 	th.set_stylebox("panel", "PanelContainer", ticket(BRASS))
 	var track := StyleBoxFlat.new()
 	track.bg_color = Color(PAPER, 0.22)
@@ -55,7 +61,8 @@ static func ticket(accent: Color) -> TicketBox:
 	b.content_margin_bottom = 20
 	b.shadow = 7.0
 	b.print_tex = GUILLOCHE
-	b.print_col = Color(accent, 0.30)
+	b.print_col = Color(accent, 0.25)
+	b.etched = true
 	b.print_px = 760.0
 	return b
 
@@ -63,6 +70,7 @@ static func receipt() -> TicketBox:
 	var b := TicketBox.make(TicketBox.Kind.RECEIPT, PAPER, Color.TRANSPARENT, Color.TRANSPARENT, Vector2(26, 20))
 	b.shadow = 7.0
 	b.print_tex = PAPER_TEX
+	b.etched = true
 	return b
 
 static func bar(fill_c: Color, back: bool) -> TicketBox:
@@ -72,12 +80,13 @@ static func bar(fill_c: Color, back: bool) -> TicketBox:
 
 ## Speech: a dark slip with the speaker's colour down the side.
 static func slip() -> TicketBox:
-	var b := TicketBox.make(TicketBox.Kind.SLANT, Color(INK, 0.88), Color(PAPER, 0.14), TIME, Vector2(24, 11))
+	var b := TicketBox.make(TicketBox.Kind.SLANT, Color(INK, 0.95), Color(TIME, 0.28), TIME, Vector2(24, 11))
 	return b
 
 ## A line that has to be read over bright neon: dark plate, coloured edge.
 static func plate(l: Label, accent: Color) -> void:
-	var b := TicketBox.make(TicketBox.Kind.SLANT, Color(INK, 0.74), Color.TRANSPARENT, accent, Vector2(16, 5))
+	var b := TicketBox.make(TicketBox.Kind.SLANT, Color(INK, 0.90), Color(accent, 0.24), accent, Vector2(16, 5))
+	b.etched = true
 	b.content_margin_right = 26
 	b.max_lean = 16.0
 	b.accent_w = 4.0
@@ -133,10 +142,13 @@ static func style(l: Control, size: int, col: Color = PAPER, title: bool = false
 ## A screen over the game: darkened street, one ticket in the middle. Returns the column to fill.
 static func modal(layer: CanvasLayer, panel: PanelContainer, accent: Color, min_size: Vector2, gap: int = 10) -> VBoxContainer:
 	var shade := ColorRect.new()
-	shade.color = Color(INK, 0.62)
+	shade.color = Color(INK, 0.76)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(shade)
+	# Peripheral registration marks. No extra full-screen shader or input interception.
+	shade.draw.connect(func() -> void: ledger_frame(shade, accent))
+	shade.resized.connect(shade.queue_redraw)
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -200,3 +212,33 @@ static func text(c: CanvasItem, f: Font, at: Vector2, s: String, size: int, col:
 	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	c.draw_string(f, at - Vector2(w * 0.5 * align, 0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 	return w
+
+## Fit a custom-drawn label to a fixed column. Return full text if it fits,
+## otherwise shrink before eliding. The three dots are in the game's own font.
+static func fit_line(f: Font, words: String, width: float, preferred: int, minimum: int = 14) -> Array:
+	var fs := preferred
+	while fs > minimum and f.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+		fs -= 1
+	if f.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= width:
+		return [words, fs]
+	var dots := "..."
+	if f.get_string_size(dots, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+		return ["", fs]
+	var clipped := words
+	while not clipped.is_empty() and f.get_string_size(clipped + dots, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+		clipped = clipped.left(clipped.length() - 1)
+	return [clipped.strip_edges() + dots, fs]
+
+## Blackened-brass registration brackets used by terminal and cinematic
+## surfaces. The center is deliberately clear so artwork and text can breathe.
+static func ledger_frame(c: Control, accent: Color, inset: float = 17.0) -> void:
+	var sz := c.size
+	if sz.x < 72 or sz.y < 72:
+		return
+	var edge := Color(accent, 0.38)
+	for sx in [-1.0, 1.0]:
+		for sy in [-1.0, 1.0]:
+			var at := Vector2(inset if sx < 0.0 else sz.x - inset, inset if sy < 0.0 else sz.y - inset)
+			var d := Vector2(-sx, -sy)
+			c.draw_polyline(PackedVector2Array([at + Vector2(d.x * 30, 0), at, at + Vector2(0, d.y * 30)]), edge, 1.5, true)
+			c.draw_line(at + Vector2(d.x * 5, d.y * 5), at + Vector2(d.x * 13, d.y * 5), accent, 2.0, true)

@@ -38,4 +38,9 @@ func _draw() -> void:
 			y = [0.0, -0.18, 0.75, -0.62, 0.22, 0.0][int((q - 0.40) / 0.22 * 5.99)]
 		pts.append(Vector2(x, h * 0.5 - y * h * 0.5))
 		x += 3.0
-	draw_polyline(pts, Color(Ui.INK, 0.55), 2.0, true)
+	draw_polyline(pts, Color(Ui.INK, 0.61), 2.0, true)
+	# Small quarter marks make the threshold readable without relying on colour.
+	for i in range(1, 4):
+		var at := w * i / 4.0
+		if at < end:
+			draw_line(Vector2(at, 2), Vector2(at, h - 2), Color(Ui.INK, 0.26), 1.0, true)

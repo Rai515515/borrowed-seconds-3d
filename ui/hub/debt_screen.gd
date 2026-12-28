@@ -2,10 +2,10 @@ class_name DebtScreen
 extends Control
 ## 256x384 screen texture for the Debt clock tower (Draft 3 H11): SECONDS / DEBT / CHIPS / best rank.
 ## Style follows hub_display_placeholder.png; Debt > 0 makes the whole screen flicker magenta.
-const BG := Color8(4, 10, 20)
-const CYAN := Color8(0, 230, 255)
-const MAGENTA := Color8(255, 40, 160)
-const AMBER := Color8(255, 170, 40)
+const BG := Ui.INK
+const CYAN := Ui.TIME
+const MAGENTA := Ui.DEBT
+const AMBER := Ui.BRASS
 const WHITE := Color(1, 1, 1)
 var sec_value: Label
 var debt_value: Label
@@ -39,8 +39,15 @@ func _label(y: float, h: float, font: int, col: Color) -> Label:
 	return l
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 256, 384), CYAN)
-	draw_rect(Rect2(6, 6, 244, 372), BG)
+	draw_rect(Rect2(0, 0, 256, 384), AMBER)
+	draw_rect(Rect2(5, 5, 246, 374), BG)
+	draw_rect(Rect2(10, 10, 236, 364), Color(CYAN, 0.45), false, 1.0)
+	Ui.text(self, Ui.TITLE, Vector2(128, 21), "TOWER / LEDGER", 13, AMBER, 1)
+	for y in [118, 226, 278, 332]:
+		draw_line(Vector2(24, y), Vector2(232, y), Color(AMBER, 0.38), 1.0)
+	for i in 19:
+		draw_rect(Rect2(24 + i * 11.0, 346, 3 if i % 3 == 0 else 1, 16), Color(CYAN, 0.65))
+	Ui.ledger_frame(self, AMBER, 14)
 
 func _best_rank() -> String:
 	var best := ""
@@ -71,7 +78,7 @@ func _refresh() -> void:
 func _process(delta: float) -> void:
 	if TimeDebt.debt > 0.001:
 		_flicker_t += delta
-		modulate = WHITE.lerp(Color(1.0, 0.25, 0.75), 0.55 + 0.45 * absf(sin(_flicker_t * 14.0)))
+		modulate = WHITE.lerp(Color(1.0, 0.48, 0.66), 0.35 + 0.12 * sin(_flicker_t * 2.0))
 	else:
 		_flicker_t = 0.0
 		modulate = WHITE

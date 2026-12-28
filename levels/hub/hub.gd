@@ -281,10 +281,11 @@ func _make_prompt() -> void:
 	prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	prompt.no_depth_test = true
 	prompt.fixed_size = true
+	prompt.font = Ui.TITLE
 	prompt.font_size = 30
 	prompt.outline_size = 10
 	prompt.pixel_size = 0.0022
-	prompt.modulate = Color(1.0, 0.95, 0.7)
+	prompt.modulate = Ui.BRASS
 	prompt.outline_modulate = Color(0, 0, 0, 0.95)
 	prompt.visible = false
 	add_child(prompt)
@@ -340,7 +341,7 @@ func _set_prompt(t: Dictionary) -> void:
 		return
 	_prompt_target = t
 	var n := t["node"] as Node3D
-	prompt.text = "E  " + String(t["label"])
+	prompt.text = ("E  /  " if not DisplayServer.is_touchscreen_available() else "") + String(t["label"])
 	prompt.global_position = n.global_position + Vector3(0, float(t["height"]), 0)
 	prompt.visible = true
 	touch_btn.show_prompt(String(t["label"]))
@@ -604,11 +605,12 @@ func _make_overtime_counter() -> void:
 	l.global_position = m.global_position + m.global_transform.basis.z * 0.04
 	l.global_rotation = m.global_rotation
 	l.text = "BEST FLOOR\n%d" % Save.model.best_floor
+	l.font = Ui.TITLE
 	l.font_size = 48
 	l.pixel_size = 0.004
 	l.outline_size = 12
 	l.outline_modulate = Color(0, 0, 0, 0.95)
-	l.modulate = Color(1.0, 0.45, 0.7)
+	l.modulate = Ui.GLITCH
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _play_overtime_rise() -> void:

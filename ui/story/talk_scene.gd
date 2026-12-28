@@ -41,6 +41,7 @@ var _more: Label
 var _black: ColorRect
 var _bars: Array[ColorRect] = []
 var _skip: Button
+var _channel: Label
 var _pressed: Dictionary = {}
 
 static func play(parent: Node, what: Array, who: Dictionary = {}, places: Array = [], on_cue: Callable = Callable()) -> TalkScene:
@@ -136,7 +137,7 @@ func _set_stage() -> void:
 func _build() -> void:
 	for top in [true, false]:
 		var b := ColorRect.new()
-		b.color = Color(0.01, 0.01, 0.02)
+		b.color = Color(Ui.INK, 0.96)
 		b.set_anchors_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
 		b.offset_bottom = BAR if top else 0.0
 		b.offset_top = 0.0 if top else -BAR
@@ -173,6 +174,10 @@ func _build() -> void:
 	_more = Ui.label(">", 22, Ui.BRASS, true)
 	_more.size_flags_vertical = Control.SIZE_SHRINK_END
 	row.add_child(_more)
+	_channel = Ui.label("CITY / CONVERSATION", 17, Ui.BRASS, true)
+	_channel.position = Vector2(28, 16)
+	_channel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_channel)
 	_skip = Button.new()
 	_skip.text = "SKIP"
 	_skip.focus_mode = Control.FOCUS_NONE
@@ -219,6 +224,8 @@ func _next() -> void:
 	var who: String = lines[index][0]
 	_panel.visible = true
 	_name.text = who
+	_channel.text = "WRIST / SIGNAL" if who != "" and not actors.has(who) else "CITY / CONVERSATION"
+	_channel.add_theme_color_override("font_color", Ui.voice(who) if who != "" else Ui.BRASS)
 	_name.visible = who != ""
 	_name.add_theme_color_override("font_color", Ui.voice(who))
 	(_panel.get_theme_stylebox("panel") as TicketBox).accent = Ui.voice(who) if who != "" else Ui.DIM

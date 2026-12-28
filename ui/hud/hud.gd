@@ -56,7 +56,8 @@ func _ready() -> void:
 	add_child(fx)
 	# --- the Dial and health (top-left) ---
 	var plate := Panel.new()          # keeps names and numbers readable over bright signs
-	var pb := TicketBox.make(TicketBox.Kind.SLANT, Color(Ui.INK, 0.66))
+	var pb := TicketBox.make(TicketBox.Kind.SLANT, Color(Ui.INK, 0.86), Color(Ui.BRASS, 0.40), Ui.BRASS)
+	pb.etched = true
 	plate.add_theme_stylebox_override("panel", pb)
 	plate.position = Vector2(64, 10)
 	plate.size = Vector2(312, 100)
@@ -88,6 +89,8 @@ func _ready() -> void:
 	todo.add_theme_constant_override("separation", 0)
 	add_child(todo)
 	wave_label = _label("", 16)
+	Ui.plate(wave_label, Ui.TIME)
+	wave_label.visible = false
 	todo.add_child(wave_label)
 	perf_label = _label("", 14)
 	perf_label.set_anchors_preset(Control.PRESET_CENTER_LEFT)
@@ -132,10 +135,11 @@ func _ready() -> void:
 	banner.visible = false
 	add_child(banner)
 	# --- help (bottom) ---
-	help_label = _label("WASD move  Space jump  J attack  K Tick (hold)  Shift dodge  Q lock / switch  E overclock  F heal  Esc pause  arrows/mouse camera   |   F2 training", 14)
+	help_label = _label("WASD MOVE   SPACE JUMP   J ATTACK   K TICK   SHIFT DODGE   Q LOCK   E BORROW   F HEAL   R SWITCH   ESC PAUSE", 14)
 	help_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	help_label.position = Vector2(16, -28)
-	help_label.modulate = Color(1, 1, 1, 0.55)
+	help_label.modulate = Color(1, 1, 1, 0.80)
+	Ui.plate(help_label, Ui.BRASS)
 	help_label.visible = not DisplayServer.is_touchscreen_available()   # keyboard hints mean nothing on a phone
 	add_child(help_label)
 	# --- clear panel ---
@@ -299,12 +303,17 @@ func _update_time(delta: float) -> void:
 	_t += delta
 	var debt := TimeDebt.debt
 	var owing := debt > 0.05
-	var txt := "YOU OWE  %.1f / %d" % [debt, int(TimeDebt.credit_line)] if owing else "SECONDS"
-	if TimeDebt.overclock:
-		txt += "   BORROWING"
+	var glitched := debt >= TimeDebt.PURPLE_AT and TimeDebt.glitch_radius > 0.0
+	var txt := "DEBT  %.1f / %d" % [debt, int(TimeDebt.credit_line)] if owing else "SECONDS  /  %d" % int(TimeDebt.max_seconds)
+	if glitched:
+		txt += "  /  GLITCH"
+	elif TimeDebt.overclock:
+		txt += "  /  BORROW"
+	elif owing and TimeDebt.noticed:
+		txt += "  /  LIMIT"
 	if sec_label.text != txt:
 		sec_label.text = txt
-		sec_label.add_theme_color_override("font_color", Ui.DEBT if owing else (Ui.BRASS if TimeDebt.overclock else Ui.TIME))
+		sec_label.add_theme_color_override("font_color", Ui.GLITCH if glitched else (Ui.DEBT if owing else (Ui.BRASS if TimeDebt.overclock else Ui.TIME)))
 	dial.queue_redraw()
 	fx.step(delta, player.health if player != null and is_instance_valid(player) else null)
 	buffs.queue_redraw()
@@ -406,6 +415,7 @@ func _apply_modal() -> void:
 
 func set_wave_text(text: String) -> void:
 	wave_label.text = text
+	wave_label.visible = text != ""
 
 func show_clear(text: String) -> void:
 	clear_text.text = text

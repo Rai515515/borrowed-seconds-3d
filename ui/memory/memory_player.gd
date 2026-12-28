@@ -48,6 +48,8 @@ var _was_paused := false
 var _cam: Camera3D
 var _fade: ColorRect
 var _hint: Label
+var _archive: Label
+var _progress: Label
 
 func _ready() -> void:
 	layer = 60
@@ -139,6 +141,22 @@ func _build() -> void:
 	_cap.offset_right = -160
 	_cap.offset_bottom = -64
 	add_child(_cap)
+	# The story is unchanged; the overlay uses the same etched ledger plates
+	# as dialogue and menus and never reveals a future plot event.
+	var film := scene_file_path.get_file().get_basename()
+	var heading := "CITY / RECORD" if film == "prologue" else ("LEDGER / AFTERWORD" if film.begins_with("ending") else "MEMORY / ARCHIVE")
+	_archive = Ui.label(heading, 17, Ui.BRASS, true)
+	Ui.plate(_archive, Ui.BRASS)
+	_archive.position = Vector2(26, 20)
+	_archive.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_archive)
+	_progress = Ui.label("", 15, Ui.DIM, true)
+	_progress.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_progress.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_progress.offset_left = 26
+	_progress.offset_bottom = -12
+	_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_progress)
 	var hint := Label.new()
 	_hint = hint
 	hint.text = "tap / key: next    hold / Esc: skip"
@@ -203,6 +221,10 @@ func _update() -> void:
 			set_node.caption_shown(i)
 	_fade.color.a = 1.0 - clampf(minf(t, duration_s - t) / FADE_S, 0.0, 1.0)
 	_cap.modulate.a = 1.0 - _fade.color.a
+	_archive.modulate.a = _cap.modulate.a
+	_progress.modulate.a = _cap.modulate.a
+	if not captions.is_empty():
+		_progress.text = "RECORD  %02d / %02d" % [maxi(_shown + 1, 1), captions.size()]
 
 ## The next line, or the end when this was the last.
 func advance() -> void:

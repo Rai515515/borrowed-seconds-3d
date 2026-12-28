@@ -6,12 +6,14 @@ const TS := preload("res://data/touch/touch_settings.gd")
 static func paint(cv: CanvasItem, id: StringName, c: Vector2, r: float, down: bool, op: float, name: String) -> void:
 	var up := TS.COLOR_BTN_UP
 	cv.draw_circle(c, r, Color(Ui.BRASS, 0.85 * op) if down else Color(up, maxf(float(TS.ALPHA["btn_fill_up"]), 0.42) * op))
-	var ring := Color({&"borrow": Ui.DEBT, &"heal": Ui.LIFE, &"attack": Ui.PAPER}.get(id, Ui.PAPER), 0.85 * op)
+	var borrow_col := Ui.TIME if TimeDebt.debt <= 0.05 else Ui.DEBT
+	var ring := Color({&"borrow": borrow_col, &"heal": Ui.LIFE, &"attack": Ui.BRASS, &"gun": Ui.BRASS, &"lock_on": Ui.TIME, &"dodge": Ui.TIME}.get(id, Ui.PAPER), 0.92 * op)
+	cv.draw_arc(c, maxf(r - 6.0, 2.0), 0, TAU, 40, Color(ring, 0.25 * op), 1.0, true)
 	cv.draw_arc(c, r - 1.5, 0, TAU, 48, ring, 2.0, true)
 	for i in 12:
 		var d := Vector2.from_angle(TAU * i / 12.0)
 		cv.draw_line(c + d * (r - 4), c + d * (r - (r * 0.17 if i % 3 == 0 else r * 0.11)), Color(ring, ring.a * 0.7), 1.5, true)
-	var ink := Color(Ui.INK if down else Ui.PAPER, op)
+	var ink := Color(Ui.INK if down else Color(Ui.PAPER).lerp(ring, 0.24), op)
 	var k := r * 0.40
 	_icon(cv, id, c + Vector2(0, 0 if id == &"pause" else -r * 0.13), k, ink, maxf(r * 0.085, 2.0), op, down)
 	if id != &"pause":

@@ -204,6 +204,79 @@ def inject_loader(html: str) -> str:
     return html[:match.start()] + insertion + html[match.start():]
 
 
+# The browser's first impression belongs to the game, not a generic engine
+# splash. Keep the original canvas, progress element and error notice IDs.
+BRAND_CSS = '''
+<style id="bs-ledger-style">
+#status {
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at 20% 30%, #173041 0%, transparent 54%),
+              radial-gradient(ellipse at 90% 75%, #351d37 0%, transparent 40%),
+              repeating-linear-gradient(0deg, transparent 0 39px, #edb34d13 40px),
+              #0d0a16;
+  color: #eee2c6; padding: 24px; text-align: center;
+  font-family: system-ui, sans-serif; gap: 14px;
+}
+#status-splash { display: none !important; }
+.bs-load-card {
+  box-sizing: border-box; width: min(540px, 100%);
+  border: 1px solid #b58a4b; border-top: 4px solid #edb34d;
+  padding: clamp(20px, 5vw, 38px); background: #0d0a16ed;
+  box-shadow: 8px 8px 0 #0007; position: relative;
+}
+.bs-load-card::before,.bs-load-card::after {
+  content: ""; position: absolute; width: 12px; height: 12px;
+  border: 1px solid #4de6f7; background: #0d0a16; top: 11px;
+}
+.bs-load-card::before { left: 11px; } .bs-load-card::after { right: 11px; }
+.bs-clock {
+  display: block; width: 72px; height: 72px; border: 2px solid #edb34d;
+  border-radius: 50%; margin: 2px auto 20px; position: relative;
+  background: repeating-conic-gradient(#4de6f7 0deg 2deg,transparent 2deg 30deg);
+  box-shadow: inset 0 0 0 7px #0d0a16,0 0 0 5px #edb34d18;
+}
+.bs-clock::before {content:"";position:absolute;inset:11px;border-radius:50%;background:#0d0a16;}
+.bs-clock::after {content:"";position:absolute;left:calc(50% - 1px);top:12px;width:2px;height:calc(50% - 12px);
+  background:#ff4566;transform-origin:50% 100%;animation:ledger-tick 12s steps(12,end) infinite;}
+@keyframes ledger-tick {to {transform:rotate(360deg);}}
+.bs-network {color:#4de6f7;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:650;}
+.bs-title {margin:.5em 0 .35em;font-size:clamp(26px,6vw,48px);line-height:.97;letter-spacing:-.04em;font-weight:850;}
+.bs-title span {display:block;color:#edb34d;}
+.bs-tag {color:#edb34d;font-size:14px;letter-spacing:.1em;text-transform:uppercase;}
+.bs-loading-copy {font-size:14px;line-height:1.45;color:#c9c1b8;margin:16px 0 0;}
+#status-progress {position:relative;left:auto;right:auto;bottom:auto;width:min(540px,100%);
+  height:12px;margin:0 auto;appearance:none;border:1px solid #b58a4b;background:#191529;color:#4de6f7;}
+#status-progress::-webkit-progress-bar {background:#191529;}
+#status-progress::-webkit-progress-value {background:linear-gradient(90deg,#167b91,#4de6f7);}
+#status-progress::-moz-progress-bar {background:linear-gradient(90deg,#167b91,#4de6f7);}
+#status-notice {box-sizing:border-box;position:relative;width:min(540px,100%);margin:0;
+  background:#241322;border:1px solid #ff4566;border-left:4px solid #ff4566;border-radius:0;color:#eee2c6;}
+#status-notice::before {content:"PLAYBACK NOTICE";display:block;color:#ff8ba0;font-size:12px;font-weight:700;letter-spacing:.12em;margin-bottom:8px;}
+#status:has(#status-notice[style*="block"]) .bs-loading-copy {display:none;}
+@media (max-height: 420px) { .bs-clock {width:42px;height:42px;margin-bottom:10px;} .bs-load-card {padding:14px;} .bs-loading-copy {margin-top:8px;} }
+@media (prefers-reduced-motion: reduce) {.bs-clock::after {animation:none;}}
+</style>
+'''
+BRAND_MARKUP = '''
+<div class="bs-load-card" aria-label="Borrowed Seconds loading screen">
+  <span class="bs-clock" aria-hidden="true"></span>
+  <div class="bs-network">Clock Tower / Civil Time Network</div>
+  <div class="bs-title">BORROWED <span>SECONDS</span></div>
+  <div class="bs-tag">Every second has a price</div>
+  <p class="bs-loading-copy">Opening the city record.<br>First load is about 237 MiB. Keep this tab open.</p>
+</div>
+'''
+
+def inject_brand(html: str) -> str:
+    if 'id="bs-ledger-style"' in html:
+        raise ValueError("Browser identity is already installed")
+    if '</head>' not in html or '<div id="status">' not in html or 'id="status-progress"' not in html:
+        raise ValueError("Unexpected Godot web template; refuse to replace loading UI")
+    return html.replace('</head>', BRAND_CSS + '\n</head>', 1).replace(
+        '<div id="status">', '<div id="status">' + BRAND_MARKUP, 1
+    ).replace('<progress id="status-progress">', '<progress id="status-progress" aria-label="Loading game data">', 1)
+
+
 def package(source: Path, output: Path) -> None:
     source, output = source.resolve(), output.resolve()
     if source == output or source in output.parents or output in source.parents:
@@ -232,7 +305,7 @@ def package(source: Path, output: Path) -> None:
 
         if manifest["files"]:
             html_file = stage / "index.html"
-            html_file.write_text(inject_loader(html_file.read_text(encoding="utf-8")), encoding="utf-8")
+            html_file.write_text(inject_brand(inject_loader(html_file.read_text(encoding="utf-8"))), encoding="utf-8")
         serialized = json.dumps(manifest, ensure_ascii=True, separators=(",", ":"), sort_keys=True)
         (stage / LOADER_NAME).write_text(LOADER.replace("__MANIFEST__", serialized), encoding="utf-8")
         (stage / MANIFEST_NAME).write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")

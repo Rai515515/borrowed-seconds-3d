@@ -35,7 +35,8 @@ func _ready() -> void:
 	tabs.visible = _tabbed()
 	for i in TABS.size():
 		var b := Button.new()
-		b.text = TABS[i]
+		b.text = TABS[i].to_upper()
+		b.toggle_mode = true
 		b.custom_minimum_size = Vector2(230, 36)
 		b.pressed.connect(show_tab.bind(i))
 		tabs.add_child(b)
@@ -93,10 +94,14 @@ func row_for(id: String) -> TicketRow:
 	r.icon_tex = Ui.picture(id)
 	if price < 0:
 		r.note_col = Ui.LIFE
+	elif price > m.chips:
+		r.note_col = Ui.DEBT
 	return r
 
 func show_tab(t: int) -> void:
 	tab = t
+	for i in tab_buttons.size():
+		tab_buttons[i].set_pressed_no_signal(i == t)
 	for c in list.get_children():
 		list.remove_child(c)
 		c.queue_free()
@@ -104,7 +109,7 @@ func show_tab(t: int) -> void:
 		var b := row_for(id)
 		b.set_meta("id", id)
 		var p: int = Save.model.price(id)
-		b.modulate = Color(1, 1, 1, 1.0 if p < 0 or p <= Save.model.chips else 0.5)
+		b.modulate = Color(1, 1, 1, 1.0 if p < 0 or p <= Save.model.chips else 0.82)
 		b.pressed.connect(purchase.bind(id))
 		list.add_child(b)
 	chips_label.text = "%d CHIPS" % Save.model.chips

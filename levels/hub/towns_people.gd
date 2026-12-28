@@ -37,7 +37,7 @@ func setup(h: Node, town_id: String) -> void:
 		l.pixel_size = 0.005
 		l.outline_size = 24
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		l.modulate = Color(1.0, 0.8, 0.25)
+		l.modulate = Ui.BRASS
 		hub.add_child(l)
 		l.global_position = n.global_position + Vector3(0, 2.6 * float(p.get("scale", 1.0)), 0)
 		marks[p["id"]] = l

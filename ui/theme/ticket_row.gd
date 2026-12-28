@@ -22,7 +22,7 @@ static func make(t: String, s: String = "", n: String = "", h: float = 54.0) -> 
 	r.sub = s
 	r.note = n
 	r.custom_minimum_size = Vector2(0, h)
-	r.tooltip_text = ""
+	r.tooltip_text = t + ("\n" + s if s != "" else "")
 	return r
 
 func _ready() -> void:
@@ -41,7 +41,7 @@ func settle() -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	var lit := 1.0 if has_focus() or is_hovered() else 0.0
+	var lit := 1.0 if not disabled and (has_focus() or is_hovered()) else 0.0
 	if _in >= 0.16 and _lit == lit and _glint >= 1.0:
 		return
 	_in += delta
@@ -51,7 +51,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var lit := has_focus() or is_hovered() or button_pressed
+	var lit := not disabled and (has_focus() or is_hovered() or button_pressed)
 	var a := 0.40 if disabled else 1.0
 	var main := Ui.INK if lit else Color(Ui.PAPER, a)
 	var small := Color(Ui.INK, 0.78) if lit else Color(Ui.DIM, a)
@@ -71,17 +71,27 @@ func _draw() -> void:
 	if icon_tex != null:
 		draw_texture_rect(icon_tex, Rect2(x - 4, mid - 20, 40, 40), false, Ui.INK if lit else Color(Ui.BRASS, a))
 		x += 50.0
+	var note_font: Font = Ui.TEXT if small_note else Ui.TITLE
+	var note_fs := 17 if small_note else (22 if title != "" and lead == "" else 19)
+	var note_width := note_font.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, note_fs).x if note != "" else 0.0
+	var badge_width := 26.0 if chip or seal != "" else 0.0
+	var text_end := maxf(x, size.x - 44.0 - note_width - badge_width)
+	var pip_width := pips.y * 15.0 + 12.0 if pips.y > 0 else 0.0
 	if sub == "":
-		Ui.text(self, Ui.TITLE, Vector2(x, mid + 8), title, 22, main)
+		var fitted := Ui.fit_line(Ui.TITLE, title, maxf(0.0, text_end - x), 22, 16)
+		Ui.text(self, Ui.TITLE, Vector2(x, mid + 8), fitted[0], fitted[1], main)
 	else:
-		var tw := Ui.text(self, Ui.TITLE, Vector2(x, mid - 3), title, 20, main)
-		Ui.text(self, Ui.TEXT, Vector2(x, mid + 18), sub, 16, small)
+		var fitted := Ui.fit_line(Ui.TITLE, title, maxf(0.0, text_end - x - pip_width), 20, 16)
+		var tw := Ui.text(self, Ui.TITLE, Vector2(x, mid - 3), fitted[0], fitted[1], main)
+		var detail := Ui.fit_line(Ui.TEXT, sub, maxf(0.0, text_end - x), 16, 14)
+		Ui.text(self, Ui.TEXT, Vector2(x, mid + 18), detail[0], detail[1], small)
 		for i in pips.y:
-			var p := Rect2(x + tw + 16 + i * 15, mid - 16, 10, 12)
+			var p := Rect2(minf(x + tw + 12, text_end - pip_width) + i * 15, mid - 16, 10, 12)
 			if i < pips.x:
 				draw_rect(p, main)
 			else:
 				draw_rect(p, Color(main, 0.5), false, 1.5)
+
 	if note != "":
 		var nc := Ui.INK if lit else Color(note_col, a)
 		var nfs := 22 if title != "" and lead == "" else 19

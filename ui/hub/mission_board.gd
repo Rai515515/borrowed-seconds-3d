@@ -31,7 +31,12 @@ func _ready() -> void:
 	get_tree().call_group("hud", "push_modal", self)
 	panel = PanelContainer.new()
 	var root := Ui.modal(self, panel, Ui.TIME, Vector2(1080, 470), 7)
-	root.add_child(Ui.label("JOBS", 40, Ui.PAPER, true))
+	var header := HBoxContainer.new()
+	root.add_child(header)
+	var title := Ui.label("JOBS / LEDGER", 38, Ui.PAPER, true)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	header.add_child(Ui.label(String(Campaign.TOWNS[town][0]).to_upper(), 19, Ui.TIME, true))
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 26)
 	root.add_child(cols)

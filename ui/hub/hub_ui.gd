@@ -2,6 +2,7 @@ class_name HubUi
 extends CanvasLayer
 ## Hub-only UI (Draft 3): the current objective line and a bottom subtitle line. No combat HUD here.
 var objective: Label
+var ledger: Label
 var sub_panel: PanelContainer
 var sub_name: Label
 var sub_text: Label
@@ -19,6 +20,14 @@ func _ready() -> void:
 	objective.position = Vector2(20, 16)
 	objective.visible = false
 	add_child(objective)
+	ledger = Ui.label("", 17, Ui.BRASS, true)
+	Ui.plate(ledger, Ui.BRASS)
+	ledger.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	ledger.offset_right = -20
+	ledger.offset_top = 16
+	ledger.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	ledger.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(ledger)
 	sub_panel = PanelContainer.new()
 	sub_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	sub_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -54,6 +63,7 @@ func say_now(lines: Array) -> void:
 	say(lines)
 
 func _process(delta: float) -> void:
+	ledger.text = "CHIPS  %d" % Save.model.chips
 	if _lines.is_empty():
 		sub_panel.visible = false
 		return

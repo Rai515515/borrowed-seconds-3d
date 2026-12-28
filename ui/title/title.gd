@@ -44,15 +44,24 @@ func _build_menu() -> void:
 		shade.draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(500 + d, 0), Vector2(500, h), Vector2(0, h)]), Color(Ui.INK, 0.80))
 		shade.draw_line(Vector2(500 + d, 0), Vector2(500, h), Ui.BRASS, 5.0, true)
 		shade.draw_line(Vector2(520 + d, 0), Vector2(520, h), Color(Ui.BRASS, 0.45), 1.5, true)
+		# Fine ledger rules echo the city's architecture rather than another banner.
+		for i in 8:
+			var y := 36.0 + i * 76.0
+			shade.draw_line(Vector2(26, y), Vector2(500 + (h - y) * TicketBox.LEAN - 22, y), Color(Ui.BRASS, 0.075), 1.0)
+		Ui.ledger_frame(shade, Ui.BRASS)
 		shade.draw_texture_rect(Ui.SEAL, Rect2(-190, h - 390, 560, 560), false, Color(Ui.BRASS, 0.20)))
 	ui.add_child(shade)
 	menu = VBoxContainer.new()
-	menu.position = Vector2(64, 84)
+	menu.position = Vector2(64, 68)
 	menu.add_theme_constant_override("separation", 9)
 	ui.add_child(menu)
+	var network := Ui.label("CLOCK TOWER / CIVIL TIME NETWORK", 17, Ui.TIME, true)
+	menu.add_child(network)
 	menu.add_child(TitleMark.new())
+	var tagline := Ui.label("EVERY SECOND HAS A PRICE", 19, Ui.BRASS, true)
+	menu.add_child(tagline)
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 16
+	gap.custom_minimum_size.y = 6
 	menu.add_child(gap)
 	var started := Save.model.missions_cleared > 0 or Save.model.talked("hub_first_visit")
 	if started:
@@ -64,6 +73,13 @@ func _build_menu() -> void:
 	_button("SIGNED BY", _credits, "credits")
 	if not OS.has_feature("web") and not OS.has_feature("mobile"):
 		_button("CLOCK OUT", func() -> void: get_tree().quit(), "quit")
+	var footer := Ui.label("NIGHT MARKET   |   CITY RECORD", 15, Ui.DIM, true)
+	footer.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	footer.offset_left = 64
+	footer.offset_bottom = -18
+	footer.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(footer)
 	first.grab_focus()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 

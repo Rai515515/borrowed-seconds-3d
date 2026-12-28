@@ -49,6 +49,9 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(m - hw + lean, 0), Vector2(m + hw + lean, 0), Vector2(m + hw - lean, h), Vector2(m - hw - lean, h)]), Color(Ui.INK, 0.74))
 		draw_line(Vector2(m - hw + lean, 0), Vector2(m - hw - lean, h), Ui.BRASS, 4.0, true)
 		draw_line(Vector2(m + hw + lean, 0), Vector2(m + hw - lean, h), Ui.BRASS, 4.0, true)
+		if hw > 40:
+			draw_line(Vector2(m - hw + lean + 8, 3), Vector2(m + hw + lean - 12, 3), Color(Ui.TIME, 0.30), 1.0, true)
+			draw_line(Vector2(m - hw - lean + 12, h - 3), Vector2(m + hw - lean - 8, h - 3), Color(Ui.BRASS, 0.35), 1.0, true)
 	var n := 0
 	for i in lines.size():
 		var x := (size.x - f.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) * 0.5

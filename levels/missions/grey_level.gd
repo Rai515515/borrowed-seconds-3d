@@ -422,12 +422,12 @@ func lanterns(x0: float, y0: float, x1: float, y1: float, z: float, n: int, cols
 func sign_text(text: String, x: float, y: float, z: float, yaw_deg: float, col: Color, size: int = 96) -> void:
 	var l := Label3D.new()
 	l.text = text
-	l.font = load("res://assets/fonts/BorrowedTime-Display.ttf")
+	l.font = Ui.TITLE
 	l.font_size = size
 	l.pixel_size = 0.0075
 	l.outline_size = 18
 	l.modulate = col
-	l.outline_modulate = Color(0.02, 0.02, 0.05, 0.95)
+	l.outline_modulate = Color(Ui.INK, 0.97)
 	add_child(l)
 	l.position = v(x, y, z)
 	l.rotation.y = deg_to_rad(yaw_deg)

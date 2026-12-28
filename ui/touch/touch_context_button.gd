@@ -14,7 +14,8 @@ func _ready() -> void:
 	button.visible = false
 	button.text = "Interact"
 	button.custom_minimum_size = Vector2(190, 64)
-	button.add_theme_font_size_override("font_size", 22)
+	button.add_theme_font_size_override("font_size", 20)
+	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	button.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	button.add_theme_font_override("font", Ui.TITLE)
 	button.pressed.connect(func() -> void: pressed.emit())

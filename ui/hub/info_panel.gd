@@ -23,6 +23,7 @@ func _ready() -> void:
 	get_tree().call_group("hud", "push_modal", self)
 	panel = PanelContainer.new()
 	var v := Ui.modal(self, panel, Ui.DEBT, Vector2(680, 200), 14)
+	v.add_child(Ui.label("CITY / NOTICE", 16, Ui.BRASS, true))
 	label = Label.new()
 	label.text = message
 	label.add_theme_font_size_override("font_size", 22)

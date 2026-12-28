@@ -58,3 +58,5 @@ func _draw() -> void:
 		y -= 40.0
 	var ly := size.y * 0.5 + big.size.y * 0.62
 	draw_line(Vector2(82, ly), Vector2(82 + 420 * clampf((age - 0.3) / 0.5, 0.0, 1.0), ly), Color(Ui.PAPER, 0.7), 2.0, true)
+	Ui.ledger_frame(self, Ui.BRASS)
+	Ui.text(self, Ui.TITLE, Vector2(82, size.y - 44), "CITY / DISTRICT RECORD", 16, Color(Ui.BRASS, k))

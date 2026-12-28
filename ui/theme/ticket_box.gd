@@ -22,6 +22,7 @@ var line_w: float = 1.5
 var accent_w: float = 5.0
 var shadow: float = 0.0
 var max_lean: float = 26.0
+var etched: bool = false
 var print_tex: Texture2D          # banknote lines or paper grain over the fill
 var print_col: Color = Color.WHITE
 var print_px: float = 0.0          # width of one sheet in pixels (0 = stretched over the box)
@@ -105,6 +106,17 @@ func _draw(ci: RID, r: Rect2) -> void:
 			RenderingServer.canvas_item_add_rect(ci, Rect2(r.position, Vector2(accent_w, r.size.y)), accent)
 		else:
 			RenderingServer.canvas_item_add_rect(ci, Rect2(r.position + Vector2(14, 12), Vector2(r.size.x - 28, 3)), accent)
+	if etched and r.size.x >= 72.0 and r.size.y >= 28.0:
+		# Micro registration marks on the printed stock, away from content.
+		var ink := Color(Ui.INK, 0.35) if kind == Kind.RECEIPT else Color(accent if accent.a > 0.0 else Ui.BRASS, 0.42)
+		var x := r.position.x + 13.0
+		var y := r.end.y - 8.0
+		for i in 5:
+			RenderingServer.canvas_item_add_rect(ci, Rect2(x + i * 5.0, y - (3.0 if i % 2 == 0 else 1.0), 2.0, 4.0 if i % 2 == 0 else 2.0), ink)
+		if kind == Kind.TICKET:
+			RenderingServer.canvas_item_add_rect(ci, Rect2(r.end.x - 58, r.position.y + 19, 42, 1), ink)
+			for i in 4:
+				RenderingServer.canvas_item_add_rect(ci, Rect2(r.end.x - 56 + i * 10, r.position.y + 22, 6, 2), ink)
 	if line.a > 0.0:
 		p.append(p[0])
 		RenderingServer.canvas_item_add_polyline(ci, p, PackedColorArray([line]), line_w, true)

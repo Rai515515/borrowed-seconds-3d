@@ -51,7 +51,7 @@ static func spawn(parent: Node, pos: Vector3, text: String, color: Color) -> voi
 	live.append(l)
 	l.text = text
 	l.modulate = color
-	l.outline_modulate = Color(0, 0, 0, 1)
+	l.outline_modulate = Color(Ui.INK, 1.0)
 	l.position = Vector3.ZERO
 	l.visible = true
 	l.global_position = pos

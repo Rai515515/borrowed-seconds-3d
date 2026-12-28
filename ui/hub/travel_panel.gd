@@ -17,6 +17,7 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().call_group("hud", "push_modal", self)
 	var v := Ui.modal(self, PanelContainer.new(), Ui.VOICE["PIP"], Vector2(640, 300), 10)
+	v.add_child(Ui.label("PIP / TRANSIT", 16, Ui.VOICE["PIP"], true))
 	v.add_child(Ui.label("WHERE TO?", 36, Ui.PAPER, true))
 	var next_town := Campaign.town_of(Campaign.next_mission())
 	var first: Button = null

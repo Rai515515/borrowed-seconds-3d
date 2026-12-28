@@ -45,6 +45,9 @@ func _draw() -> void:
 	var col := Ui.voice(who)
 	if age >= 0.2:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(col, 0.75), false, 2.0)
+		draw_rect(Rect2(0, 0, size.x, 5), Color(Ui.INK, 0.78))
+		for i in 4:
+			draw_rect(Rect2(4 + i * 7, 1, 4, 2), Color(col, 0.78))
 	if talking:                                       # a small voice meter
 		for i in 5:
 			var h := 3.0 + 11.0 * absf(sin(age * (9.0 + i * 2.3) + i * 1.7))
