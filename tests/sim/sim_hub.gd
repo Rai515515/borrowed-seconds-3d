@@ -79,7 +79,7 @@ func run() -> void:
 	# ---- walk to the board, interact, pick Mission 1 ----
 	go(hub, Vector3(10.5, 0.05, 0), Vector3(1, 0, 0))
 	await frames(6)
-	check(hub.prompt.visible and hub.prompt.text == "E  Job Board", "board prompt shows at board_interact")
+	check(hub.prompt.visible and hub.prompt.text == "E  /  Job Board", "board prompt shows at board_interact")
 	interact(hub)
 	await frames(4)
 	var board: MissionBoard = null
@@ -148,7 +148,7 @@ func run() -> void:
 	# ---- shop opens at the counter ----
 	go(hub, Vector3(0, 0.05, -14.0), Vector3(0, 0, -1))
 	await frames(8)
-	check(hub.prompt.visible and hub.prompt.text == "E  Pawn & Seconds", "shop prompt shows at shop_counter (%s)" % hub.prompt.text)
+	check(hub.prompt.visible and hub.prompt.text == "E  /  Pawn & Seconds", "shop prompt shows at shop_counter (%s)" % hub.prompt.text)
 	interact(hub)
 	await frames(4)
 	var shop: Shop = null
@@ -156,7 +156,7 @@ func run() -> void:
 		if c is Shop:
 			shop = c
 	check(shop != null and get_tree().paused, "shop opens at the counter and pauses the world")
-	check(shop.tab_buttons.size() == 3 and shop.tab_buttons[0].text == "Body" and shop.tab_buttons[1].text == "Tricks" and shop.tab_buttons[2].text == "Pockets", "shop has Body / Tricks / Pockets")
+	check(shop.tab_buttons.size() == 3 and shop.tab_buttons[0].text == "BODY" and shop.tab_buttons[1].text == "TRICKS" and shop.tab_buttons[2].text == "POCKETS", "shop has Body / Tricks / Pockets")
 	shop.close()
 	await frames(5)
 	check(not get_tree().paused, "shop closes and the world resumes")
@@ -169,7 +169,7 @@ func run() -> void:
 	player.input.sim_move = Vector2.ZERO
 	await frames(6)
 	check(player.global_position.y > -0.5 and player.global_position.z > -14.6, "shop blocker stops the player at the counter (%s)" % player.global_position)
-	check(hub.prompt.visible and hub.prompt.text == "E  Pawn & Seconds", "shop prompt still shows at the blocker")
+	check(hub.prompt.visible and hub.prompt.text == "E  /  Pawn & Seconds", "shop prompt still shows at the blocker")
 	TimeDebt.reset_run(10.0, 10.0)
 	# ---- opening cards on a brand-new save; hub after each ending ----
 	Save.reset()
