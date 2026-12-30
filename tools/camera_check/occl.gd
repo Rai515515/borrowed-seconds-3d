@@ -8,6 +8,12 @@ var total_frames := 0
 var arm_short := 0
 var cam: Camera3D
 var arm: SpringArm3D
+# Reported only (no gate): heavy zoom, how long a bad view lasts, and one-frame camera jumps.
+var deep_zoom := 0
+var episodes: Array[int] = []
+var run_len := 0
+var jumps := 0
+var last_offset := Vector3.INF
 func _ready() -> void:
 	skill_dodge_chance = 0.95
 	reaction_jitter = 0.03
@@ -40,10 +46,31 @@ func _physics_process(d: float) -> void:
 		occl_frames += 1
 		if OS.get_environment("OCC_DEBUG") != "" and frame % 20 == 0:
 			print("OCCAT t=%.0f %s player=%s cam=%s state=%s/%s" % [tsec, (r["collider"] as Node).get_parent().name, player.global_position.snapped(Vector3.ONE * 0.1), from.snapped(Vector3.ONE * 0.1), mc.state, player.state_name])
-	if arm.get_hit_length() < arm.spring_length * 0.7:
+	var hidden := not r.is_empty() and from.distance_to(r["position"]) > FADE_IGNORE
+	var pulled := arm.get_hit_length() < arm.spring_length * 0.7
+	if pulled:
 		arm_short += 1
+	if arm.get_hit_length() < arm.spring_length * 0.4:
+		deep_zoom += 1
+	if hidden or pulled:
+		run_len += 1
+	elif run_len > 0:
+		episodes.append(run_len)
+		run_len = 0
+	var offset := from - player.global_position
+	if last_offset != Vector3.INF and offset.distance_to(last_offset) > 0.25:
+		jumps += 1
+	last_offset = offset
 	if frame % 600 == 0:
 		print("OCC t=%d occluded=%.1f%% arm_pulled_in=%.1f%%" % [tsec, 100.0 * occl_frames / total_frames, 100.0 * arm_short / total_frames])
 func finish() -> void:
 	print("OCC FINAL occluded=%.1f%% arm_pulled_in=%.1f%% frames=%d" % [100.0 * occl_frames / maxi(total_frames, 1), 100.0 * arm_short / maxi(total_frames, 1), total_frames])
+	if run_len > 0:
+		episodes.append(run_len)
+	var longest := 0
+	var sum := 0
+	for e in episodes:
+		longest = maxi(longest, e)
+		sum += e
+	print("OCC EXTRA deep_zoom=%.1f%% episodes=%d mean_s=%.2f longest_s=%.2f jumps_per_min=%.1f" % [100.0 * deep_zoom / maxi(total_frames, 1), episodes.size(), sum / 60.0 / maxi(episodes.size(), 1), longest / 60.0, jumps * 3600.0 / maxi(total_frames, 1)])
 	super()
