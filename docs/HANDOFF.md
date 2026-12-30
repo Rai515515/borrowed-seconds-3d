@@ -86,3 +86,6 @@ The user lacks an Android device, so a private browser playtest is the next huma
 
 ## 28 Dec — approved review branch and public playtest
 The final retry from the extreme-Borrow save cleared the genuine restored ending. All five input-driven campaign histories reached the ending after one strategy retry (59/60 first-pass, 60/60 after retry). Version 3 adds the cinematic fixes: 9 films / 79 captions and the memory-control regression passed; actual package title and prologue booted. Browser link is publicly playable: https://borrowed-seconds-3d-playtest.umbersun32.chatgpt.site. The owner authorized a separate review branch only; do not merge or force-push. See COMPLETION_STATUS.md. Priority next: real laptop rendering, audio, controls and performance; no claim of Play Store certification.
+
+## 30 Dec 2026 (cloud session)
+See docs/REVIEW_HANDOFF_2026-12-30.md. Heavy wind-up pose added. Strict suite still FAILS (camera meter, two exit-leak sims, missions null-material).

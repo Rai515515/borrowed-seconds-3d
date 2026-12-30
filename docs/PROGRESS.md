@@ -1316,3 +1316,6 @@ and bounded retry after interrupted web part downloads. Reproducible
 tests and render scripts are under tools/review; see MODEL_QUALITY_V7.md,
 V7_QA.md and COMPLETION_STATUS.md. The game remains an independently
 tested public playtest, not a certified release.
+
+## 30 Dec 2026 (cloud session)
+See docs/REVIEW_HANDOFF_2026-12-30.md. Heavy wind-up pose added. Strict suite still FAILS (camera meter, two exit-leak sims, missions null-material).

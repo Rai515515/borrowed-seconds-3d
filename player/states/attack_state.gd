@@ -7,11 +7,13 @@ var active_over: bool = false
 var followed: bool = false
 var _flurry_t: float = 0.0
 var sounded: bool = false
+var winding: bool = false
 const BIG: Array[StringName] = [&"heavy", &"launcher", &"stinger", &"helm_breaker", &"second_hand", &"round_trip", &"gaunt_heavy", &"clock_break", &"gaunt_shock"]
 
 func enter(args: Dictionary = {}) -> void:
 	move = args["move"]
 	sounded = false
+	winding = false
 	t = 0.0
 	active_on = false
 	active_over = false
@@ -83,6 +85,7 @@ func physics_update(delta: float) -> void:
 			return
 	if t >= move.active_end_s():
 		player.try_fire() # Tick can follow any swing once its active window is over
+	_heavy_windup()
 	var cancelable_dodge := active_over or move.can_dodge_cancel_at(t)
 	if cancelable_dodge and player.buffer.has(&"dodge", player.clock) and player.can_dodge():
 		player.buffer.consume(&"dodge", player.clock)
@@ -110,6 +113,20 @@ func physics_update(delta: float) -> void:
 		return
 	if t >= move.total_s():
 		player.idle_or_run()
+
+## While Attack stays down after the first swing, hold the Heavy's own opening frame so the charge can be seen.
+## Pose only: timing, damage and cancels are unchanged.
+func _heavy_windup() -> void:
+	if move.id != &"ground_1" and move.id != &"gaunt_1":
+		return
+	var holding := player.input.held(&"attack") and player.is_on_floor() and not player._heavy_used
+	if not winding and holding and t >= move.active_end_s() + 0.03:
+		winding = true
+		var next: MoveData = player.moves[&"gaunt_heavy" if move.id == &"gaunt_1" else &"heavy"]
+		player.visual.hold_pose(next.animation, maxf(next.anim_hit_s - next.startup_s * next.anim_speed, 0.0))
+	elif winding and not holding and not player._heavy_used:
+		winding = false
+		player.visual.play(move.anim_rec if move.anim_rec != &"" else &"Sword_Idle", 1.0, 0.1)
 
 func _move_body(delta: float, airborne: bool, in_active: bool) -> void:
 	if move.dive_speed > 0.0:
