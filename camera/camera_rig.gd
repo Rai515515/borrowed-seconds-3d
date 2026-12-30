@@ -11,6 +11,8 @@ const CAMERA_BLOCK := 32          # physics layer bit 6: walls, gates, floors (s
 const SIGN_MATERIALS := ["dr_signs_atlas", "dr_vsigns_atlas", "dr_print_atlas", "dr_glow_pal", "env_glow"]
 const SIGN_FADE_NEAR := 1.6
 const SIGN_FADE_FAR := 3.0
+const OVERHEAD := 64              # physics layer bit 7: awnings and other cover above head height (camera rays only)
+const OVERHEAD_Y := 2.2           # a face this far above the level origin, lying mostly flat, can hide the player from above
 const PIVOT_RADIUS := 0.25        # same as the arm's sphere
 @export var target: Node3D
 @export var base_distance: float = 4.2
@@ -63,6 +65,37 @@ static func setup_level_layers(level: Node) -> void:
 		else:
 			sb.collision_layer = CombatConsts.L_WORLD | CAMERA_BLOCK
 
+## Awnings and ledges have no collision, so the arm passes through them and the camera ends up looking at
+## their tops. Copy the flat, high faces onto a ray-only layer: nothing bumps into it, _lift_needed reads it.
+static func setup_overhead(level: Node3D) -> void:
+	for mi in level.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null or String(m.name).contains("sky") or not String(m.name).begins_with("zone_"):
+			continue
+		var to_level := level.global_transform.affine_inverse() * m.global_transform
+		var faces := m.mesh.get_faces()
+		var high := PackedVector3Array()
+		for i in range(0, faces.size(), 3):
+			var a := to_level * faces[i]
+			var b := to_level * faces[i + 1]
+			var c := to_level * faces[i + 2]
+			var n := (b - a).cross(c - a)
+			if minf(a.y, minf(b.y, c.y)) >= OVERHEAD_Y and absf(n.y) > 0.5 * n.length():
+				high.append_array([faces[i], faces[i + 1], faces[i + 2]])
+		if high.is_empty():
+			continue
+		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(high)
+		var body := StaticBody3D.new()
+		body.name = "overhead"
+		body.collision_layer = OVERHEAD
+		body.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		body.add_child(cs)
+		m.add_child(body)
+
 ## Near fade: level surfaces within near..far metres of the lens dither out, so a wall or awning the
 ## camera brushes never fills the screen. Floors are left alone (they would show holes at the bottom edge).
 static func setup_level_fade(level: Node, near: float = 0.8, far: float = 2.2) -> void:
@@ -93,19 +126,39 @@ static func setup_level_fade(level: Node, near: float = 0.8, far: float = 2.2) -
 				variants[span] = copy
 			m.set_surface_override_material(i, variants[span])
 
-## Smallest extra tilt from which the player's chest is visible past low props.
-## Walls are the SpringArm's job; hits close to the lens dither away, so they don't count.
+## Smallest change of tilt from which the player's chest is visible: up to see over low props, down to see
+## under an awning. Walls are the SpringArm's job; hits close to the lens dither away, so they don't count.
 func _lift_needed() -> float:
 	var space := get_world_3d().direct_space_state
 	var chest := target.global_position + Vector3(0, 1.2, 0)
-	for extra in [0.0, 0.2, 0.4, 0.6]:
-		var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -minf(pitch + extra, 1.15))
+	var best := 0.0
+	var best_score := -1
+	for extra in [0.0, 0.2, -0.15, 0.4, -0.3, 0.6, -0.45]:
+		var tilt := clampf(pitch + extra, -0.1, 1.15)
+		var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -tilt)
 		var eye := global_position + b * Vector3(shoulder_offset, 0, arm.spring_length)
-		var q := PhysicsRayQueryParameters3D.create(eye, chest, CombatConsts.L_WORLD)
+		var score := _sight_score(space, eye, chest, b.x)
+		if score > best_score:   # ties keep the smaller change
+			best_score = score
+			best = tilt - pitch
+		if score == 4:
+			break
+	return best
+
+## 0..4: the chest counts double and each shoulder once, so half a player behind an awning edge still counts.
+func _sight_score(space: PhysicsDirectSpaceState3D, eye: Vector3, chest: Vector3, side: Vector3) -> int:
+	var score := 0
+	for point in [[0.0, 2], [-0.3, 1], [0.3, 1]]:
+		var q := PhysicsRayQueryParameters3D.create(eye, chest + side * point[0], CombatConsts.L_WORLD | OVERHEAD)
 		var hit := space.intersect_ray(q)
-		if hit.is_empty() or eye.distance_to(hit["position"]) < 2.2 or (hit["collider"] as CollisionObject3D).collision_layer & CAMERA_BLOCK:
-			return extra
-	return 0.0   # nothing helps: stay put
+		if not hit.is_empty():
+			var layer := (hit["collider"] as CollisionObject3D).collision_layer
+			# walls are the arm's job; cover right at the lens has mostly dithered away
+			var see_through := 1.0 if layer & OVERHEAD else 2.2
+			if not (layer & CAMERA_BLOCK) and eye.distance_to(hit["position"]) >= see_through:
+				continue
+		score += point[1]
+	return score
 
 ## Furthest point from `from` toward `to` that does not enter a wall. The arm starts at the pivot, so a pivot
 ## inside a wall (look-ahead in a dodge, shoulder offset) would put the lens in the bricks.
@@ -223,7 +276,7 @@ func _process(delta: float) -> void:
 	arm.position = Vector3(_clear_of_walls(global_position, global_position + side).distance_to(global_position), 0, 0)
 	arm.spring_length = lerpf(arm.spring_length, dist, 1.0 - exp(-6.0 * delta))
 	var need := _lift_needed()
-	_lift = lerpf(_lift, need, 1.0 - exp(-(7.0 if need > _lift else 1.5) * delta))
+	_lift = lerpf(_lift, need, 1.0 - exp(-(7.0 if absf(need) > absf(_lift) else 1.5) * delta))
 	arm.rotation.x = -minf(pitch + _lift, 1.15)
 	_fov_kick = move_toward(_fov_kick, 0.0, 40.0 * delta)
 	cam.fov = _base_fov + _fov_kick

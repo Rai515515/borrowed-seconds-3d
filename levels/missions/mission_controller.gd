@@ -86,6 +86,7 @@ func _ready() -> void:
 		gate_open[i] = false
 		_gate_y[i] = (gates[i] as Node3D).position.y
 	CameraRig.setup_level_layers(level)
+	CameraRig.setup_overhead(level as Node3D)
 	CameraRig.setup_level_fade(level)
 	_make_zones()
 	_make_lights()
