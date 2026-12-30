@@ -11,7 +11,7 @@ var arm: SpringArm3D
 func _ready() -> void:
 	skill_dodge_chance = 0.95
 	reaction_jitter = 0.03
-	seed_value = 11
+	seed_value = int(OS.get_environment("BOT_SEED")) if OS.get_environment("BOT_SEED") != "" else 11
 	max_time_s = float(OS.get_environment("OCC_T")) if OS.get_environment("OCC_T") != "" else 150.0
 	FADE_IGNORE = float(OS.get_environment("FADE_IGNORE")) if OS.get_environment("FADE_IGNORE") != "" else 0.0
 	super()

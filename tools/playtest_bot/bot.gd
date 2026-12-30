@@ -626,7 +626,14 @@ func _fight(cs: Array[Clocker]) -> void:
 		inp.press(&"gun")
 		return
 	if tgt is Pinger and tgt.state_name != &"knockdown" and tgt.state_name != &"down":
-		# shoot the drone down
+		# shoot the drone down; with a wall in the way a person walks to the doorway first
+		var sight := PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 1.4, 0), tgt.global_position + Vector3(0, 1.0, 0), CameraRig.CAMERA_BLOCK)
+		if not player.get_world_3d().direct_space_state.intersect_ray(sight).is_empty():
+			inp.release(&"gun")
+			var p := player.global_position
+			var door := Vector3(0, p.y, p.z) if lp == null and absf(p.x) > 1.0 else tgt.global_position
+			inp.sim_move = world_to_stick(_along(door) if lp != null else door - p)
+			return
 		inp.sim_move = world_to_stick(to) if d > 10.0 else Vector2.ZERO
 		inp.press(&"gun")
 		return
