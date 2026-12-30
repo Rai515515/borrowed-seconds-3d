@@ -89,3 +89,6 @@ The final retry from the extreme-Borrow save cleared the genuine restored ending
 
 ## 30 Dec 2026 (cloud session)
 See docs/REVIEW_HANDOFF_2026-12-30.md. Heavy wind-up pose added. Strict suite still FAILS (camera meter, two exit-leak sims, missions null-material).
+
+## 30 Dec, sprint S1-S4: blocked items
+Exit leaks (two attempts), missions null material, Android SDK access. Details: docs/SPRINT_S1-S4_REPORT.md.

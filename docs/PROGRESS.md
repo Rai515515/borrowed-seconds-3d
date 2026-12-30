@@ -1319,3 +1319,12 @@ tested public playtest, not a certified release.
 
 ## 30 Dec 2026 (cloud session)
 See docs/REVIEW_HANDOFF_2026-12-30.md. Heavy wind-up pose added. Strict suite still FAILS (camera meter, two exit-leak sims, missions null-material).
+
+## 30 Dec, sprint S1-S4
+See docs/SPRINT_S1-S4_REPORT.md. Camera gate passes; draws 242 -> 114 (touch); still failing:
+```
+== sim tests/sim/sim_bailiff.tscn : FAIL (exit=0)
+== sim tests/sim/sim_foes.tscn : FAIL (exit=0)
+== sim tests/sim/sim_missions.tscn : FAIL (exit=0)
+TESTS FAILED
+```
