@@ -407,6 +407,8 @@ func is_pressed(id: StringName) -> bool:
 func _draw_controls() -> void:
 	if not shown:
 		return
+	var batch := DialBatch.new()
+	var words: Array[Callable] = []
 	for id in BUTTONS:
 		if not rects.has(id):
 			continue
@@ -415,7 +417,10 @@ func _draw_controls() -> void:
 		var rad: float = float(r["r"]) * (0.73 if TS.compact_controls else 0.94)
 		var down := is_pressed(id)
 		var op: float = TS.opacity * (TS.DIM if _dimmed.has(id) else 1.0)
-		TouchIcon.paint(canvas, id, c, rad, down or (id == BTN_MORE and _more_open), op, "LESS" if id == BTN_MORE and _more_open else LABELS[id])
+		TouchIcon.paint(canvas, id, c, rad, down or (id == BTN_MORE and _more_open), op, "LESS" if id == BTN_MORE and _more_open else LABELS[id], batch, words)
+	batch.flush(canvas)
+	for w in words:
+		w.call()
 	if _stick_finger != -1:
 		var op2: float = TS.opacity
 		var up_c := TS.COLOR_BTN_UP

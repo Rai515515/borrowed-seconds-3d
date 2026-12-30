@@ -23,35 +23,37 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _draw() -> void:
+	var g := DialBatch.new()
 	var c := size * 0.5
 	var r := size.y * 0.5 - 8.0
 	var col := Standing.COLORS[step]
 	if fell and kick > 0.0:
 		c += Vector2(sin(kick * 60.0) * 5.0 * kick, 0)
-	draw_circle(c, r + 4.0, Color(Ui.INK, 0.92))
-	draw_arc(c, r + 5.5, 0, TAU, 56, Color(Ui.BRASS, 0.45), 1.0, true)
+	g.circle(c, r + 4.0, Color(Ui.INK, 0.92))
+	g.arc(c, r + 5.5, 0, TAU, 56, Color(Ui.BRASS, 0.45), 1.0)
 	var seg := TAU / Standing.STEPS
 	for i in Standing.STEPS:
 		var a := -PI / 2 + seg * i + 0.05
 		var b := a + seg - 0.10
-		draw_arc(c, r - 5.0, a, b, 14, Color(Ui.PAPER, 0.16), 11.0, true)
+		g.arc(c, r - 5.0, a, b, 14, Color(Ui.PAPER, 0.16), 11.0)
 		var f := clampf(shown - i, 0.0, 1.0)
 		if f > 0.01:
-			draw_arc(c, r - 5.0, a, lerpf(a, b, f), 14, Standing.COLORS[i], 11.0, true)
-	draw_arc(c, r + 4.0, 0, TAU, 56, Color(Ui.PAPER, 0.55), 1.5, true)
+			g.arc(c, r - 5.0, a, lerpf(a, b, f), 14, Standing.COLORS[i], 11.0)
+	g.arc(c, r + 4.0, 0, TAU, 56, Color(Ui.PAPER, 0.55), 1.5)
 	for i in 28:
 		var d := Vector2.from_angle(-PI / 2 + TAU * i / 28.0)
-		draw_line(c + d * (r - 14), c + d * (r - (21 if i % 4 == 0 else 17)), Color(Ui.PAPER, 0.5), 1.2, true)
+		g.line(c + d * (r - 14), c + d * (r - (21 if i % 4 == 0 else 17)), Color(Ui.PAPER, 0.5), 1.2)
 	var t := Time.get_ticks_msec() / 1000.0
 	if step >= 5:                                      # near the top the dial throws sparks of light
 		for i in 14:
-			var g := fposmod(t * 1.6 + i * 0.37, 1.0)
+			var f2 := fposmod(t * 1.6 + i * 0.37, 1.0)
 			var d2 := Vector2.from_angle(TAU * i / 14.0 + t * 0.7)
-			draw_line(c + d2 * (r + 5 + g * 9), c + d2 * (r + 9 + g * 15), Color(col, 1.0 - g), 2.0, true)
+			g.line(c + d2 * (r + 5 + f2 * 9), c + d2 * (r + 9 + f2 * 15), Color(col, 1.0 - f2), 2.0)
 	if kick > 0.0 and not fell:
-		draw_arc(c, r + 6 + 26 * (1.0 - kick), 0, TAU, 48, Color(col, kick), 3.0 * kick + 0.5, true)
+		g.arc(c, r + 6 + 26 * (1.0 - kick), 0, TAU, 48, Color(col, kick), 3.0 * kick + 0.5)
 	var tip := Vector2.from_angle(-PI / 2 + seg * shown)
-	draw_line(c - tip * 9, c + tip * (r - 16), Ui.INK, 8.0, true)
-	draw_line(c - tip * 9, c + tip * (r - 16), col, 4.0, true)
-	draw_circle(c, 7.0, col)
-	draw_circle(c, 3.0, Ui.INK)
+	g.line(c - tip * 9, c + tip * (r - 16), Ui.INK, 8.0)
+	g.line(c - tip * 9, c + tip * (r - 16), col, 4.0)
+	g.circle(c, 7.0, col)
+	g.circle(c, 3.0, Ui.INK)
+	g.flush(self)
