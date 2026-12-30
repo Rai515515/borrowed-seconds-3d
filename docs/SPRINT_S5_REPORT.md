@@ -97,3 +97,6 @@ Send: phone model, Android version, a screen recording, and what failed.
 
 ## Regression run (final)
 tools/run_tests.sh: 73 PASS lines, camera meter 0.9 % / 0.5 %, camscan passed. Only failure: sim_missions (the two errors above; its assertions pass).
+
+## Extra check: mission test with real graphics
+The same test run with the OpenGL renderer fails 17 checks (mostly Mission 5 boss moves) on both the old base `e9816b4` and this branch, with identical failure lines. So these are not from this sprint; they pass headless. Cause not investigated: could be the test or the game, and should be checked on the phone (Mission 5 boss). Neither run printed the null-material error.
