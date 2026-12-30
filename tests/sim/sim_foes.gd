@@ -1,4 +1,7 @@
 extends Node
+
+# Godot 4.7.2: compiling a Clocker subclass before Clocker itself leaves scripts loaded at exit. Load the base first.
+const _LOAD_BASE_FIRST := preload("res://enemies/clocker/clocker.gd")
 ## Every new enemy, elites and the three act bosses, on a flat floor: they attack, their special thing happens, they can die.
 var fails: Array[String] = []
 var player: Player

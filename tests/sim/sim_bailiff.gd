@@ -1,4 +1,7 @@
 extends Node
+
+# Godot 4.7.2: compiling a Clocker subclass before Clocker itself leaves scripts loaded at exit. Load the base first.
+const _LOAD_BASE_FIRST := preload("res://enemies/clocker/clocker.gd")
 ## Bailiff rules. godot --headless --fixed-fps 60 res://tests/sim/sim_bailiff.tscn
 var fails := 0
 var player: Player
