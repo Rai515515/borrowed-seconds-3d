@@ -27,6 +27,7 @@ const PIVOT_RADIUS := 0.25        # same as the arm's sphere
 @export var recentre_after_s: float = 1.5
 @export var recentre_rate: float = 2.2
 @export var lock_yaw_rate: float = 4.0
+@export var lock_yaw_max: float = 4.0        # rad/s: a target switch or a boss leaping behind must swing, not whip
 @export var crowd_distance: float = 4.7
 var yaw: float = 0.0
 var pitch: float = 0.22
@@ -241,7 +242,8 @@ func _process(delta: float) -> void:
 		# as touch. Otherwise the target-centering correction fights manual input.
 		if not manual_touch and _idle_input_t > 0.35:
 			if flat.length() > 0.5:
-				yaw = lerp_angle(yaw, atan2(-flat.x, -flat.z), 1.0 - exp(-lock_yaw_rate * delta))
+				var step := angle_difference(yaw, atan2(-flat.x, -flat.z)) * (1.0 - exp(-lock_yaw_rate * delta))
+				yaw += clampf(step, -lock_yaw_max * delta, lock_yaw_max * delta)
 			pitch = lerpf(pitch, default_pitch + 0.06, 1.0 - exp(-4.0 * delta))
 		focus = at + to * 0.35
 		dist = minf(base_distance + flat.length() * 0.2, 5.6)
