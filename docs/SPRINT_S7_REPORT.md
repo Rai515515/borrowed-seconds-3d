@@ -39,10 +39,14 @@ Software renderer on this machine. Memory and draw counts are usable; **frame ti
 
 | | S5 | S6-E | S6-A | S7 | Target |
 |---|---|---|---|---|---|
-| APK (MB) | 241 | 251.7 | 167.5 | 210.5 | < 180: **missed** |
+| APK (MB, decimal) | ~252 (241 MiB) | 251.7 | 167.5 | 210.5 | < 180: **missed** |
 | Highest texture memory, this table (MB) | 461.1 | - | 106.2 | 116.3 | <= 180: met |
 
 S7 against S6-A, same method: within +10 MB everywhere (hub +10.1, winders_row +9.1, low_tide +6.9, b12 +6.2). The only content change between them is art polish V2.
+Cross-check with S6-A's own tool (`art_audit.tscn`, MODE=place), rerun here: m01 96.8 (S6-A) / 95.0 (S7), hub 95.8 / 105.9 MB.
+The S6-A handoff recorded higher figures (m01 159.0, hub 118.1) than this rerun of its own commit; the cause was not determined.
+Even taking the higher 159 and adding 10, the result stays under 180. A phone may pick other texture formats, so measure there.
+
 Draw calls 55-202: above the 80 goal in most places, unchanged from S5/S6-A. No runtime errors in any profiled place.
 
 | Place | Texture MB S5 / S6-A / S7 | Video MB S7 | Static MB S7 | Draws S5 / S6-A / S7 | Load ms S5 / S6-A / S7 | Errors S7 |
