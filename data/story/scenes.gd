@@ -11,7 +11,7 @@ const S := {
 	["DEXTER", "Ten seconds. What's happening?"],
 	["MARA", "Listen to me. My name is Mara. I'm your sister."], ["DEXTER", "My... sister?"],
 	["MARA", "I know you can't remember. The Tower damaged your memory and scattered the five archives we prepared. We need to get them back."],
-	["@", "pose DEXTER B3_Sit_Up"], ["@", "hold 0.9"], ["MARA", "I said don't move!"], ["@", "pose DEXTER Crouch_Idle"],
+	["@", "pose DEXTER Idle"], ["@", "hold 0.9"], ["@", "wide"], ["MARA", "I said don't move!"], ["@", "pose DEXTER Crouch_Idle"],
 	["ITO", "She's right. You don't look like someone who should be standing."],
 	["@", "sound bowl"], ["@", "offer_time"], ["@", "hold 2.4"],
 	["@", "pose DEXTER Idle"], ["ITO", "There. You can breathe now."], ["DEXTER", "Why did you help me?"], ["ITO", "You were dying. I had time to spare."],
