@@ -64,6 +64,9 @@ func drop_mask(at_once: bool = false) -> void:
 		return
 	for mi in ba.get_children():
 		visual._meshes.erase(mi)
+		# It is his no longer: left on, the flash overlay tints the mask on the floor whenever he flashes, and as the
+		# last holder of that material it raises "material is null" when it is freed (tests/sim/sim_mask_release).
+		(mi as GeometryInstance3D).material_overlay = null
 		if at_once or not is_inside_tree():
 			mi.queue_free()
 			continue
