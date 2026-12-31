@@ -14,6 +14,7 @@ const SIGN_FADE_FAR := 3.0
 const OVERHEAD := 64              # physics layer bit 7: awnings and other cover above head height (camera rays only)
 const OVERHEAD_Y := 2.2           # a face this far above the level origin, lying mostly flat, can hide the player from above
 const PIVOT_RADIUS := 0.25        # same as the arm's sphere
+const TOUCH_WIDEN := 6.0          # a phone is held close and thumbs hide the lower corners (D04)
 @export var target: Node3D
 @export var base_distance: float = 4.2
 @export var pivot_height: float = 1.55
@@ -262,6 +263,13 @@ func _process(delta: float) -> void:
 		if recenter:
 			yaw = lerp_angle(yaw, atan2(-flat_vel.x, -flat_vel.z), 1.0 - exp(-recentre_rate * delta))
 			pitch = lerpf(pitch, default_pitch, 1.0 - exp(-2.0 * delta))
+	# Phone: swing back behind him only while the stick is pushed (mostly) forward and no thumb is on the
+	# camera, so strafing and backing away never drag the view round.
+	elif touch_active and not manual_touch and flat_vel.length() > 1.0 and _idle_input_t > recentre_after_s and target is Player:
+		var push := (target as Player).input.move()
+		if push.y < -0.6 and absf(push.x) < 0.35:
+			yaw = lerp_angle(yaw, atan2(-flat_vel.x, -flat_vel.z), 1.0 - exp(-recentre_rate * 0.6 * delta))
+			pitch = lerpf(pitch, default_pitch, 1.0 - exp(-1.5 * delta))
 	var near := 0
 	for n in get_tree().get_nodes_in_group("targetable"):
 		var t := n as Node3D
@@ -281,7 +289,7 @@ func _process(delta: float) -> void:
 	_lift = lerpf(_lift, need, 1.0 - exp(-(7.0 if absf(need) > absf(_lift) else 1.5) * delta))
 	arm.rotation.x = -minf(pitch + _lift, 1.15)
 	_fov_kick = move_toward(_fov_kick, 0.0, 40.0 * delta)
-	cam.fov = _base_fov + _fov_kick
+	cam.fov = _base_fov + (TOUCH_WIDEN if touch_active else 0.0) + _fov_kick
 	if _shake_left > 0.0:
 		_shake_left = maxf(_shake_left - delta, 0.0)
 		var k := _shake_amp * (_shake_left / _shake_dur)

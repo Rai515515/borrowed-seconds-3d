@@ -75,7 +75,7 @@ func receive_hit(info: HitInfo) -> bool:
 	health.damage(info.damage)
 	hits_taken += 1
 	Events.hit_landed.emit(info.source, self, info.damage)
-	visual.flash(0.06, Color(1.0, 0.55, 0.25, 0.7))
+	visual.flash(0.05, Color(1.0, 0.9, 0.75, 0.3))   # a blink, not a solid orange figure (D12)
 	HitSpark.spawn(get_tree().current_scene, global_position + Vector3(0, 0.95, 0))
 	HitStop.request(self, info.hitstop_s)
 	if health.is_dead():

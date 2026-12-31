@@ -75,6 +75,7 @@ func _ready() -> void:
 				_hidden.append(n)
 	for k in actors:
 		_keep_moving(actors[k])
+		_stow_weapon(actors[k], true)
 	_build()
 	_old_cam = get_viewport().get_camera_3d()
 	if not actors.is_empty():
@@ -98,6 +99,23 @@ func _keep_moving(n: Node3D) -> void:
 	for a in n.find_children("*", "AnimationPlayer", true, false):
 		_modes.append([a, a.process_mode])
 		a.process_mode = Node.PROCESS_MODE_ALWAYS
+
+## Nobody talks with a sword across the frame (D07). Put back exactly as it was.
+var _stowed: Array = []
+
+func _stow_weapon(n: Variant, hide_it: bool) -> void:
+	if not hide_it:
+		for w in _stowed:
+			if is_instance_valid(w):
+				(w as Node3D).visible = true
+		_stowed.clear()
+		return
+	if not is_instance_valid(n) or not ("visual" in n) or not (n.get("visual") is PlayerVisual):
+		return
+	var w: Node3D = (n.get("visual") as PlayerVisual).weapon_node
+	if w != null and w.visible:
+		w.visible = false
+		_stowed.append(w)
 
 ## Any figure, any clip: Player, enemy, townsperson or a bare visual.
 static func pose(n: Node3D, clip: StringName) -> void:
@@ -329,7 +347,7 @@ func _shoot(who: String) -> void:
 	if not actors.has(who) or not is_instance_valid(actors[who]):
 		_voices += 1
 		if _last_face == "" or not actors.has(_last_face):       # a voice: watch whoever is listening
-			_shoot(actors.keys()[0])
+			_shoot("DEXTER" if actors.has("DEXTER") else actors.keys()[0])   # never frame a bystander for him (D06)
 		elif _voices % 3 == 0:                                   # radio takes us to a contextual wide, not a reversed axis
 			_wide()
 		return
@@ -477,6 +495,8 @@ func _end() -> void:
 		for m in _modes:
 			if is_instance_valid(m[0]):
 				m[0].process_mode = m[1]
+		for k in actors:
+			_stow_weapon(actors[k], false)
 		for h in _hidden:
 			if is_instance_valid(h):
 				h.visible = true

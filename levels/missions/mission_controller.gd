@@ -36,6 +36,7 @@ var zones: Array[Area3D] = []
 var end_area: Area3D
 var state: StringName = &"start"    # start, between, arena, final_clear, done
 var story: StoryDirector
+var marker: ObjectiveMarker
 @export var boss_enabled: bool = true
 @export var boss_scene: PackedScene        # empty = the Collector
 @export var boss_hp_mult: float = 1.0
@@ -118,6 +119,8 @@ func _ready() -> void:
 	story.name = "Story"
 	add_child(story)
 	story.setup(self)
+	marker = ObjectiveMarker.new()
+	hud.add_child(marker)
 	loot = Loot.new()
 	loot.name = "Loot"
 	add_child(loot)
@@ -163,6 +166,23 @@ func _process(delta: float) -> void:
 	if state != &"done":
 		elapsed += delta
 	_stream()
+	_guide()
+
+## D02/D03: always show where to go when nobody is fighting.
+func _guide() -> void:
+	if marker == null:
+		return
+	if state == &"final_clear" and not story.aftermath_pending:
+		var door := end_area.global_position - Vector3(0, 1.5, 0)
+		marker.point_at(door, get_parent() as Node3D, "PAWN SHOP" if mission_id == "1" else "EXIT")
+	elif state == &"between" and next_arena < zones.size():
+		if story.courier != null and is_instance_valid(story.courier) and not story.courier_done:
+			marker.point_at(story.courier.global_position, get_parent() as Node3D)
+		else:
+			var z := zones[next_arena]
+			marker.point_at(Vector3(z.global_position.x, floor_y(z.global_position), z.global_position.z), get_parent() as Node3D)
+	else:
+		marker.clear()
 
 func _setup_streaming() -> void:
 	# only the zone you are in and its neighbours are drawn (collision stays on everywhere)

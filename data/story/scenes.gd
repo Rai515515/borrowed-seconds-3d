@@ -11,7 +11,7 @@ const S := {
 	["DEXTER", "Ten seconds. What's happening?"],
 	["MARA", "Listen to me. My name is Mara. I'm your sister."], ["DEXTER", "My... sister?"],
 	["MARA", "I know you can't remember. The Tower damaged your memory and scattered the five archives we prepared. We need to get them back."],
-	["MARA", "I said don't move!"],
+	["@", "pose DEXTER B3_Sit_Up"], ["@", "hold 0.9"], ["MARA", "I said don't move!"], ["@", "pose DEXTER Crouch_Idle"],
 	["ITO", "She's right. You don't look like someone who should be standing."],
 	["@", "sound bowl"], ["@", "offer_time"], ["@", "hold 2.4"],
 	["@", "pose DEXTER Idle"], ["ITO", "There. You can breathe now."], ["DEXTER", "Why did you help me?"], ["ITO", "You were dying. I had time to spare."],
@@ -19,7 +19,7 @@ const S := {
 	["MARA", "Dexter, we need to move. One of the archives is being carried through the market. Look for a courier with a metal case."]],
 # ---------- ACT ONE ----------
 "m1_boss": [
-	["COLLECTOR", "You're late."], ["DEXTER", "Do I know you?"], ["COLLECTOR", "You don't remember anything?"], ["@", "wide"], ["COLLECTOR", "Interesting."]],
+	["COLLECTOR", "You're late."], ["DEXTER", "Do I know you?"], ["@", "hold 0.8"], ["COLLECTOR", "You were quicker before."], ["DEXTER", "Before what?"], ["@", "wide"], ["@", "hold 0.8"], ["COLLECTOR", "We both were."]],
 "m1_after": [
 	["DEXTER", "My mother..."], ["MARA", "Yes."], ["DEXTER", "She was sick."], ["MARA", "For a long time."], ["DEXTER", "Did the time help her?"],
 	["MARA", "It gave her more days. It gave her that afternoon. But it couldn't cure her."],
