@@ -1,0 +1,92 @@
+path,file_KB,triangles,vertices,surfaces,materials,texture_images,joints,animations
+assets/models/mission1/bs3d_level_mission1.glb,10960,83580,164997,52,env_props; dr_grime; env_asphalt; env_facade; env_glow; env_paving,15,0,0
+assets/models/hub/bs3d_level_hub.glb,5430,35673,69168,45,hub_display; env_base; env_neon; env_shutter; env_wet; env_asphalt; env_concrete; env_brick; env_panels; dr_grime; dr_streak_green; dr_streak_amber; dr_flat_pal; dr_print_atlas; dr_vsigns_atlas; env_paving; dr_streak_cyan; dr_streak_magenta; dr_streak_purple; dr_signs_atlas; dr_glow_pal,28,0,0
+assets/models/debtor/bs3d_hero_debtor.glb,2653,21990,27051,3,debtor_body_neon; debtor_skin; telegraph_glow,9,69,0
+assets/models/debtor/bs3d_hero_debtor_workshop.glb,2801,21990,27051,3,debtor_body_neon; debtor_skin; telegraph_glow,9,69,0
+assets/models/debtor/bs3d_hero_debtor_dawn.glb,2801,21990,27051,3,debtor_body_neon; debtor_skin; telegraph_glow,9,69,0
+assets/models/echo/bs3d_boss_echo.glb,2428,21470,27298,3,echo_body_neon; echo_skin; telegraph_glow,9,57,0
+assets/models/test_arena/bs3d_arena_test.glb,2474,19650,38532,49,grey_cover; grey_door; door_trim_neon; env_base; env_neon; env_wet; grey_floor; grey_wall,5,0,0
+assets/models/npc_mara/bs3d_npc_mara.glb,2183,19464,17482,2,mara_body; mara_neon,4,53,0
+assets/models/pawnbroker/bs3d_boss_pawnbroker.glb,1947,17507,20780,3,pawnbroker_body_neon; pawnbroker_skin; telegraph_glow,9,57,0
+assets/models/npc_mara_real/bs3d_npc_mara_real_workshop.glb,1658,17283,14556,2,mara_real_body; mara_real_skin,7,53,0
+assets/models/npc_mara_real/bs3d_npc_mara_real_dawn.glb,1657,17283,14556,2,mara_real_body; mara_real_skin,7,53,0
+assets/models/npc_mara_real/bs3d_npc_mara_real.glb,1567,17283,14556,2,mara_real_body; mara_real_skin,7,53,0
+assets/models/pawnbroker/bs3d_frank_dawn.glb,1505,16730,19397,3,pawnbroker_body_neon; pawnbroker_skin; telegraph_glow; fitted_matte_trim,9,57,0
+assets/models/collector/bs3d_boss_collector.glb,1881,15762,25438,2,collector_body_neon; telegraph_glow,6,57,0
+assets/models/npc_orin/bs3d_npc_orin.glb,1517,15520,14418,2,orin_body_neon; orin_skin,7,53,0
+assets/models/harbourmaster/bs3d_boss_harbourmaster.glb,1753,15280,19715,3,harbourmaster_body_neon; harbourmaster_skin; telegraph_glow,9,57,0
+assets/third_party/quaternius_ual2/mannequin_f.glb,1409,14612,25636,2,M_Main; M_Joints,0,65,0
+assets/models/npc_ito/bs3d_npc_ito.glb,1587,13809,12719,2,ito_body_neon; ito_skin,7,53,0
+assets/models/vignettes/bs3d_npc_memory_girl.glb,1239,13795,11576,2,memory_girl_body; memory_girl_skin,7,53,0
+assets/third_party/quaternius_ual2/ual2.glb,7872,13744,8546,2,M_Main; M_Joints,0,65,43
+assets/third_party/quaternius_ual/ual1.glb,6514,13744,8546,2,M_Main; M_Joints,0,53,46
+assets/models/anims/bs3d_anims_ual2.glb,1796,13743,8548,2,M_Main; M_Joints,0,53,23
+assets/models/anims/bs3d_anims_b3.glb,1389,13743,8548,2,M_Main; M_Joints,0,53,16
+assets/models/clock_tower/bs3d_level_clocktower.glb,804,11908,16259,71,clocktower_body; clocktower_neon; telegraph_glow,2,0,0
+assets/models/npc_ilse/bs3d_npc_ilse.glb,1120,11797,10761,2,ilse_body_neon; ilse_skin,7,53,0
+assets/models/npc_clerk/bs3d_npc_clerk.glb,1052,11796,10474,2,clerk_body_neon; clerk_skin,7,53,0
+assets/models/npc_ito_child/bs3d_npc_ito_child.glb,1360,11794,11000,2,ito_child_body_neon; ito_child_skin,7,53,0
+assets/models/npc_oru/bs3d_npc_oru.glb,1238,11794,10394,2,oru_body_neon; oru_skin,7,53,0
+assets/models/npc_tansy/bs3d_npc_tansy.glb,1341,11794,11949,2,tansy_body_neon; tansy_skin,7,53,0
+assets/models/npc_marrow/bs3d_npc_marrow.glb,1338,11793,11181,2,marrow_body_neon; marrow_skin,7,53,0
+assets/models/npc_ito_wife/bs3d_npc_ito_wife.glb,1197,11784,10295,2,ito_wife_body_neon; ito_wife_skin,7,53,0
+assets/models/npc_ito_child/bs3d_young_orin.glb,835,10952,10772,3,ito_child_body_neon; ito_child_skin; fitted_matte_trim,7,53,0
+assets/models/npc_ito_child/bs3d_young_dexter.glb,833,10940,10736,3,ito_child_body_neon; ito_child_skin; fitted_matte_trim,7,53,0
+assets/models/clock_tower/bs3d_arena_clock_tower.glb,744,9658,13394,34,clock_face; tower_body; env_paving; tower_neon; tower_wall; tower_city,3,0,0
+assets/models/npc_citizen_d/bs3d_npc_citizen_d.glb,1544,8795,12015,2,citizens_body_neon; citizens_skin,7,53,0
+assets/models/npc_citizen_b/bs3d_npc_citizen_b.glb,1524,8792,11722,2,citizens_body_neon; citizens_skin,7,53,0
+assets/models/npc_citizen_a/bs3d_npc_citizen_a.glb,1449,8791,10590,2,citizens_body_neon; citizens_skin,7,53,0
+assets/models/npc_citizen_c/bs3d_npc_citizen_c.glb,1413,8774,10048,2,citizens_body_neon; citizens_skin,7,53,0
+assets/models/foreman/bs3d_boss_foreman.glb,906,5962,8238,2,foreman_body_neon; telegraph_glow,5,53,0
+assets/models/row_kit/bs3d_env_row_kit.glb,2012,5364,9918,30,row_base; row_glow,3,0,0
+assets/models/tide_kit/bs3d_env_tide_kit.glb,2426,5196,9780,31,tide_base; tide_glow,3,0,0
+assets/models/winder/bs3d_enemy_winder.glb,1082,4916,6534,2,winder_body_neon; telegraph_glow,5,53,0
+assets/models/harpooner/bs3d_enemy_harpooner.glb,1225,4762,5997,2,harpooner_body_neon; telegraph_glow,5,53,0
+assets/models/clocker/bs3d_enemy_clocker.glb,1032,4724,5854,2,clocker_body_neon; telegraph_glow,5,53,0
+assets/models/vignettes/bs3d_env_vignette_hands.glb,392,4188,2470,3,vig_grey; vig_hospital_accent,2,0,0
+assets/models/npc_plain_a/bs3d_npc_plain_a.glb,566,4139,4300,3,citizen_a_body; citizen_a_neon; telegraph_glow,2,57,0
+assets/models/nightmarket_kit/bs3d_env_nightmarket_kit.glb,1412,4118,8100,54,env_base; env_neon; env_wet,1,0,0
+assets/models/bailiff/bs3d_enemy_bailiff.glb,1129,3982,4972,2,bailiff_body_neon; telegraph_glow,5,53,0
+assets/models/npc_plain_b/bs3d_npc_plain_b.glb,573,3963,4196,3,citizen_b_body; citizen_b_neon; telegraph_glow,2,57,0
+assets/models/mender/bs3d_enemy_mender.glb,1318,3884,5074,2,mender_body_neon; telegraph_glow,5,53,0
+assets/models/tower_kit/bs3d_env_tower_kit.glb,1432,3604,5972,23,tower_base; tower_glow,3,0,0
+assets/models/hub/bs3d_prop_hub_changes.glb,781,3399,5158,7,hub_changes; hub_changes_glow,5,0,0
+assets/models/lancer/bs3d_enemy_lancer.glb,1248,3392,4307,2,lancer_body_neon; telegraph_glow,5,53,0
+assets/models/skipper/bs3d_enemy_skipper.glb,1200,3196,3870,2,skipper_body_neon; telegraph_glow,5,53,0
+assets/models/ticker/bs3d_enemy_ticker.glb,1185,2836,3684,2,ticker_body_neon; telegraph_glow,5,53,0
+assets/models/vignettes/bs3d_env_vignette_pen.glb,936,2729,1866,3,vig_contract_accent; vig_grey,5,0,0
+assets/models/rusher/bs3d_enemy_rusher.glb,1046,2660,3214,2,rusher_body_neon; telegraph_glow,5,53,0
+assets/models/deckhand/bs3d_enemy_deckhand.glb,1241,2624,3147,2,deckhand_body_neon; telegraph_glow,5,53,0
+assets/models/courier/bs3d_enemy_courier.glb,1188,2188,2503,2,courier_body_neon; telegraph_glow,5,53,0
+assets/models/pawnbroker/bs3d_weapon_pawn_chain.glb,1022,1480,2496,2,pawn_weapon; telegraph_glow,5,0,0
+assets/models/pinger/bs3d_enemy_pinger.glb,940,1468,1884,3,pinger_body_neon; telegraph_glow,5,0,0
+assets/models/props/bs3d_prop_ledger_relay.glb,1714,1340,2042,3,props_story; telegraph_glow,5,0,0
+assets/models/vignettes/bs3d_env_vignette_hospital.glb,374,1326,2334,9,vig_grey; vig_hospital_accent,2,0,0
+assets/models/vignettes/bs3d_env_vignette_rooftop.glb,359,1304,1936,7,vig_grey; vig_rooftop_accent,2,0,0
+assets/models/vignettes/bs3d_env_vignette_contract.glb,362,1154,1966,9,vig_grey; vig_contract_accent,2,0,0
+assets/models/gauntlets/bs3d_weapon_gauntlets.glb,1020,1152,2000,6,gauntlet_body_neon; telegraph_glow,5,0,0
+assets/models/props/bs3d_prop_repo_pod.glb,1688,1020,1314,3,props_story; pod_glass,4,0,0
+assets/models/cuckoo/bs3d_enemy_cuckoo.glb,801,1000,1574,3,cuckoo_body_neon; telegraph_glow,5,0,0
+assets/models/chrono_blade/bs3d_weapon_chrono_blade.glb,837,890,1062,2,chrono_body_neon; telegraph_glow,5,0,0
+assets/models/props/bs3d_prop_break_wall.glb,1697,844,1456,9,props_story,4,0,0
+assets/models/props/bs3d_prop_time_gate.glb,1677,670,1048,2,gate_film; props_story,4,0,0
+assets/models/tick/bs3d_weapon_tick.glb,901,660,990,2,tick_body_neon; telegraph_glow,5,0,0
+assets/models/props/bs3d_prop_time_capsule.glb,61,596,1064,2,pickup_atlas,3,0,0
+assets/models/clock_tower/bs3d_env_ending_break.glb,67,556,912,25,ending_base; ending_glow,1,0,0
+assets/models/pawnbroker/bs3d_weapon_pawn_hammer.glb,967,524,940,2,pawn_weapon; telegraph_glow,5,0,0
+assets/models/props/bs3d_prop_consumables.glb,1661,388,560,3,props_story,4,0,0
+assets/models/props/bs3d_prop_chip_cache.glb,1660,300,564,2,props_story,4,0,0
+assets/models/props/bs3d_prop_collector_key.glb,23,224,320,1,pickup_atlas,3,0,0
+assets/models/debtor/bs3d_dexter_fitted_trim.glb,54,204,612,1,fitted_matte_trim,0,69,0
+assets/models/props/bs3d_prop_ledger_chip.glb,20,164,264,1,pickup_atlas,3,0,0
+assets/models/pickups/bs3d_pickup_second.glb,21,160,276,1,pickup_atlas,3,0,0
+assets/models/pickups/bs3d_pickup_golden.glb,24,160,336,1,pickup_atlas,3,0,0
+assets/models/pickups/bs3d_pickup_health.glb,20,140,256,1,pickup_atlas,3,0,0
+assets/models/fx/bs3d_fx_orb.glb,14,120,252,1,fx_orb,0,0,0
+assets/models/fx/bs3d_fx_clock_hand.glb,12,112,198,1,fx_clock_hand,1,0,0
+assets/models/pickups/bs3d_pickup_rush.glb,16,108,186,1,pickup_atlas,3,0,0
+assets/models/fx/bs3d_fx_coin.glb,16,104,168,1,pickup_atlas,3,0,0
+assets/models/npc_mara_real/bs3d_mara_fitted_trim.glb,33,99,297,1,fitted_matte_trim,0,53,0
+assets/models/pickups/bs3d_pickup_grace.glb,12,60,100,1,pickup_atlas,3,0,0
+assets/models/fx/bs3d_fx_chip.glb,9,20,36,1,pickup_atlas,3,0,0
+assets/models/anims/bs3d_anims_debtor_p5.glb,477,0,0,0,,0,53,9
