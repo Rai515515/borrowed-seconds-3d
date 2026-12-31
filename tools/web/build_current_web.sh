@@ -22,6 +22,12 @@ p.write_text(s)
 preset=dst/'export_presets.cfg'
 web=(src/'tools/web/web_preset.cfg').read_text().replace('[preset.1','[preset.0')
 web=web.replace('vram_texture_compression/for_mobile=false','vram_texture_compression/for_mobile=true')
+# keep the same files out of the browser build as out of the Android one
+import re
+skip=re.search(r'^exclude_filter=.*$',(src/'export_presets.cfg').read_text(),re.M)
+if skip:
+    extra=[x.strip() for x in skip.group(0).split('"')[1].split(',') if x.strip().endswith(('.png','.jpg'))]
+    web=re.sub(r'^exclude_filter="(.*)"$',lambda m:'exclude_filter="%s"'%', '.join([m.group(1)]+extra),web,flags=re.M)
 preset.write_text(web)
 PY
 cd "$TWIN"

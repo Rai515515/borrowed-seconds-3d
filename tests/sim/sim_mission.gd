@@ -34,6 +34,7 @@ func gate_solid(i: int) -> bool:
 	return ((mc.gates[i] as Node3D).get_child(0) as StaticBody3D).collision_layer & CombatConsts.L_WORLD != 0
 
 func _ready() -> void:
+	TalkScene.fast = true      # said here, never left to the display: headless and graphical runs must match
 	await run()
 	print("SIM ", "PASS" if fails == 0 else "FAIL (%d)" % fails)
 	get_tree().quit(1 if fails > 0 else 0)

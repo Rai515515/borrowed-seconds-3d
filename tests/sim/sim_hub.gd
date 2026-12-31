@@ -50,6 +50,7 @@ func load_scene(path: String) -> void:
 	await wait_until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.scene_file_path == path, 120)
 
 func _ready() -> void:
+	TalkScene.fast = true      # said here, never left to the display: headless and graphical runs must match
 	await run()
 	print("SIM ", "PASS" if fails == 0 else "FAIL (%d)" % fails)
 	get_tree().quit(1 if fails > 0 else 0)

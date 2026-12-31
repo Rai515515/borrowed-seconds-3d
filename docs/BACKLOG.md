@@ -52,3 +52,6 @@
 - Actual device install, first three missions with sound/feel, 30 FPS largest fight, visual verification/portrait context remain required. No new UI theme or music needed.
 
 - S6: closing the desktop window while sounds play can still report retained streams (CLOCK OUT is covered).
+
+## S7 (31 Dec)
+See "Backlog, in order" in docs/SPRINT_S7_REPORT.md.

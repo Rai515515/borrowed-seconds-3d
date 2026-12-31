@@ -29,6 +29,7 @@ func park() -> void:
 	boss.forced_attack = ""
 
 func _ready() -> void:
+	TalkScene.fast = true      # said here, never left to the display: headless and graphical runs must match
 	m = (load("res://levels/missions/mission_01.tscn") as PackedScene).instantiate()
 	add_child(m)
 	mc = m.get_node("MissionController")
