@@ -84,7 +84,7 @@ func _build_menu() -> void:
 	_button("HOW IT WORKS", _controls, "controls")
 	_button("SIGNED BY", _credits, "credits")
 	if not OS.has_feature("web") and not OS.has_feature("mobile"):
-		_button("CLOCK OUT", func() -> void: get_tree().quit(), "quit")
+		_button("CLOCK OUT", func() -> void: Music.quit_game(get_tree()), "quit")
 	var footer := Ui.label("NIGHT MARKET   |   CITY RECORD", 15, Ui.DIM, true)
 	footer.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	footer.offset_left = 64

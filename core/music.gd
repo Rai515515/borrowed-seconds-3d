@@ -143,6 +143,15 @@ static func bus(n: String) -> int:
 		AudioServer.set_bus_name(i, n)
 	return i
 
+## Leave the game. A sound still playing at quit keeps its stream loaded ("resources still in use at exit"): the mixer
+## lets go of a playback a few mixes after stop(), so stop everything, give it that moment, then quit.
+static func quit_game(tree: SceneTree) -> void:
+	for p in tree.root.find_children("*", "AudioStreamPlayer", true, false) + tree.root.find_children("*", "AudioStreamPlayer3D", true, false):
+		p.call("stop")
+		p.set("stream", null)
+	await tree.create_timer(0.25, true, false, true).timeout
+	tree.quit()
+
 ## 0..10 from the pause menu.
 static func set_volumes(music: float, sound: float) -> void:
 	AudioServer.set_bus_volume_db(bus("Music"), linear_to_db(maxf(music / 10.0, 0.0001)))
