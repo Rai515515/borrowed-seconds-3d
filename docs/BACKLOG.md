@@ -50,3 +50,5 @@
 - Debt glitch mechanic, Book 4 3D character/hands integration and batch 8 launcher/store art now included.
 - Strict QA remains red: Bailiff headless teardown resource leaks (two attempts, stop until new evidence); missions dummy renderer null material (functional simulation passes); towns zero-distance plane errors (exit 0, strict fail).
 - Actual device install, first three missions with sound/feel, 30 FPS largest fight, visual verification/portrait context remain required. No new UI theme or music needed.
+
+- S6: closing the desktop window while sounds play can still report retained streams (CLOCK OUT is covered).
