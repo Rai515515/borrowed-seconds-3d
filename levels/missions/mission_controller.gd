@@ -376,8 +376,8 @@ func _on_arena_finished(arena: int) -> void:
 	set_gate(entry_gate(arena + 1), true)
 
 func _on_end_entered(body: Node3D) -> void:
-	if body != player or state != &"final_clear" or _frames < 3:
-		return
+	if body != player or state != &"final_clear" or _frames < 3 or story.aftermath_pending:
+		return   # _physics_process asks again every step, so standing on the exit is enough
 	state = &"done"
 	if story.wants_ending():
 		story.play_ending(_finish)

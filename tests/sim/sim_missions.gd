@@ -2,7 +2,9 @@ extends Node
 ## Missions 2-5 and Overtime, start to finish without fighting: node names, floors under every marker, a walkable path from
 ## the start through every arena to the end, relays / pods holding the gate, Gauntlets + Rewind Dash, time gates, caches,
 ## walls that move with Debt, the Regent, the unmasking, the ending, unlock order.
-## Run: godot --headless --fixed-fps 60 res://tests/sim/sim_missions.tscn
+## Run: godot --headless --fixed-fps 60 res://tests/sim/sim_missions.tscn   (and sim_missions_dialogue.tscn)
+## sim_missions_dialogue.tscn turns this on: conversations really open and pause, and the test skips them.
+@export var real_dialogue := false
 var fails := 0
 var max_lights := 14
 var m: Node
@@ -14,9 +16,19 @@ func check(ok: bool, msg: String) -> void:
 		fails += 1
 		print("  FAIL ", msg)
 
+## Conversations pause the game. With TalkScene.fast off (what a player gets) the test presses SKIP, as a player would.
+var talks_skipped: Array[String] = []
+
 func step(n: int = 1) -> void:
 	for i in n:
 		await get_tree().physics_frame
+		skip_talk()
+
+func skip_talk() -> void:
+	var t := get_tree().get_first_node_in_group("talk_scene") as TalkScene
+	if t != null and not t.done:
+		talks_skipped.append(str(t.lines.size()))
+		t.skip()
 
 func wait_until(cond: Callable, max_frames: int) -> bool:
 	for i in max_frames:
@@ -102,8 +114,13 @@ func run_arenas(id: int) -> void:
 
 func finish(id: int) -> void:
 	check(await wait_until(func() -> bool: return mc.state == &"final_clear", 600), "M%d final clear (state %s)" % [id, mc.state])
+	# The exit waits for the post-boss conversation, which may also move him: walk back once it is over.
+	check(await wait_until(func() -> bool: return not mc.story.aftermath_pending and talk_gone(), 300), "M%d aftermath ends" % id)
 	player.global_position = marker("mission_end") + Vector3(0, 0.1, 0)
 	await step(6)
+
+func talk_gone() -> bool:
+	return get_tree().get_first_node_in_group("talk_scene") == null
 
 func dash(from: Vector3, dir: Vector3) -> void:
 	player.global_position = from
@@ -122,6 +139,7 @@ func _ready() -> void:
 
 func run() -> void:
 	seed(3)
+	TalkScene.fast = not real_dialogue      # said here, never left to the display: headless and graphical runs must match
 	Save.reset()
 	check(Save.model.unlocked(1) and not Save.model.unlocked(2), "only Mission 1 open on a fresh save")
 	Save.model.borrowed = {"1": 20.0}
@@ -242,6 +260,7 @@ func run() -> void:
 		var con: RootConsole = null
 		for i in 30:
 			await get_tree().process_frame
+			skip_talk()
 			for c in mc.get_children():
 				if c is RootConsole:
 					con = c
@@ -258,6 +277,7 @@ func run() -> void:
 		for k in 4:
 			for i in 6:
 				await get_tree().process_frame
+				skip_talk()
 			for c in mc.get_children():
 				if c is MemoryPlayer and c.running:
 					films += 1
@@ -299,6 +319,8 @@ func run() -> void:
 	var copy := SaveModel.new()
 	copy.from_dict(JSON.parse_string(JSON.stringify(Save.model.to_dict())))
 	check(copy.best_floor == 2, "best floor survives saving")
+	if real_dialogue:
+		check(talks_skipped.size() >= 6, "conversations really played (%d)" % talks_skipped.size())
 	Save.reset()
 
 ## Each Regent attack: hits where it should, misses where the player's answer is.

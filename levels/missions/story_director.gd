@@ -17,6 +17,7 @@ var courier_caught: bool = false
 var boss: Collector
 var boss_active: bool = false
 var boss_beaten: bool = false
+var aftermath_pending: bool = false   # the post-boss conversation has not finished: the exit waits for it
 var minions: Array = []
 var extras: Array = []          # alley enemies (not part of any arena)
 var _said: Dictionary = {}
@@ -402,7 +403,11 @@ func _on_boss_defeated() -> void:
 		objective("end")
 		hud.show_banner(_t("boss_down"), 3.0)
 	if WON.has(mc.mission_id):
-		_won.call_deferred(go)
+		aftermath_pending = true
+		var after := func() -> void:
+			aftermath_pending = false
+			go.call()
+		_won.call_deferred(after)
 	else:
 		go.call()
 
@@ -410,7 +415,7 @@ func _won(go: Callable) -> void:
 	if get_tree() == null:
 		return
 	if not Save.model.talked("scene_" + WON[mc.mission_id]):
-		await get_tree().create_timer(1.3).timeout
+		await get_tree().create_timer(1.3, false).timeout
 	if not is_inside_tree():
 		return
 	var p := mc.player.global_position

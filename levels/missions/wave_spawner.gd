@@ -80,7 +80,7 @@ func restart_wave(delay: float = 1.0) -> void:
 	hold_left = -1.0
 	_token += 1
 	var tok := _token
-	await get_tree().create_timer(delay).timeout
+	await get_tree().create_timer(delay, false).timeout   # false: a pause holds it
 	if tok == _token:
 		arena = a
 		wave = w - 1
@@ -216,5 +216,5 @@ func _on_died(who: Clocker) -> void:
 	if alive.is_empty() and running and hold_left < 0.0:
 		wave_cleared.emit(arena, wave)
 		var tok := _token
-		await get_tree().create_timer(wave_gap_s).timeout
+		await get_tree().create_timer(wave_gap_s, false).timeout
 		_next_wave(tok)
