@@ -8,11 +8,11 @@ Nothing here has been tried on a real phone.
 | D02, D03 | Goal unclear | On-screen arrow with distance, light column over the goal | Changed; arrow seen in footage |
 | D04 | Camera cramped | Wider view on touch, slow auto-recentre while running forward | Changed; automated camera checks match S7; feel unverified |
 | D05 | Hard to read | Brighter ambient and exposure, thinner fog | Partly; enemies still blend into the scene |
-| D06 | Radio lines frame Ito | Frames Dexter | Changed, not viewed |
-| D07 | Frozen crouch with sword | Weapon hidden in conversations, Dexter sits up | Changed, not viewed |
+| D06 | Radio lines frame Ito | Frames Dexter | Changed; seen in web build |
+| D07 | Frozen crouch with sword | Weapon hidden in conversations, Dexter stands up once with a wider shot | Changed; seen in web build |
 | D08 | Desk scene has no walls | None | Open (art) |
-| D09 | Small long narration | Shorter lines, larger text | Changed, not viewed |
-| D10 | Slow start | New game goes from waking straight into Mission 1 (town walk skipped) | Changed; no timed run of the whole opening |
+| D09 | Small long narration | Shorter lines, larger text | Changed; seen in web build |
+| D10 | Slow start | New game goes from waking straight into Mission 1 (town walk skipped) | Changed; flow seen in web build. Still misses the 40 s target: film plus a long wake conversation (skippable) |
 | D11 | 60 s repeat fight | Replaced by three different waves | Changed; automated mission check passes |
 | D12 | Orange hit flash | Short pale flash | Changed |
 | D13 | Large download | None | Open |
@@ -22,6 +22,13 @@ Nothing here has been tried on a real phone.
 | D17 | Phone layout | Longer film text only | Open (Safari bar, button crowding) |
 | U01 | iPhone stutter | Not measurable here | Open |
 | U02 | Web sample audio and runtime buses | Not tested on iOS | Open |
+
+## Checks run
+- Full test set (`tools/run_tests.sh`): ALL TESTS PASSED, this branch and the S7 baseline.
+- Android APK builds and passes signature and alignment checks. Not installed on a phone. Signed with a new debug key, so an older install must be removed first, which deletes its save.
+- Web build: title screen and opening clicked through in headless desktop Chrome.
+- Mission 1 footage (bot-played, 35 s, both versions). The new clip predates the attack/dodge teaching line. It does not reach the reworked court fight or the boss.
+- Save compatibility: no save format changes; not tested by upgrading an installed game.
 
 ## Not met from the brief
 - No head-to-head prototype of the open-source candidates (see DEPENDENCIES.md).
