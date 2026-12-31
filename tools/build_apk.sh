@@ -3,6 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT_BIN="${GODOT_BIN:-godot}"
+KEYSTORE="${BS3D_KEYSTORE:-$HOME/.config/bs3d/debug.keystore}"
+[ -f "$KEYSTORE" ] || { echo "No signing key at $KEYSTORE. Run tools/setup_android.sh (or set BS3D_KEYSTORE)."; exit 1; }
+export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$KEYSTORE"
+export GODOT_ANDROID_KEYSTORE_DEBUG_USER="${BS3D_KEY_ALIAS:-androiddebugkey}"
+export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="${BS3D_KEY_PASS:-android}"
 mkdir -p build
 LOG=build/android-build.log
 if ! "$GODOT_BIN" --headless --import >"$LOG" 2>&1; then
@@ -14,21 +19,13 @@ if grep -Eq 'ERROR|Parse Error' "$LOG"; then
 fi
 APK=build/borrowed-seconds-3d-debug.apk
 unzip -tq "$APK"
-if command -v apksigner >/dev/null; then
-  apksigner verify --verbose "$APK"
-else
-  echo "Warning: add Android SDK build-tools to PATH and verify the APK signature."
-fi
-if command -v aapt2 >/dev/null; then
-  aapt2 dump badging "$APK"
-else
-  echo "Warning: use aapt2 to check package, version and required features before install."
-fi
-if command -v zipalign >/dev/null; then
-  zipalign -c -P 16 4 "$APK"
-else
-  echo "Warning: use zipalign -c -P 16 4 to check APK alignment."
-fi
+for t in apksigner aapt2 zipalign python3; do
+  command -v "$t" >/dev/null || { echo "Missing $t: run tools/setup_android.sh"; exit 1; }
+done
+apksigner verify --verbose --print-certs "$APK" | grep -E '^Verifies|scheme|certificate SHA-256'
+aapt2 dump badging "$APK" | grep -E "^package|[Ss]dkVersion|uses-permission|native-code|debuggable"
+zipalign -c -p 4 "$APK"
+python3 tools/check_apk_16k.py "$APK"
 sha256sum "$APK"
 ls -lh "$APK"
 echo "Debug export only. Android manifest and real-device checks remain mandatory."
