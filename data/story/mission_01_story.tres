@@ -17,7 +17,7 @@ texts = {
 }
 lines = {
 "intro": [["MARA", "Straight on, Dexter. Somebody is shouting at Ito, and the courier came through here."], ["MARA", "Hitting them moves time back to your wrist. They took it off people in this street."]],
-"a1_start": [["ITO", "Not the stall! Take the pots! Not the good pot!"], ["MARA", "Those are not customers. Go and be rude to them."]],
+"a1_start": [["ITO", "Not the stall! Take the pots! Not the good pot!"], ["MARA", "Go and be rude to them: {ATTACK}. When one winds up, {DODGE}."]],
 "pinger": [["MARA", "Drone overhead. Shoot it down ({GUN})."]],
 "a1_clear": [["ITO", "The runner! White jacket, metal case!"], ["MARA", "That's him. Follow the case. Don't let him disappear."]],
 "courier": [["MARA", "There he goes. Six shots ({GUN}) and he drops it."]],

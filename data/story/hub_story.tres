@@ -26,7 +26,7 @@ texts = {
 }
 lines = {
 "after_restored": [["ITO", "Sit. It's hot. Nobody's counting."], ["MARA", "I'm opening a repair shop. You're in it. This is not a question."]],
-"opening": [["", "In this city, every person has a clock on their wrist. When it reaches zero, they die."], ["", "Time can be given. It can be sold. And it can be borrowed, with interest."], ["", "The Clock Tower keeps the accounts. Its ruler is called the Regent. Almost nobody has ever seen him."], ["", "Tonight, somebody goes in to turn it off."], ["", "UNAUTHORISED CREATOR ACCESS."], ["", "A few moments later, rain falls over the Night Market."]],
+"opening": [["", "Here, every wrist wears a clock. At zero, you die."], ["", "Time can be given, sold, or borrowed. With interest."], ["", "The Clock Tower keeps the accounts. The Regent rules it."], ["", "Tonight, somebody goes in to turn it off."], ["", "UNAUTHORISED CREATOR ACCESS."], ["", "Later. Rain over the Night Market."]],
 "first_visit": [["MARA", "South arch, Dexter. The courier went that way."]],
 "before_m1": [["MARA", "The courier has a metal case. South arch. Don't let him disappear."]],
 "after_first": [["MARA", "One archive back, four to go. Spend your Chips at the north counter."]],

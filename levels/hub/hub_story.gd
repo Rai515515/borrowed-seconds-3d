@@ -153,8 +153,19 @@ func _play_opening() -> void:
 	mem.captions = TEXT.lines["opening"]
 	mem.finished.connect(func(_s: bool) -> void:
 		Ambience.scene_over()
-		_scene("wake"))
+		_scene("wake")
+		_into_the_job())
 	hub.add_child(mem)
+
+## D10: from waking at the stall straight into the trouble there, no errand through town first.
+## (Only when the hub is the running scene, so test harnesses keep theirs.)
+func _into_the_job() -> void:
+	if hub != get_tree().current_scene:
+		return
+	var talk := get_tree().get_first_node_in_group("talk_scene") as TalkScene
+	if talk == null:
+		return
+	talk.finished.connect(func() -> void: Wipe.go(hub, "res://levels/missions/mission_01.tscn"), CONNECT_ONE_SHOT)
 
 func _say_tip() -> void:
 	if TIP_ORDER.is_empty():

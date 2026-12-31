@@ -11,8 +11,8 @@ extends Resource
 @export var memory_lines: Array = []
 @export var texts: Dictionary = {}         # one-off story strings (banners, names, panels): id -> text
 
-## Button names in story text: {GUN} {BORROW} {HEAVY} {SWITCH} become what is really on the phone or the keyboard.
-const KEYS := {"{GUN}": ["GUN", "K"], "{BORROW}": ["hold BORROW", "hold E"], "{HEAVY}": ["hold ATTACK", "hold J"], "{SWITCH}": ["SWITCH", "R"]}
+## Button names in story text: {ATTACK} {DODGE} {GUN} {BORROW} {HEAVY} {SWITCH} become what is really on the phone or the keyboard.
+const KEYS := {"{ATTACK}": ["tap ATTACK", "press J"], "{DODGE}": ["DODGE", "Shift"], "{GUN}": ["GUN", "K"], "{BORROW}": ["hold BORROW", "hold E"], "{HEAVY}": ["hold ATTACK", "hold J"], "{SWITCH}": ["SWITCH", "R"]}
 
 ## On a phone the bottom of the screen belongs to the thumbs, so spoken lines take the banner's
 ## place at the top (the HUD holds a line back while a banner is up).

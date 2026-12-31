@@ -157,7 +157,7 @@ func _build() -> void:
 		add_child(shade)
 		move_child(shade, _fade.get_index())
 	_cap = Label.new()
-	_cap.add_theme_font_size_override("font_size", 21)
+	_cap.add_theme_font_size_override("font_size", 28)   # read on a phone (D09)
 	_cap.add_theme_constant_override("outline_size", 8)
 	_cap.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
