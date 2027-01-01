@@ -1,5 +1,7 @@
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(42,2,.08,95);
-const gfx=new T.WebGLRenderer({canvas:document.getElementById("view"),antialias:true,alpha:false,powerPreference:'high-performance'});
+const screen3D=document.getElementById('view');
+const useGL=screen3D.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
+const gfx=!useGL?software(screen3D):new T.WebGLRenderer({canvas:document.getElementById("view"),antialias:true,alpha:false,powerPreference:'high-performance'});
 gfx.outputEncoding=T.sRGBEncoding;
 scene.background=new T.Color(0x142344);scene.fog=new T.FogExp2(0x213058,.039);
 const hemi=new T.HemisphereLight(0xd2ecff,0xd692ab,1.55);scene.add(hemi);
