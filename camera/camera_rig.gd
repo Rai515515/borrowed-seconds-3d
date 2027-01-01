@@ -39,6 +39,7 @@ var _shake_dur: float = 0.001
 var _idle_input_t: float = 0.0
 var _fov_kick: float = 0.0
 var _lift: float = 0.0   # extra downward tilt to see over crates and stalls
+var _combat_pullback := 0.0
 var _base_fov: float = 65.0
 var _pivot_shape: SphereShape3D
 @onready var arm: SpringArm3D = $Arm
@@ -213,7 +214,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _process(delta: float) -> void:
-	if target == null:
+	if not is_instance_valid(target) or not target.is_inside_tree():
 		return
 	var touch_active := _touch_active()
 	var tc := _touch_layer()
@@ -232,10 +233,12 @@ func _process(delta: float) -> void:
 	if target is CharacterBody3D:
 		vel = (target as CharacterBody3D).velocity
 	var flat_vel := Vector3(vel.x, 0, vel.z)
-	var focus := at + flat_vel * look_ahead_s
+	# Keep the shoulder tracking a sprint, without projecting a dash several
+	# metres beyond its endpoint or centering a remote target behind the hero.
+	var focus := at + (flat_vel * look_ahead_s).limit_length(1.30)
 	var dist := base_distance
 	var height := pivot_height
-	var locked: bool = lock_target != null and is_instance_valid(lock_target) and (not lock_target.has_method("is_alive") or lock_target.is_alive())
+	var locked: bool = is_instance_valid(lock_target) and lock_target.is_inside_tree() and (not lock_target.has_method("is_alive") or lock_target.is_alive())
 	if locked:
 		var to := lock_target.global_position - target.global_position
 		var flat := Vector3(to.x, 0, to.z)
@@ -246,10 +249,15 @@ func _process(delta: float) -> void:
 				var step := angle_difference(yaw, atan2(-flat.x, -flat.z)) * (1.0 - exp(-lock_yaw_rate * delta))
 				yaw += clampf(step, -lock_yaw_max * delta, lock_yaw_max * delta)
 			pitch = lerpf(pitch, default_pitch + 0.06, 1.0 - exp(-4.0 * delta))
-		focus = at + to * 0.35
-		dist = minf(base_distance + flat.length() * 0.2, 5.6)
-		if to.y > 0.8:   # juggle: lift the pivot toward an airborne target
-			height = pivot_height + to.y * 0.5
+		# Only lead into the target as it comes into view. Never point the
+		# spring arm through the player during a 180-degree lock switch.
+		var ahead := Vector3(-sin(yaw), 0.0, -cos(yaw))
+		var alignment := smoothstep(-0.1, 0.8, ahead.dot(flat.normalized()))
+		focus = at + (flat * 0.32).limit_length(1.05) * alignment
+		# Keep the player's feet clear of the lower edge. A juggle widens
+		# the two-shot instead of dragging the hero out of the bottom.
+		height += clampf(to.y * 0.30, -0.32, 0.62)
+		dist = minf(base_distance + flat.length() * 0.19 + absf(to.y) * 0.36, 6.6)
 	# Camera-relative movement must never feed back into touch yaw (strafe/back
 	# would continually change the velocity heading). Touch users own their view.
 	elif not touch_active and flat_vel.length() > 1.0 and _idle_input_t > recentre_after_s:
@@ -277,8 +285,14 @@ func _process(delta: float) -> void:
 			near += 1
 	if near >= 3:
 		dist = maxf(dist, crowd_distance)
+	var extra := clampf((dist - base_distance) * 2.0, 0.0, 4.0)
+	_combat_pullback = lerpf(_combat_pullback, extra, 1.0 - exp(-5.0 * delta))
 	var want := focus + Vector3(0, height, 0)
 	global_position = global_position.lerp(want, 1.0 - exp(-follow_rate * delta))
+	# Limit follow lag on reversals, launchers, falls and checkpoint warps.
+	var lag := global_position - at
+	var horizontal := Vector3(lag.x, 0.0, lag.z).limit_length(1.35)
+	global_position = at + horizontal + Vector3.UP * clampf(lag.y, 0.86, 2.18)
 	var over_player := Vector3(at.x, global_position.y, at.z)
 	global_position = _clear_of_walls(over_player, global_position)
 	rotation.y = yaw
@@ -289,10 +303,10 @@ func _process(delta: float) -> void:
 	_lift = lerpf(_lift, need, 1.0 - exp(-(7.0 if absf(need) > absf(_lift) else 1.5) * delta))
 	arm.rotation.x = -minf(pitch + _lift, 1.15)
 	_fov_kick = move_toward(_fov_kick, 0.0, 40.0 * delta)
-	cam.fov = _base_fov + (TOUCH_WIDEN if touch_active else 0.0) + _fov_kick
+	cam.fov = _base_fov + (TOUCH_WIDEN if touch_active else 0.0) + _fov_kick + _combat_pullback
 	if _shake_left > 0.0:
 		_shake_left = maxf(_shake_left - delta, 0.0)
-		var k := _shake_amp * (_shake_left / _shake_dur)
+		var k := minf(_shake_amp, 0.075 if touch_active else 0.12) * (_shake_left / _shake_dur)
 		cam.h_offset = randf_range(-k, k)
 		cam.v_offset = randf_range(-k, k)
 	else:

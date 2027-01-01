@@ -18,6 +18,8 @@ var stage: Array = []                 # [figure, position, point to look at], se
 var index: int = -1
 var done: bool = false
 var _was_paused: bool = false
+var _opening := false
+var _reading_left := 0.0
 var _typed: float = 0.0
 var _hold: float = 0.0                # a cue asked for a pause without words
 var _cam: Camera3D
@@ -57,6 +59,8 @@ func _ready() -> void:
 	layer = 55
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("talk_scene")
+	# Only the opening runs continuously. Every later conversation remains tap-paced.
+	_opening = lines.has(["@", "offer_time"]) and lines.has(["@", "pose DEXTER Crouch_Idle"])
 	_was_paused = get_tree().paused
 	if fast:
 		_set_stage()
@@ -167,7 +171,7 @@ func _build() -> void:
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_bottom = -BAR - 14.0
-	_panel.custom_minimum_size = Vector2(720, 88)
+	_panel.custom_minimum_size = Vector2(850, 100)
 	var box := TicketBox.make(TicketBox.Kind.SLANT, Color(Ui.INK, 0.93), Color(Ui.PAPER, 0.16), Ui.TIME, Vector2(26, 12))
 	_panel.add_theme_stylebox_override("panel", box)
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -185,9 +189,9 @@ func _build() -> void:
 	row.add_child(col)
 	_name = Ui.label("", 19, Ui.TIME, true)
 	col.add_child(_name)
-	_text = Ui.label("", 21, Ui.PAPER)
+	_text = Ui.label("", 26, Ui.PAPER)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.custom_minimum_size = Vector2(540, 48)
+	_text.custom_minimum_size = Vector2(660, 57)
 	col.add_child(_text)
 	_more = Ui.label(">", 22, Ui.BRASS, true)
 	_more.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -203,7 +207,7 @@ func _build() -> void:
 	_skip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_skip.offset_right = -22
 	_skip.offset_top = 9
-	_skip.custom_minimum_size = Vector2(108, 44)
+	_skip.custom_minimum_size = Vector2(124, 56)
 	_skip.pressed.connect(skip)
 	add_child(_skip)
 	_black = ColorRect.new()
@@ -284,6 +288,13 @@ func _offer_time() -> void:
 	orb.mesh = pulse
 	add_child(orb)
 	orb.visible = false
+	# A low insert keeps the drop and the handoff clear of both letterbox bars.
+	var centre := drop.lerp(_wrist(ito,"L").lerp(_wrist(dex,"L"), 0.5), 0.6)
+	var lens := (_from - centre).normalized()
+	_from = centre + lens * maxf(2.25, dex.global_position.distance_to(ito.global_position) * 1.12)
+	_look = centre
+	_drift = -lens * 0.18
+	_place()
 	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(bowl,"global_position",drop,0.68).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(func() -> void:
@@ -319,6 +330,10 @@ func _next() -> void:
 	_text.add_theme_color_override("font_color", Ui.PAPER if who != "" else Ui.DIM.lightened(0.25))
 	_text.visible_characters = 0
 	_typed = 0.0
+	if _opening:
+		_reading_left = 0.74 + _text.text.length() * 0.046
+		_typed = float(_text.text.length())
+		_text.visible_characters = -1
 	_photo.show_who(who)
 	if who != "" and not actors.has(who) and who != _on_air:      # somebody comes on the radio
 		Ambience.sound("radio")
@@ -346,7 +361,9 @@ func _shoot(who: String) -> void:
 	_shot_set = true
 	if not actors.has(who) or not is_instance_valid(actors[who]):
 		_voices += 1
-		if _last_face == "" or not actors.has(_last_face):       # a voice: watch whoever is listening
+		if actors.has("DEXTER") and is_instance_valid(actors["DEXTER"]) and _last_face != "DEXTER":
+			_shoot("DEXTER")
+		elif _last_face == "" or not actors.has(_last_face):       # a voice: watch whoever is listening
 			_shoot("DEXTER" if actors.has("DEXTER") else actors.keys()[0])   # never frame a bystander for him (D06)
 		elif _voices % 3 == 0:                                   # radio takes us to a contextual wide, not a reversed axis
 			_wide()
@@ -389,7 +406,8 @@ func _shoot(who: String) -> void:
 	_last_face = who
 	_from = head + dir * dist + Vector3(0, 0.04 * k, 0)
 	# the face sits in the upper third, the words below it
-	_look = head - Vector3(0, 0.24 * k, 0)
+	# Scale headroom with the collision-shortened lens distance.
+	_look = head - Vector3(0, minf(0.24 * k, dist * 0.125), 0)
 	_drift = (head - _from) * 0.10
 	_shot_t = 0.0
 	_place()
@@ -440,6 +458,11 @@ func _process(delta: float) -> void:
 	_typed += delta * CHARS_PER_S
 	_text.visible_characters = int(_typed)
 	var typing := _typed < _text.text.length()
+	if _opening and _pressed.is_empty():
+		_reading_left -= delta
+		if _reading_left <= 0.0:
+			_next()
+			return
 	_photo.talking = typing
 	_more.modulate.a = 0.0 if typing else 0.55 + 0.45 * sin(_shot_t * 5.0)
 
@@ -485,6 +508,10 @@ func _input(event: InputEvent) -> void:
 				_pressed[id] = true
 		elif _pressed.erase(id):         # acts when the finger comes up, so nothing is held when the game goes on
 			advance()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_pressed.clear()
 
 func _end() -> void:
 	if done:

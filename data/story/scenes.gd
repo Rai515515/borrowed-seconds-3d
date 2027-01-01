@@ -6,17 +6,14 @@ extends RefCounted
 const S := {
 # ---------- PROLOGUE ----------
 "wake": [
-	["@", "pose DEXTER Crouch_Idle"], ["@", "wide"], ["@", "hold 1.4"],
-	["MARA", "Dexter? Can you hear me?"], ["DEXTER", "Who...?"], ["MARA", "Don't stand up. Your clock is almost empty."],
-	["DEXTER", "Ten seconds. What's happening?"],
-	["MARA", "Listen to me. My name is Mara. I'm your sister."], ["DEXTER", "My... sister?"],
-	["MARA", "I know you can't remember. The Tower damaged your memory and scattered the five archives we prepared. We need to get them back."],
-	["@", "pose DEXTER Idle"], ["@", "hold 0.9"], ["@", "wide"], ["MARA", "I said don't move!"], ["@", "pose DEXTER Crouch_Idle"],
-	["ITO", "She's right. You don't look like someone who should be standing."],
-	["@", "sound bowl"], ["@", "offer_time"], ["@", "hold 2.4"],
-	["@", "pose DEXTER Idle"], ["ITO", "There. You can breathe now."], ["DEXTER", "Why did you help me?"], ["ITO", "You were dying. I had time to spare."],
-	["DEXTER", "Two bowls?"], ["ITO", "One for you. The other stays there."], ["DEXTER", "Why?"], ["ITO", "Habit."],
-	["MARA", "Dexter, we need to move. One of the archives is being carried through the market. Look for a courier with a metal case."]],
+	["@", "pose DEXTER Crouch_Idle"], ["@", "wide"], ["@", "hold 0.65"],
+	["MARA", "Dexter? Look at your wrist."], ["DEXTER", "Ten seconds. Who are you?"],
+	["MARA", "Mara. Your sister. The Tower wiped your memory."],
+	["@", "sound bowl"], ["@", "offer_time"], ["@", "hold 2.05"],
+	["@", "pose DEXTER Idle"], ["@", "wide"], ["DEXTER", "Why give me your time?"],
+	["ITO", "You were dying. I had time to spare."],
+	["DEXTER", "And the second bowl?"], ["ITO", "That one stays."],
+	["MARA", "We hid five archives. That courier has one. Follow the metal case."]],
 # ---------- ACT ONE ----------
 "m1_boss": [
 	["COLLECTOR", "You're late."], ["DEXTER", "Do I know you?"], ["@", "hold 0.8"], ["COLLECTOR", "You were quicker before."], ["DEXTER", "Before what?"], ["@", "wide"], ["@", "hold 0.8"], ["COLLECTOR", "We both were."]],

@@ -93,6 +93,8 @@ func _ready() -> void:
 	_make_lights()
 	_setup_streaming()
 	GraphicsQuality.configure_world(root)
+	if not self is OvertimeController:
+		preload("res://levels/missions/district_finish.gd").apply(root, zones, mission_music())
 	var sp := level.get_node("spawn_player") as Node3D
 	player.global_position = sp.global_position + Vector3(0, 0.05, 0)
 	player.spawn_transform = player.global_transform
@@ -472,3 +474,4 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().change_scene_to_file(TRAINING_SCENE)
 	elif state == &"done" and k.keycode == KEY_R:
 		get_tree().reload_current_scene()
+

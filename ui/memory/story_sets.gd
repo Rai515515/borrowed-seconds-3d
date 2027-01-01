@@ -82,6 +82,18 @@ func _clock_face(x: float, y: float, z: float, d: float) -> void:
 
 func _chamber(x0: float) -> void:
 	floor_(x0 - 9, x0 + 9, -6, 10, 0)
+	# A continuous shell behind the decorative kit. The side angle on the
+	# console sees the west wall, and the overhead insert sees the floor.
+	var stone := Color(0.115, 0.145, 0.21)
+	shape("box", Vector3(18.4, 7.6, 0.2), x0, 9.65, 0.0, stone)
+	shape("box", Vector3(18.4, 7.6, 0.2), x0, -5.9, 0.0, stone)
+	shape("box", Vector3(18.4, 0.22, 15.6), x0, 1.9, 7.5, stone)
+	for side in [-1.0, 1.0]:
+		shape("box", Vector3(0.22, 7.6, 15.6), x0 + side * 9.0, 1.9, 0.0, stone)
+		for bay in [-3.0, 0.0, 3.0, 6.0]:
+			shape("box", Vector3(0.42, 7.4, 0.55), x0 + side * 8.72, bay, 0.0, Color(0.26,0.21,0.19))
+			shine("box", Vector3(0.045, 4.7, 0.08), x0 + side * 8.47, bay, 0.35, Color(0.25,0.64,0.76))
+		shine("box", Vector3(0.14, 0.06, 8.6), x0 + side * 1.9, 2.1, 7.35, Color(0.94,0.7,0.42))
 	for k in [-6, -2, 2, 6]:
 		kit("tower_window" if k in [-6, 6] else "tower_wall", x0 + k, 9.0, 0, 0, false)
 	for s in [-1.0, 1.0]:
@@ -163,9 +175,10 @@ func _build_prologue() -> void:
 	person("citizen_a", 100.8, 0, -65).set_meta("film_role", "opening_receiver")
 	lamp(100, -1.8, 2.5, Color(0.72, 0.86, 1.0), 2.0, 6.0)
 	act[4] = func() -> void:
-		await get_tree().create_timer(0.7, true).timeout
-		if is_inside_tree():
-			_burst(inside)
+		# Bind the delayed response to the set so skip cancels it.
+		var strike := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		strike.tween_interval(0.70)
+		strike.tween_callback(_burst.bind(inside))
 
 # ---------- the old workshop ----------
 func _workshop() -> void:

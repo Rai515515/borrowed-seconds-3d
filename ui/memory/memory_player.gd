@@ -60,13 +60,17 @@ var _progress: Label
 func _ready() -> void:
 	layer = 60
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_film = scene_file_path.get_file().get_basename()
 	if not captions.is_empty():
 		duration_s = FADE_S
 		for c in captions:
 			_starts.append(duration_s)
-			duration_s += 1.9 + String(c[1]).length() * 0.052
+			var letters := String(c[1]).length()
+			if _film == "prologue":
+				duration_s += 2.75 if silent_beats.has(_starts.size() - 1) else 0.80 + letters * 0.048
+			else:
+				duration_s += 1.9 + letters * 0.052
 		duration_s += FADE_S + 0.6
-	_film = scene_file_path.get_file().get_basename()
 	_heard = HEARD.get(_film, ["", {}])
 	Music.film(_film)
 	Ambience.scene(_heard[0])
@@ -150,14 +154,14 @@ func _build() -> void:
 		g.fill_to = Vector2(0, 1)
 		shade.texture = g
 		shade.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-		shade.offset_top = -150
+		shade.offset_top = -208
 		shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		shade.stretch_mode = TextureRect.STRETCH_SCALE
 		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(shade)
 		move_child(shade, _fade.get_index())
 	_cap = Label.new()
-	_cap.add_theme_font_size_override("font_size", 28)   # read on a phone (D09)
+	_cap.add_theme_font_size_override("font_size", 32)   # read on a phone (D09)
 	_cap.add_theme_constant_override("outline_size", 8)
 	_cap.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -165,9 +169,9 @@ func _build() -> void:
 	_cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_cap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_cap.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_cap.offset_left = 160
-	_cap.offset_right = -160
-	_cap.offset_bottom = -47
+	_cap.offset_left = 108
+	_cap.offset_right = -108
+	_cap.offset_bottom = -55
 	add_child(_cap)
 	# The story is unchanged; the overlay uses the same etched ledger plates
 	# as dialogue and menus and never reveals a future plot event.
@@ -188,7 +192,7 @@ func _build() -> void:
 	var hint := Label.new()
 	_hint = hint
 	hint.text = "tap / key: next    hold / Esc: skip"
-	hint.add_theme_font_size_override("font_size", 16)
+	hint.add_theme_font_size_override("font_size", 20)
 	hint.modulate = Color(1, 1, 1, 0.5)
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -241,6 +245,8 @@ func _update() -> void:
 	_cam.fov = float(cam[5]) if cam.size() >= 6 else 45.0
 	_cam.look_at_from_position((cam[1] as Vector3).lerp(cam[2], k), (cam[3] as Vector3).lerp(cam[4], k), Vector3.UP)
 	var i := _line_now()
+	if _film == "prologue" and i >= 0:
+		_opening_camera(i, clampf((t - _starts[i]) / maxf(b - _starts[i], 0.1), 0.0, 1.0))
 	if i != _shown and i >= 0:
 		_shown = i
 		var line: Array = captions[i]
@@ -265,6 +271,26 @@ func _update() -> void:
 	_progress.modulate.a = _cap.modulate.a
 	if not captions.is_empty():
 		_progress.text = "RECORD  %02d / %02d" % [maxi(_shown + 1, 1), captions.size()]
+
+## These two photographed actions use the actor clock directly, avoiding drift
+## between a smoothed camera and the linear rooftop sprint.
+func _opening_camera(i: int, u: float) -> void:
+	if i == 3:
+		var runner := Vector3(400, 0, lerpf(4.0, -34.0, u))
+		var lead := smoothstep(0.0, 1.0, u)
+		var eye := runner + Vector3(lerpf(-1.35, -0.69, lead), lerpf(1.16, 1.95, lead), lerpf(3.55, 3.10, lead))
+		_cam.fov = lerpf(49.0, 53.0, lead)
+		_cam.look_at_from_position(eye, runner + Vector3(0.0, 1.0, -0.53), Vector3.UP)
+	elif i == 4:
+		# Contact at 0.70 s motivates the reverse cut. Follow the collapse.
+		var elapsed := t - _starts[i]
+		if elapsed < 0.70:
+			_cam.fov = 40.0
+			_cam.look_at_from_position(Vector3(201.35, 1.86, 0.18), Vector3(200, 1.26, -2.34), Vector3.UP)
+		else:
+			var fall := smoothstep(0.70, 1.88, elapsed)
+			_cam.fov = 48.0
+			_cam.look_at_from_position(Vector3(202.9, 1.34, 0.78), Vector3(200, lerpf(1.18,0.64,fall), -1.46), Vector3.UP)
 
 ## The next line, or the end when this was the last.
 func advance() -> void:
@@ -334,4 +360,6 @@ func _end(skipped: bool) -> void:
 func _exit_tree() -> void:
 	if running and is_instance_valid(get_viewport()):
 		get_viewport().disable_3d = _was_3d_disabled
+		get_tree().paused = _was_paused
+		get_tree().call_group("hud", "pop_modal", self)
 		Music.film_over()

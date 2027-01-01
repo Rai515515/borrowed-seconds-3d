@@ -5,7 +5,7 @@ extends CanvasLayer
 ##  - every finger is tracked by its own index (true multi-touch);
 ##  - a lifted finger, a cancelled touch, a menu opening, the app losing focus or the layer hiding releases everything;
 ##  - it shows on touch devices and hides as soon as a key or gamepad is used (and returns on the next touch).
-## Sizes are in millimetres (converted with the screen dpi), never below 12 mm across.
+## Sizes are in millimetres (converted with the screen dpi), 12 mm target unless the usable viewport cannot fit the full tray.
 ## Every layout / feel number lives in data/touch/touch_settings.gd (TouchSettings).
 const TS := preload("res://data/touch/touch_settings.gd")
 const BTN_ATTACK := &"attack"
@@ -75,8 +75,23 @@ static func px_per_mm(vp: Vector2, win: Vector2i) -> float:
 	var scale := float(win.y) / maxf(vp.y, 1.0)
 	return clampf(dpi / 25.4 / maxf(scale, 0.01), TS.DPI_MIN, TS.DPI_MAX)
 
+## Reserve the entire optional tray even when closed. Opening MORE while
+## holding attack must not move the primary cluster under another thumb.
+static func fit_unit(w: float, h: float, um: float, margin: float) -> float:
+	var bs: float = TS.button_scale
+	var attack := maxf(TS.MIN_MM, TS.ATTACK_R * bs * 2.0)
+	var small := maxf(TS.MIN_MM, TS.SMALL_R * bs * 2.0)
+	var pause_size := maxf(TS.MIN_MM, TS.PAUSE_R * bs * 2.0)
+	var width_units := attack + 4.0 * (small + TS.GAP)
+	var height_units := attack + small + TS.INTERACT_H * bs + pause_size + TS.GAP * 3.0
+	var mb := maxf(margin * 0.6, TS.BOTTOM_MIN_PX)
+	var max_w := (w * 0.63 - margin) / width_units
+	var max_h := (h - 2.0 * mb) / height_units
+	return maxf(0.1, minf(um, minf(max_w, max_h)))
+
 ## Right-hand button layout for a W x H logical screen and `um` px per mm. `margin` = safe-area margin.
 static func layout(w: float, h: float, um: float, margin: float, with_pause: bool = true, show_optional: bool = false) -> Dictionary:
+	um = fit_unit(w, h, um, margin)
 	var bs: float = TS.button_scale
 	# Visuals are smaller and lighter; hit areas stay at least 12 mm across.
 	var ra := maxf(TS.MIN_MM * 0.5, TS.ATTACK_R * bs) * um
@@ -95,7 +110,7 @@ static func layout(w: float, h: float, um: float, margin: float, with_pause: boo
 	d["dodge"] = {"c": Vector2(dx, dy), "r": rb}
 	d["gun"] = {"c": Vector2(gx, dy), "r": rb}
 	if with_pause:
-		d["pause"] = {"c": Vector2(w - TS.PAUSE_HUD_W - gap - rp, mb + rp), "r": rp}
+		d["pause"] = {"c": Vector2(w - maxf(margin, minf(TS.PAUSE_HUD_W, w * 0.25)) - gap - rp, mb + rp), "r": rp}
 		d["borrow"] = {"c": Vector2(dx, jy), "r": rb}
 		if TS.compact_controls:
 			d["more"] = {"c": Vector2(gx, jy), "r": rb}
@@ -119,19 +134,24 @@ func _safe_margin(vp: Vector2) -> float:
 	var sa := DisplayServer.get_display_safe_area()
 	var scr := DisplayServer.screen_get_size()
 	var m := TS.MARGIN_PX
+	# Safari reports physical screen data and a separate visual viewport.
+	# The HTML host insets the canvas, so these cannot be subtracted again.
+	if OS.has_feature("web"):
+		return m
 	if sa.size.x > 0 and scr.x > 0:
-		var k := vp.x / float(win.x)
+		var k := vp.x / maxf(float(win.x), 1.0)
 		m = maxf(m, (float(scr.x) - float(sa.end.x)) * k)
 		m = maxf(m, float(sa.position.x) * k)
-	return m
+	return minf(m, minf(vp.x * 0.16, vp.y * 0.20))
 
 func relayout(cancel_active: bool = true) -> void:
 	if cancel_active:
 		release_all()
 	var vp := get_viewport().get_visible_rect().size
-	u = px_per_mm(vp, get_window().size)
+	var margin := _safe_margin(vp)
+	u = fit_unit(vp.x, vp.y, px_per_mm(vp, get_window().size), margin)
 	var hub: bool = player != null and bool(player.get("hub_mode"))
-	rects = layout(vp.x, vp.y, u, _safe_margin(vp), not hub, _more_open)
+	rects = layout(vp.x, vp.y, u, margin, not hub, _more_open)
 	if not _has_second_weapon():
 		rects.erase("weapon_switch")
 	if canvas != null:
@@ -414,7 +434,7 @@ func _draw_controls() -> void:
 			continue
 		var r: Dictionary = rects[id]
 		var c: Vector2 = r["c"]
-		var rad: float = float(r["r"]) * (0.73 if TS.compact_controls else 0.94)
+		var rad: float = float(r["r"]) * (0.83 if TS.compact_controls else 0.94)
 		var down := is_pressed(id)
 		var op: float = TS.opacity * (TS.DIM if _dimmed.has(id) else 1.0)
 		TouchIcon.paint(canvas, id, c, rad, down or (id == BTN_MORE and _more_open), op, "LESS" if id == BTN_MORE and _more_open else LABELS[id], batch, words)
