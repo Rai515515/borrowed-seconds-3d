@@ -1,0 +1,75 @@
+{
+  "chunkSize": 20971520,
+  "files": {
+    "index.pck": {
+      "mime": "application/octet-stream",
+      "parts": [
+        {
+          "path": "bs3d-transfer-parts/5c7171384543a9db-95838a13267202d9/part-0000.bin",
+          "sha256": "e9f0ccea48780e1b14f720606376ed124c8afed4e582b1dc6b89ceb1ff4de66a",
+          "size": 20971520
+        },
+        {
+          "path": "bs3d-transfer-parts/5c7171384543a9db-95838a13267202d9/part-0001.bin",
+          "sha256": "686444c8d55e2be95c47931ad351678754871bc4d0f7d093ba5625ae09e3f8f3",
+          "size": 20971520
+        },
+        {
+          "path": "bs3d-transfer-parts/5c7171384543a9db-95838a13267202d9/part-0002.bin",
+          "sha256": "cd7ba3e7a122c3f29ef134e4e335ec90b43b0ef01b3cbb7b2e9ecd393ef3c703",
+          "size": 20971520
+        },
+        {
+          "path": "bs3d-transfer-parts/5c7171384543a9db-95838a13267202d9/part-0003.bin",
+          "sha256": "6b27227d112b93d9e0220697e18b303d58898c2fab9f5e1cfbedb97dea40c585",
+          "size": 20971520
+        },
+        {
+          "path": "bs3d-transfer-parts/5c7171384543a9db-95838a13267202d9/part-0004.bin",
+          "sha256": "9f74d785ea76e790a1c2295d0aecf411d5169eec66a78cfcc61666e2e3309883",
+          "size": 20971520
+        },
+        {
+          "path": "bs3d-transfer-parts/5c7171384543a9db-95838a13267202d9/part-0005.bin",
+          "sha256": "368d38a650d69094f47d23adc1407ec11ebf5cd932bfb48d942318c5e32787ab",
+          "size": 20971520
+        },
+        {
+          "path": "bs3d-transfer-parts/5c7171384543a9db-95838a13267202d9/part-0006.bin",
+          "sha256": "d461542d4a63bd77e46b116fceb9e6c594deb50da2b7eb120f93423c92c04793",
+          "size": 20971520
+        },
+        {
+          "path": "bs3d-transfer-parts/5c7171384543a9db-95838a13267202d9/part-0007.bin",
+          "sha256": "f84a1932d1655fb5c18eef7fcad8a280068bdf59a94ee01d2bec909addc534ac",
+          "size": 20971520
+        },
+        {
+          "path": "bs3d-transfer-parts/5c7171384543a9db-95838a13267202d9/part-0008.bin",
+          "sha256": "89b18d8e5295e3cab0007e918fc8d1633ae053db61003bf66a2011e1b98b4219",
+          "size": 19557712
+        }
+      ],
+      "sha256": "95838a13267202d9b4c18276455d36c87f343626997569543bb2da4fbd1aaf81",
+      "size": 187329872
+    },
+    "index.wasm": {
+      "mime": "application/wasm",
+      "parts": [
+        {
+          "path": "bs3d-transfer-parts/986a81a968a96dec-fc74679e3b97f768/part-0000.bin",
+          "sha256": "9ca0d6be7c59074a68ada3d7a62818c5bcefcc7535b07fb308e88abf24527373",
+          "size": 20971520
+        },
+        {
+          "path": "bs3d-transfer-parts/986a81a968a96dec-fc74679e3b97f768/part-0001.bin",
+          "sha256": "ee347fd86d64916170f6f68ade141faf793b60dade38b6ce6a9acd83a5062538",
+          "size": 18543234
+        }
+      ],
+      "sha256": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0",
+      "size": 39514754
+    }
+  },
+  "version": 1
+}
