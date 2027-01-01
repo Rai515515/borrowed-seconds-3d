@@ -78,6 +78,12 @@ func _ready() -> void:
 	_direction = preload("res://ui/memory/film_direction.gd").new(_film, set_node)
 	_was_paused = get_tree().paused
 	_was_3d_disabled = get_viewport().disable_3d
+	# A queued old film must not restore the viewport or unpause its successor.
+	var prior: MemoryPlayer = get_viewport().get_meta(&"bs9_film_owner", null) as MemoryPlayer if get_viewport().has_meta(&"bs9_film_owner") else null
+	if is_instance_valid(prior) and prior.is_queued_for_deletion():
+		_was_3d_disabled = prior._was_3d_disabled
+		_was_paused = prior._was_paused
+	get_viewport().set_meta(&"bs9_film_owner", self)
 	get_viewport().disable_3d = true
 	get_tree().paused = true
 	get_tree().call_group("hud", "push_modal", self)
@@ -358,7 +364,12 @@ func _end(skipped: bool) -> void:
 	queue_free()
 
 func _exit_tree() -> void:
-	if running and is_instance_valid(get_viewport()):
+	if not is_instance_valid(get_viewport()):
+		return
+	if not get_viewport().has_meta(&"bs9_film_owner") or get_viewport().get_meta(&"bs9_film_owner") != self:
+		return
+	get_viewport().remove_meta(&"bs9_film_owner")
+	if running:
 		get_viewport().disable_3d = _was_3d_disabled
 		get_tree().paused = _was_paused
 		get_tree().call_group("hud", "pop_modal", self)

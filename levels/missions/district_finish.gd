@@ -67,6 +67,6 @@ static func apply(world: Node, zones: Array, district: String) -> void:
 		dial.multimesh = mm
 		dial.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		dial.visibility_range_end = 38.0
-		world.add_child(dial)
+		area.add_child(dial)
 		dial.global_position = (hit.position as Vector3) + Vector3.UP * 0.015
 

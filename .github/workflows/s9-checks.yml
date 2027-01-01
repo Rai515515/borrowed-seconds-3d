@@ -23,7 +23,7 @@ jobs:
           mv "$file" godot
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Run full suite
-        run: BS3D_TEST_JOBS=2 BS3D_TEST_TIMEOUT_MULT=3 bash tools/run_tests.sh | tee "$RUNNER_TEMP/suite.log"
+        run: BS3D_TEST_JOBS=4 BS3D_TEST_TIMEOUT_MULT=3 bash tools/run_tests.sh | tee "$RUNNER_TEMP/suite.log"
         shell: bash
       - name: Install verified web template
         run: |

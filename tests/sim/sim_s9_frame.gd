@@ -69,4 +69,6 @@ func _ready() -> void:
 			var point := hero.global_position + Vector3.UP * y
 			require(not rig.cam.is_position_behind(point) and rect.has_point(rig.cam.unproject_position(point)), "Hero clipped %d y=%.1f" % [i,y])
 	print("S9 frame: ", cases, " layouts, 296 camera frames. Failures: ", fails)
+	if fails == 0:
+		print("SIM PASS S9 frame")
 	get_tree().quit(1 if fails else 0)
