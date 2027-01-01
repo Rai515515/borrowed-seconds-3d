@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+<meta name="robots" content="noindex, nofollow">
+<script>
+/* S8-R preview only: optional diagnostics. Not part of the game or its save. */
+(function(){
+var BUILD='S9 · 60e593c0', KEY='bs3d_s9_diag';
+var ctxs=[], gl=null;
+var AC=window.AudioContext||window.webkitAudioContext;
+if(AC){var W=function(o){var c=new AC(o);ctxs.push(c);return c;};W.prototype=AC.prototype;window.AudioContext=W;}
+var gc=HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext=function(t){var c=gc.apply(this,arguments);if(c&&!gl&&this.id==='canvas'&&/webgl/.test(t)){gl=c;}return c;};
+var last=0,frames=0,mark=0,fps=0,spikes=[],total=0;
+function tick(t){
+ if(last&&!document.hidden){var d=t-last;frames++;if(d>50&&d<5000){spikes.push([t,d]);total++;}}
+ last=t; if(!mark)mark=t;
+ if(t-mark>=500){fps=Math.round(frames*1000/(t-mark));frames=0;mark=t;}
+ spikes=spikes.filter(function(s){return t-s[0]<10000;});
+ requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+document.addEventListener('visibilitychange',function(){last=0;mark=0;frames=0;});
+function renderer(){
+ if(!gl)return 'not created yet';
+ var e=gl.getExtension('WEBGL_debug_renderer_info');
+ var n=gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER);
+ var v=(window.WebGL2RenderingContext&&gl instanceof WebGL2RenderingContext)?'WebGL2':'WebGL1';
+ return 'Godot Compatibility, '+v+', '+n+', '+gl.drawingBufferWidth+'x'+gl.drawingBufferHeight;
+}
+addEventListener('DOMContentLoaded',function(){
+ var on=false;try{on=localStorage.getItem(KEY)==='1';}catch(e){}
+ if(/[?&]diag=1/.test(location.search))on=true;
+ var b=document.createElement('button'),p=document.createElement('pre');
+ b.id='diag-button';p.id='diag-panel';b.textContent='DIAG';
+ var base='position:fixed;z-index:9999;font:11px/1.4 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.7);border:1px solid #6cf;border-radius:4px;';
+ b.style.cssText=base+'left:50%;top:env(safe-area-inset-top,0px);transform:translateX(-50%);padding:3px 8px;opacity:.7;';
+ p.style.cssText=base+'left:50%;top:calc(env(safe-area-inset-top,0px) + 26px);transform:translateX(-50%);padding:6px 8px;margin:0;max-width:80vw;white-space:pre-wrap;pointer-events:none;';
+ p.style.display=on?'block':'none';
+ b.addEventListener('click',function(e){e.stopPropagation();on=!on;p.style.display=on?'block':'none';try{localStorage.setItem(KEY,on?'1':'0');}catch(x){}draw();});
+ function draw(){
+  if(!on)return;
+  var worst=spikes.reduce(function(m,s){return Math.max(m,s[1]);},0);
+  var a=ctxs.length?ctxs.map(function(c){return c.state+' '+c.sampleRate+'Hz';}).join(', '):(AC?'none created yet':'not accessible');
+  var s=navigator.audioSession;
+  p.textContent=BUILD+'\nFPS: '+fps+'\nSpikes >50ms: '+spikes.length+' in last 10s (worst '+Math.round(worst)+'ms), '+total+' total'
+   +'\nRenderer: '+renderer()+'\nAudio context: '+a+'\nAudioSession: '+(s?s.type:'not supported')+'\nSave folder: bs3d_s9_preview';
+ }
+ document.body.appendChild(b);document.body.appendChild(p);setInterval(draw,500);draw();
+});
+})();
+</script>
+
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Borrowed Seconds 3D</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #242424;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="../s8r/index.icon.png" />
+<link rel="apple-touch-icon" href="../s8r/index.apple-touch-icon.png"/>
+<script src="./chunk-loader.js"></script>
+<script>(function(){var s=navigator.audioSession;if(s){try{s.type='playback';}catch(e){}}var AC=window.AudioContext||window.webkitAudioContext;if(!AC){return;}var all=[];function W(o){var c=new AC(o);all.push(c);return c;}W.prototype=AC.prototype;window.AudioContext=W;function wake(){all.forEach(function(c){if(c.state!=='running'&&c.state!=='closed'){c.resume().catch(function(){});}});}['touchend','pointerup','keydown','click'].forEach(function(t){addEventListener(t,wake,true);});document.addEventListener('visibilitychange',function(){if(!document.hidden){wake();}});})();</script>
+
+<style id="bs-ledger-style">
+@font-face {font-family:SpaceGrotesk;src:url("./../s8r/SpaceGrotesk-500.ttf") format("truetype");font-weight:500;font-display:swap;}
+@font-face {font-family:Oxanium;src:url("./../s8r/Oxanium-600.ttf") format("truetype");font-weight:600;font-display:swap;}
+#status {
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at 20% 30%, #172a38 0%, transparent 54%),
+              radial-gradient(ellipse at 90% 75%, #2c1c32 0%, transparent 40%),
+              repeating-linear-gradient(0deg, transparent 0 39px, #edb34d09 40px),
+              #0d0a16;
+  color: #eee2c6; padding: clamp(10px, 3vw, 28px); text-align: center;
+  font-family: SpaceGrotesk, system-ui, sans-serif; gap: clamp(8px, 2vh, 14px);
+  flex-direction: column; align-items: center; justify-content: center; overflow: auto;
+}
+#status-splash { display: none !important; }
+.bs-load-card {
+  box-sizing: border-box; width: min(850px, 100%);
+  display: grid; grid-template-columns: minmax(120px, .36fr) minmax(0, 1fr);
+  align-items: center; gap: clamp(12px, 3vw, 38px); text-align: left;
+  border: 1px solid #8b7049; border-radius: 30px;
+  padding: clamp(12px, 3.4vw, 36px); background: #0d0a16ed;
+  box-shadow: 0 14px 36px #0008, inset 0 1px 0 #fff2;
+}
+.bs-emblem {display:grid; place-items:center; align-self:stretch; padding:8px; border-right:1px solid #b58a4b40;}
+.bs-copy {min-width:0;}
+.bs-clock {
+  display: block; width: clamp(64px, 13vw, 128px); aspect-ratio: 1; border: 2px solid #c4a16a;
+  border-radius: 50%; position: relative;
+  background: repeating-conic-gradient(#62bdca 0deg 2deg,transparent 2deg 30deg);
+  box-shadow: inset 0 0 0 8px #0d0a16,0 0 0 5px #edb34d12;
+}
+.bs-clock::before {content:"";position:absolute;inset:14%;border-radius:50%;background:#0d0a16;}
+.bs-clock::after {content:"";position:absolute;left:calc(50% - 1px);top:16%;width:2px;height:34%;
+  background:#be5168;transform-origin:50% 100%;animation:ledger-tick 12s steps(12,end) infinite;}
+@keyframes ledger-tick {to {transform:rotate(360deg);}}
+.bs-network {font-family:Oxanium,system-ui,sans-serif;color:#75c4cf;font-size:clamp(10px,1.4vw,13px);letter-spacing:.13em;text-transform:uppercase;font-weight:650;}
+.bs-title {font-family:Oxanium,system-ui,sans-serif;margin:.45em 0 .28em;font-size:clamp(25px,4.2vw,54px);line-height:1.07;letter-spacing:-.035em;font-weight:600;}
+.bs-title span {color:#e1b46e;}
+.bs-tag {color:#dcb477;font-size:clamp(11px,1.7vw,14px);letter-spacing:.08em;text-transform:uppercase;}
+.bs-loading-copy {font-size:clamp(11px,1.8vw,14px);line-height:1.35;color:#c9c1b8;margin:12px 0 0;}
+.bs-rotate {display:none;color:#9e9290;font-size:11px;margin:8px 0 0;}
+#status-progress {position:relative;left:auto;right:auto;bottom:auto;width:min(850px,100%);
+  height:10px;margin:0 auto;appearance:none;border-radius:999px;overflow:hidden;border:1px solid #8b7049;background:#191529;color:#75c4cf;}
+#status-progress::-webkit-progress-bar {background:#191529;border-radius:999px;}
+#status-progress::-webkit-progress-value {background:linear-gradient(90deg,#2b7384,#75c4cf);border-radius:999px;}
+#status-progress::-moz-progress-bar {background:linear-gradient(90deg,#2b7384,#75c4cf);border-radius:999px;}
+#status-notice {box-sizing:border-box;position:relative;width:min(850px,100%);margin:0;
+  background:#241322;border:1px solid #bd5066;border-left:4px solid #bd5066;border-radius:18px;color:#eee2c6;}
+#status-notice::before {content:"PLAYBACK NOTICE";display:block;color:#d88b9b;font-size:12px;font-weight:700;letter-spacing:.12em;margin-bottom:8px;}
+#status:has(#status-notice[style*="block"]) .bs-loading-copy {display:none;}
+@media (orientation: portrait) {
+  .bs-load-card {grid-template-columns: 1fr; text-align:center; gap:12px; max-width:440px; border-radius:20px;}
+  .bs-emblem {border-right:0; padding:0;}
+  .bs-clock {width:64px;}
+  .bs-rotate {display:block;}
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  #status {padding:10px; gap:8px;}
+  .bs-load-card {padding:12px 18px; grid-template-columns:minmax(64px,.28fr) minmax(0,1fr);gap:14px;border-radius:20px;}
+  .bs-clock {width:clamp(50px,12vh,76px);}
+  .bs-title {font-size:clamp(22px,6.8vh,34px);margin:.25em 0;}
+  .bs-loading-copy {margin-top:6px;}
+}
+@media (prefers-reduced-motion: reduce) {.bs-clock::after {animation:none;}}
+</style>
+</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+<div class="bs-load-card" aria-label="Borrowed Seconds loading screen">
+  <div class="bs-emblem"><span class="bs-clock" aria-hidden="true"></span></div>
+  <div class="bs-copy">
+    <div class="bs-network">Clock Tower / Civil Time Network</div>
+    <div class="bs-title">BORROWED <span>SECONDS</span></div>
+    <div class="bs-tag">Every second has a price</div>
+    <p class="bs-loading-copy">Opening the city record. First download is about 217 MiB. Keep this tab open.</p>
+    <p class="bs-rotate">Rotate your device to landscape for the best view.</p>
+  </div>
+</div>
+
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="../s8r/index.png" alt="">
+			<progress id="status-progress" aria-label="Loading game data"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":197460088,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
