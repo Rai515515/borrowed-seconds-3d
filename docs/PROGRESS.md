@@ -1794,3 +1794,45 @@ Web package 683aa405 uses a separate bs3d_s9_preview save. The first package omi
   SCAN a3 views=5568 blocked=0.7%
 ALL TESTS PASSED
 ```
+
+## S10 — first fight on a phone (1 Jan 2027, branch recovery/s10-first-loan, local only, not pushed)
+Base 2201bb6. Commits: 2a9cad5 (controls), d93ccfd + df91001 (camera, warnings), f30c61e (opening skip), 8649e32 (QA fixes).
+
+Changed:
+- New LAUNCH / SLAM touch button. No lock, stick direction or upgrade needed; hold LAUNCH to follow. MORE moved one place left.
+- The launched enemy stays the target and the camera leads toward it.
+- Screen-edge arrow for an off-screen melee wind-up and toward whoever just hit him.
+- Opening: skip acts on key release; 0.85 s of dead time removed.
+
+Measured (headless):
+- Phone route LAUNCH, air, air, SLAM completes from button presses only; 20 taps, 20 LAUNCH and 20 SLAM presses give exactly one move each.
+- Airborne enemy near or past the screen edge (852x393 shape, 5 setups): S9 camera 129 of 433 frames, S10 0 of 430 (S9 varies 68-159 between runs).
+- General camera meter unchanged: 0.5% occluded, 2.1% arm pulled in, 7219 frames (same as S9).
+
+Observed in software renders (not a phone): dark enemies are hard to read on the dark street; the mission title banner covers the first launch.
+
+NOT done from the S10 assignment:
+- Swipe variant A not built. ground_1 goes active 80 ms after press, less than a swipe takes, so the button (variant B) was chosen on timing alone. No gap-closer gesture.
+- No animation or impact rework, no market/lighting changes, no audio changes, no render-scale comparison.
+- Opening still hands over at about 39 s with a wipe (target 35 s, no black). Pause and replay of the opening not added.
+- No section 4 repository experiments were run.
+- No tests for edge-start touches, dead target mid-string, or Borrow use/misuse.
+- Nothing tried on a real phone: feel, frame rate, Safari sound.
+
+Full suite on 8649e32 (tools/run_tests.sh, tail):
+```
+== camera meter
+  OCC FINAL occluded=0.5% arm_pulled_in=2.1% frames=7219
+== camscan hub
+  SCAN hub views=5496 blocked=0.9%
+  SCAN exitst views=504 blocked=1.0%
+== camscan mission 1
+  SCAN start views=360 blocked=1.9%
+  SCAN a1 views=4056 blocked=2.2%
+  SCAN alley1 views=552 blocked=2.5%
+  SCAN a2 views=2864 blocked=2.0%
+  SCAN alley2 views=552 blocked=1.3%
+  SCAN a3 views=5568 blocked=0.7%
+ALL TESTS PASSED
+exit 0
+```
