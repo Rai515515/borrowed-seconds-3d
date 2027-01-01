@@ -49,6 +49,7 @@ jobs:
           name: s9-web
           path: |
             build/web/index.js
+            build/web/index.audio*.js
             build/web/index.wasm
             build/web/index.pck
             tools/s9/index.html
