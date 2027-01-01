@@ -77,6 +77,13 @@ var last_move: MoveData
 var last_move_t: float = 0.0
 var last_move_end_clock: float = 0.0
 var spawn_transform: Transform3D
+# --- S10: the phone's LAUNCH / SLAM button. The intent is fixed at the press, so a camera turn cannot change it. ---
+const SPECIAL_RANGE := 4.0
+var special_held: bool = false      # holding it follows the enemy up, like holding Attack
+var followed_once: bool = false     # stops the "hold to follow" hint
+var _intent: StringName = &""       # &"launch" / &"slam" while that press waits in the buffer
+var juggle_target: Node3D           # the enemy he launched stays the target until it lands
+var _juggle_at: float = -9.0
 var hits_landed: int = 0
 var current_move_id: StringName = &""
 var fire_cd: float = 0.0
@@ -328,6 +335,7 @@ func _physics_process(delta: float) -> void:
 		set_lock(null)
 	elif lock_target != null and not _target_ok(lock_target):
 		set_lock(null)
+	_age_juggle_target()
 	_poll_moves(delta)
 	state.physics_update(delta)
 	if not _beam_requested:
@@ -343,6 +351,7 @@ func _poll_input(delta: float) -> void:
 		if input.just_pressed(a):
 			buffer.push(a, clock)
 	if input.just_pressed(&"attack"):
+		_intent = &""   # a plain Attack press replaces a waiting LAUNCH / SLAM
 		attack_held_t = 0.0
 	elif input.held(&"attack") and attack_held_t >= 0.0:
 		attack_held_t += delta
@@ -586,9 +595,56 @@ func attack_target() -> Node3D:
 		return lock_target
 	if not aim_assist_enabled():
 		return null
+	if _keep_juggle_target():
+		return juggle_target
 	if is_instance_valid(_swing_target) and _target_ok(_swing_target) and _swing_target.global_position.distance_to(global_position) < 5.5 and _visible_target(_swing_target):
 		return _swing_target
 	return soft_target()
+
+## The launched enemy stays the target unless he lands, dies, hides, or the stick clearly points away.
+func _keep_juggle_target() -> bool:
+	if not is_instance_valid(juggle_target) or not _target_ok(juggle_target):
+		return false
+	var to := juggle_target.global_position - global_position
+	if to.length() > 5.5 or not _visible_target(juggle_target):
+		return false
+	var wm := world_move()
+	var flat := Vector3(to.x, 0, to.z)
+	return wm == Vector3.ZERO or flat.length() < 0.5 or wm.angle_to(flat) < deg_to_rad(100.0)
+
+func _age_juggle_target() -> void:
+	if not is_instance_valid(juggle_target):
+		juggle_target = null
+	elif not _target_ok(juggle_target) or (clock - _juggle_at > 0.25 and (juggle_target as CharacterBody3D).is_on_floor()):
+		juggle_target = null
+
+# ---------- the phone's LAUNCH / SLAM button ----------
+func special_kind() -> StringName:
+	return &"launch" if is_on_floor() else &"slam"
+
+## Is there something for that button to act on? (It dims otherwise; pressing it still swings.)
+func special_ready() -> bool:
+	if not is_on_floor():
+		return true
+	for n in get_tree().get_nodes_in_group("targetable"):
+		var e := n as Clocker
+		if e == null or not _target_ok(e) or e.data.poise > 0.0 or e.data.launch_mult <= 0.0:
+			continue
+		if absf(e.global_position.y - global_position.y) < 1.55 and e.global_position.distance_to(global_position) <= SPECIAL_RANGE and _visible_target(e):
+			return true
+	return false
+
+func special_down() -> void:
+	if hub_mode or state_name == &"dead":
+		return
+	special_held = true
+	_intent = special_kind()
+	_attack_press_modifier = false
+	_attack_press_dot = 0.0
+	buffer.push(&"attack", clock)
+
+func special_up() -> void:
+	special_held = false
 
 # ---------- attacks ----------
 func move_dot_facing() -> float:
@@ -618,6 +674,13 @@ func plan_attack(prev: MoveData, t: float) -> MoveData:
 	if prev != null and t > prev.total_s() + CombatConsts.CHAIN_GRACE_S:
 		prev = null
 	var airborne := not is_on_floor()
+	if _intent != &"" and buffer.has(&"attack", clock):
+		if airborne != (_intent == &"slam"):
+			return null   # asked for a launch and left the ground (or the other way): never swap in another move
+		if prev != null and (String(prev.id).begins_with("air_") or prev.id == &"helm_breaker") != airborne:
+			prev = null
+		var special: MoveData = moves[&"helm_breaker" if airborne else &"launcher"]
+		return special if prev == null or t >= prev.cancel_from_s else null
 	if prev != null and prev.id == &"stinger" and owns("round_trip") and not airborne and t >= prev.active_end_s():
 		return moves[&"round_trip"]
 	if owns("overtime") and TimeDebt.overclock and not overtime_used and not airborne and lock_target is Clocker \
@@ -670,6 +733,7 @@ func plan_attack(prev: MoveData, t: float) -> MoveData:
 
 func start_attack(m: MoveData) -> void:
 	buffer.consume(&"attack", clock)
+	_intent = &""
 	if BREAK_MOVES.has(m.id):
 		_break_used = true
 		TimeDebt.spend(BREAK_COST)
@@ -875,6 +939,9 @@ func _on_hitbox_hit(_target: Node, info: HitInfo) -> void:
 	if not TimeDebt.overclock:
 		TimeDebt.earn(0.08 * (1.0 + 0.25 * StyleMeter.rank_index))
 	hits_landed += 1
+	if info.launch_height > 0.0 and info.move_id == &"launcher" and _target is CharacterBody3D:
+		juggle_target = _target as Node3D
+		_juggle_at = clock
 	HitStop.request(self, info.hitstop_s)
 	if info.heavy:
 		Events.camera_shake_requested.emit(0.14, 0.18)
@@ -922,6 +989,9 @@ func respawn() -> void:
 	health.heal_full()
 	last_move = null
 	buffer.clear()
+	_intent = &""
+	special_held = false
+	juggle_target = null
 	set_lock(null)
 	heal_t = -1.0
 	StyleMeter.reset()

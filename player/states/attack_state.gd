@@ -79,7 +79,8 @@ func physics_update(delta: float) -> void:
 	# launcher: hold Attack to jump up with the enemy
 	if move.follow_jump_speed > 0.0 and not followed and t >= move.active_end_s():
 		followed = true
-		if player.input.held(&"attack") and player.is_on_floor():
+		if (player.input.held(&"attack") or player.special_held) and player.is_on_floor():
+			player.followed_once = true
 			player.velocity.y = move.follow_jump_speed
 			player.change_state(&"jump", {"keep_velocity": true})
 			return

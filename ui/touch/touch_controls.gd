@@ -18,10 +18,11 @@ const BTN_BORROW := &"borrow"
 const BTN_HEAL := &"heal"
 const BTN_SWITCH := &"weapon_switch"   # only once the Debt Gauntlets are owned
 const BTN_MORE := &"more"
+const BTN_SPECIAL := &"special"   # LAUNCH on the ground, SLAM in the air (no Lock or stick direction needed)
 const OPTIONAL: Array[StringName] = [BTN_LOCK, BTN_HEAL, BTN_SWITCH]
-const BUTTONS: Array[StringName] = [BTN_ATTACK, BTN_DODGE, BTN_JUMP, BTN_PAUSE, BTN_GUN, BTN_LOCK, BTN_BORROW, BTN_HEAL, BTN_SWITCH, BTN_MORE]
+const BUTTONS: Array[StringName] = [BTN_ATTACK, BTN_DODGE, BTN_JUMP, BTN_PAUSE, BTN_GUN, BTN_LOCK, BTN_BORROW, BTN_HEAL, BTN_SWITCH, BTN_MORE, BTN_SPECIAL]
 const LABELS := {&"attack": "ATTACK", &"dodge": "DODGE", &"jump": "JUMP", &"pause": "II", &"gun": "GUN", &"lock_on": "LOCK",
-	&"borrow": "BORROW", &"heal": "HEAL", &"weapon_switch": "SWITCH", &"more": "MORE"}
+	&"borrow": "BORROW", &"heal": "HEAL", &"weapon_switch": "SWITCH", &"more": "MORE", &"special": "LAUNCH"}
 
 static var force: bool = false           # tests / `--touch` on a desktop
 static var dpi_override: float = 0.0     # tests: pretend to be a phone
@@ -42,6 +43,7 @@ var _camera_finger: int = -1
 var _more_open: bool = false
 var canvas: Control
 var _dimmed: Array[StringName] = []
+var _special_kind: StringName = &"launch"
 
 static func wanted() -> bool:
 	return force or runtime_touch or DisplayServer.is_touchscreen_available() or OS.get_cmdline_user_args().has("--touch")
@@ -112,13 +114,15 @@ static func layout(w: float, h: float, um: float, margin: float, with_pause: boo
 	if with_pause:
 		d["pause"] = {"c": Vector2(w - maxf(margin, minf(TS.PAUSE_HUD_W, w * 0.25)) - gap - rp, mb + rp), "r": rp}
 		d["borrow"] = {"c": Vector2(dx, jy), "r": rb}
+		d["special"] = {"c": Vector2(gx, jy), "r": rb}
+		var lx := gx - 2.0 * rb - gap
+		var lx2 := lx - 2.0 * rb - gap
 		if TS.compact_controls:
-			d["more"] = {"c": Vector2(gx, jy), "r": rb}
+			d["more"] = {"c": Vector2(lx, jy), "r": rb}   # one step out: LAUNCH / SLAM keeps the thumb's spot
 		if show_optional or not TS.compact_controls:
-			var lx := gx - 2.0 * rb - gap
 			d["lock_on"] = {"c": Vector2(lx, dy), "r": rb}
-			d["heal"] = {"c": Vector2(lx, jy), "r": rb}
-			d["weapon_switch"] = {"c": Vector2(lx - 2.0 * rb - gap, dy), "r": rb}
+			d["heal"] = {"c": Vector2(lx2 if TS.compact_controls else lx, jy), "r": rb}
+			d["weapon_switch"] = {"c": Vector2(lx2, dy), "r": rb}
 	else:
 		# Towns need only locomotion and the context action. The combat row is hidden.
 		d.erase("attack")
@@ -185,6 +189,10 @@ func _process(_d: float) -> void:
 	if shown and rects.has("pause") and rects.has("weapon_switch") != (_has_second_weapon() and (_more_open or not TS.compact_controls)):
 		relayout()
 	if shown:
+		var kind: StringName = (player as Player).special_kind() if player is Player else &"launch"
+		if kind != _special_kind:
+			_special_kind = kind
+			canvas.queue_redraw()
 		var dim := _unavailable()
 		if dim != _dimmed:
 			_dimmed = dim
@@ -196,6 +204,8 @@ func _unavailable() -> Array[StringName]:
 	var p := player as Player
 	if p == null or p.hub_mode:
 		return out
+	if not p.special_ready():
+		out.append(BTN_SPECIAL)
 	if not p.can_dodge():
 		out.append(BTN_DODGE)
 	if not p.is_on_floor() and p.air_jumps_left <= 0:
@@ -254,6 +264,8 @@ func release_all() -> void:
 		_send(a, false)
 	_held.clear()
 	_fingers.clear()
+	if is_instance_valid(player) and player is Player:
+		(player as Player).special_up()
 	_stick_finger = -1
 	_camera_finger = -1
 	_stick_pos = _stick_origin
@@ -347,6 +359,9 @@ func _finger_down(i: int, p: Vector2) -> void:
 		if id == BTN_PAUSE:
 			_send(BTN_PAUSE, true)
 			_taps.append(BTN_PAUSE)
+		elif id == BTN_SPECIAL:
+			if player is Player:
+				(player as Player).special_down()
 		else:
 			_send(id, true)
 		canvas.queue_redraw()
@@ -407,7 +422,10 @@ func _finger_up(i: int) -> void:
 	_fingers.erase(i)
 	match String(f["role"]):
 		"btn":
-			if f["id"] != BTN_PAUSE and not is_pressed(f["id"]):
+			if f["id"] == BTN_SPECIAL:
+				if player is Player and not is_pressed(BTN_SPECIAL):
+					(player as Player).special_up()
+			elif f["id"] != BTN_PAUSE and not is_pressed(f["id"]):
 				_send(f["id"], false)
 		"stick":
 			_stick_finger = -1
@@ -437,10 +455,20 @@ func _draw_controls() -> void:
 		var rad: float = float(r["r"]) * (0.83 if TS.compact_controls else 0.94)
 		var down := is_pressed(id)
 		var op: float = TS.opacity * (TS.DIM if _dimmed.has(id) else 1.0)
-		TouchIcon.paint(canvas, id, c, rad, down or (id == BTN_MORE and _more_open), op, "LESS" if id == BTN_MORE and _more_open else LABELS[id], batch, words)
+		var label: String = LABELS[id]
+		if id == BTN_MORE and _more_open:
+			label = "LESS"
+		elif id == BTN_SPECIAL and _special_kind == &"slam":
+			label = "SLAM"
+		TouchIcon.paint(canvas, &"slam" if label == "SLAM" else id, c, rad, down or (id == BTN_MORE and _more_open), op, label, batch, words)
 	batch.flush(canvas)
 	for w in words:
 		w.call()
+	# Taught in place until he has followed once: a tap only launches.
+	var p := player as Player
+	if p != null and not p.followed_once and rects.has("special") and _special_kind == &"launch" and not _dimmed.has(BTN_SPECIAL):
+		var sp: Dictionary = rects["special"]
+		Ui.text(canvas, Ui.TITLE, (sp["c"] as Vector2) - Vector2(0, float(sp["r"]) * 1.25), "HOLD = FOLLOW", int(clampf(float(sp["r"]) * 0.3, 10.0, 18.0)), Color(Ui.PAPER, 0.95), 1)
 	if _stick_finger != -1:
 		var op2: float = TS.opacity
 		var up_c := TS.COLOR_BTN_UP

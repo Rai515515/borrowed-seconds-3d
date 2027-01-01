@@ -9,7 +9,7 @@ static func paint(cv: CanvasItem, id: StringName, c: Vector2, r: float, down: bo
 	var up := TS.COLOR_BTN_UP
 	g.circle(c, r, Color(Ui.BRASS, 0.85 * op) if down else Color(up, maxf(float(TS.ALPHA["btn_fill_up"]), 0.42) * op))
 	var borrow_col := Ui.TIME if TimeDebt.debt <= 0.05 else Ui.DEBT
-	var ring := Color({&"borrow": borrow_col, &"heal": Ui.LIFE, &"attack": Ui.BRASS, &"gun": Ui.BRASS, &"lock_on": Ui.TIME, &"dodge": Ui.TIME}.get(id, Ui.PAPER), 0.92 * op)
+	var ring := Color({&"borrow": borrow_col, &"heal": Ui.LIFE, &"attack": Ui.BRASS, &"gun": Ui.BRASS, &"lock_on": Ui.TIME, &"dodge": Ui.TIME, &"special": Ui.BRASS, &"slam": Ui.BRASS}.get(id, Ui.PAPER), 0.92 * op)
 	g.arc(c, maxf(r - 6.0, 2.0), 0, TAU, 40, Color(ring, 0.25 * op), 1.0)
 	g.arc(c, r - 1.5, 0, TAU, 48, ring, 2.0)
 	for i in 12:
@@ -32,6 +32,11 @@ static func paint(cv: CanvasItem, id: StringName, c: Vector2, r: float, down: bo
 
 static func _icon(g: DialBatch, id: StringName, c: Vector2, k: float, col: Color, w: float, op: float, down: bool) -> void:
 	match id:
+		&"special", &"slam":   # two chevrons: up to launch, down to slam
+			var dir := -1.0 if id == &"special" else 1.0
+			for i in 2:
+				var y := c.y + dir * (float(i) - 0.5) * k * 0.62
+				g.stroke(PackedVector2Array([Vector2(c.x - k * 0.62, y - dir * k * 0.3), Vector2(c.x, y + dir * k * 0.3), Vector2(c.x + k * 0.62, y - dir * k * 0.3)]), col, w * 1.15)
 		&"more":
 			for j in 3:
 				g.circle(c + Vector2((j - 1) * k * 0.65, 0.0), maxf(2.0, k * 0.15), col)
