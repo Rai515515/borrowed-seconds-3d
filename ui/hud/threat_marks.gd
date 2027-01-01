@@ -1,17 +1,18 @@
 class_name ThreatMarks
-extends Control
+extends Node2D
+## A Node2D on purpose: it is an overlay, not a HUD box, so layout checks must not treat it as one.
 ## S10: an arrow on the screen edge for a melee wind-up the camera cannot see, and a red one toward whoever just hit him.
 ## Reads state only; changes no timing or damage.
 const HURT_S := 0.9
 const EDGE := 0.06
 var player: Player
+var size: Vector2            # the screen, refreshed every frame
 var marks: Array = []          # [screen position, outward direction, colour] of this frame (tests read it)
 var _from := Vector3.ZERO
 var _hurt := 0.0
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	size = get_viewport_rect().size
 	Events.hit_landed.connect(func(source: Node, target: Node, _amount: float) -> void:
 		if target == player and is_instance_valid(source) and source is Node3D:
 			_from = (source as Node3D).global_position
@@ -32,6 +33,7 @@ func _in_view(cam: Camera3D, at: Vector3) -> bool:
 	return not cam.is_position_behind(at) and Rect2(Vector2.ZERO, size).grow(-8.0).has_point(cam.unproject_position(at))
 
 func _process(delta: float) -> void:
+	size = get_viewport_rect().size
 	_hurt = maxf(_hurt - delta, 0.0)
 	var had := not marks.is_empty()
 	marks.clear()
