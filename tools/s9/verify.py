@@ -13,7 +13,7 @@ with sync_playwright() as pw:
  page.on("requestfailed",lambda r:print('Network failure',r.url[:160]))
  page.add_init_script("""if(window.AudioContext){window.acs=[];window.AudioContext=class extends AudioContext{constructor(...args){super(...args);window.acs.push(this)}}}""")
  page.on("response",lambda r:errors.append(r.url) if r.status>=400 and 'worklet' in r.url else None)
- page.goto('http://127.0.0.1:8123/s9/',wait_until='domcontentloaded')
+ page.goto('https://rai515515.github.io/borrowed-seconds-3d/s9/',wait_until='domcontentloaded')
  def snap(n):
   page.screenshot(path='shots/'+n+'.jpg',quality=82)
   print('Captured',n,flush=True)
@@ -40,6 +40,16 @@ with sync_playwright() as pw:
   page.set_viewport_size({'width':852,'height':393})
   page.wait_for_timeout(2400);fit();snap('6_restore')
   page.touchscreen.tap(693,295);page.wait_for_timeout(2000);snap('6_tray')
+  page.touchscreen.tap(693,295)
+  client=page.context.new_cdp_session(page)
+  def drag(kind,points):
+   client.send("Input.dispatchTouchEvent",dict(type=kind,touchPoints=points))
+  drag("touchStart",[dict(x=120,y=285,id=1)])
+  drag("touchMove",[dict(x=120,y=176,id=1)])
+  page.wait_for_timeout(16000);drag("touchEnd",[]);snap("8_market")
+  for i in range(4):
+   page.touchscreen.tap(802,348);page.wait_for_timeout(780)
+  snap("9_attack")
   states=frame.locator('#canvas').evaluate("c=>window.acs.map(a=>a.state)")
   print('Captured audio',states);assert 'running' in states
   print('Javascript and script errors',errors[:8]);assert not errors
