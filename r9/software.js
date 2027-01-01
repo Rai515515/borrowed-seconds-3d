@@ -27,6 +27,8 @@ function software(canvas){
   mat.multiplyMatrices(projection,mesh.matrixWorld);
   const sk=mesh.skeleton;
   if(sk){
+   // The joint palette includes each actor’s world transform.
+   mat.multiply(mesh.bindMatrixInverse);
    sk.update();for(let i=0;i<sk.bones.length;i++){
     bone.fromArray(sk.boneMatrices,i*16).premultiply(mat).toArray(matrices,i*16)
    }
@@ -47,7 +49,7 @@ function software(canvas){
    let u=indices[i]*3,v=indices[i+1]*3,w=indices[i+2]*3;
    let x=verts[u],y=verts[u+1],z=verts[u+2],x1=verts[v],y1=verts[v+1],x2=verts[w],y2=verts[w+1];
    let ax=x1-x,ay=y1-y,bx=x2-x,by=y2-y,D=ax*by-ay*bx;
-   if(Math.abs(D)<.065||z<.07)continue;
+   if(Math.abs(D)<.11||z<.07||verts[v+2]<.07||verts[w+2]<.07)continue;
    let l=Math.max(0,Math.ceil(Math.min(x,x1,x2))),r=Math.min(W-1,Math.floor(Math.max(x,x1,x2))),t=Math.max(0,Math.ceil(Math.min(y,y1,y2))),b=Math.min(H-1,Math.floor(Math.max(y,y1,y2)));
    if(r<l||b<t)continue;
    let da=verts[v+2]-z,db=verts[w+2]-z,dx=by/D,dy=-bx/D,ex=-ay/D,ey=ax/D;
@@ -105,6 +107,10 @@ function software(canvas){
   buf.fill(0);depth.fill(1e4);
   for(let e of [player,...foes]){
    if(!e.used)continue;
+   if(front){
+    let centre=xy(e.x,1,e.z);
+    if(v.z>1||centre[0]<-W*.23||centre[0]>W*1.23)continue
+   }
    if(!front){
     ring(e.x,e.z,.67,'#060917bd',0);ring(e.x,e.z,.58,e===player?'#61ffed':e.kind==='run'?'white':'#ff4666');
     if(e.wind){
@@ -117,6 +123,7 @@ function software(canvas){
   }
   c.putImageData(img,0,0);ctx.drawImage(layer,0,0);
   for(let e of [player,...foes]){
+   if(front&&e!==player&&!e.boss)continue;
    if(e.shield.visible)ellipse(...xy(e.x,1,e.z),H*.052,H*.075,'#ffcc67',3);
    if(e.kind==='g'){let p=e.rigged.jp['DEF-head'].getWorldPosition(new V());ellipse(...xy(p.x,p.y+.12,p.z),H*(front?.075:.018),H*(front?.10:.023),'#be9647')}
    if(e.kind==='run')ellipse(...xy(e.x,1.12,e.z),H*.04,H*.05,'#fffbea',5);
@@ -127,7 +134,17 @@ function software(canvas){
   for(let o of shots)ellipse(...xy(o.x,1,o.z),9,9,'#ff6946');
   for(let {mesh:m,left,life} of effects){
    let p=m.position;
-   if(m.geometry.type==='RingGeometry')ring(p.x,p.z,m.scale.x*m.geometry.parameters.outerRadius,'#9bfdf5a8',2);
+   if(m.geometry.type==='RingGeometry'){
+    let q=m.geometry.parameters,rad=m.scale.x*q.outerRadius;
+    if(q.thetaLength<6){
+     ctx.beginPath();
+     for(let i=0;i<=18;i++){
+      let u=q.thetaStart+q.thetaLength*i/18,pt=new V(Math.cos(u)*rad,Math.sin(u)*rad,0).applyQuaternion(m.quaternion).add(p),v=xy(pt.x,pt.y,pt.z);
+      if(!i)ctx.moveTo(...v);else ctx.lineTo(...v)
+     }
+     ctx.strokeStyle='#'+m.material.color.getHexString();ctx.lineWidth=H*.012*(left/life);ctx.stroke()
+    }else ring(p.x,p.z,rad,'#9bfdf5a8',2)
+   }
    else if(m.geometry.parameters.depth>.5){let d=m.geometry.parameters.depth/2,dir=m.getWorldDirection(new V()).multiplyScalar(d);line(...xy(p.x-dir.x,p.y-dir.y,p.z-dir.z),...xy(p.x+dir.x,p.y+dir.y,p.z+dir.z),'#b2fff9',2)}
    else{let [x,y]=xy(p.x,p.y,p.z);ctx.fillStyle='#ffdda2';ctx.fillRect(x,y,3,3)}
   }

@@ -120,13 +120,14 @@ function fighter(kind,x,z){
 function park(e){scene.remove(e.root);e.used=false;e.bar.hidden=true;if(e.mark){remove(e.mark);e.mark=null}}
 function clean(){for(let a of pool)if(a.used)park(a);for(let o of [...shots,...effects,...objects,...gates])remove(o.mesh);foes=[];objects=[];effects=[];shots=[];gates=[];cleared=slow=perfect=freeze=quake=redFlash=0;loanLock=false;banner('');say('');show('boss',false);$('flash').style.background='none'}
 function title(){
- paused=false;music.pause();clean();setCity(0);clock.position.set(1.35,2.55,-3.4);clock.scale.setScalar(.64);player=fighter('p',0,0);player.a=-.56;player.blade.visible=false;
+ phase=null;paused=false;music.pause();clean();setCity(0);clock.position.set(1.35,2.55,-3.4);clock.scale.setScalar(.64);player=fighter('p',0,0);player.a=-.56;player.blade.visible=false;
  setScreen('title');put('start',save.at?'Continue  /  '+jobs[save.at.job][0]+'  ›':'Start night run   ›');$('start').disabled=false;
  show('select',save.open>0||!!save.at);primary=$('start').onclick=()=>{if(save.at)begin(save.at.job,save.at);else begin(0)}
 }
 function choose(){panel('JOB BOARD','Choose a job','Replaying replaces the current checkpoint. Best results stay saved.',[...jobs.map((j,i)=>[i<=save.open?(i+1)+' / '+j[0]:'— Locked',i<=save.open?()=>begin(i):null]),['Back',title]],true)}
 $('select').onclick=choose;
 function begin(n,data){
+ paused=false;
  job=n;audio();setCity(Math.floor(n/3));stage=data?.stage||0;
  tally=data?{...data.tally}:{hurt:0,borrow:0,perfect:0,peak:0,time:0};
  enter(data?.hp||100,data?.bank??10,!!data&&!data.fresh)
@@ -294,6 +295,7 @@ function updatePlayer(dt){
  p.move=false;
  if(pressed[' ']&&!p.dashCD&&!p.stun){
   pressed[' ']=0;p.dodge=.292;p.dashCD=.71;p.inv=.355;p.attack=0;p.a=moving?Math.atan2(x,z):run?PI/2:target?ang(p,target)+PI/2:PI/2;
+  if(!moving&&target&&!run&&(Math.abs(p.z+Math.cos(p.a)*3)>3.45||Math.abs(p.x+Math.sin(p.a)*3)>5.7))p.a+=PI;
   let window=assist?.31:.205;
   if(foes.some(e=>e.wind>0&&e.wind<=window&&threatened(e,p))||shots.some(o=>dist(o,p)<1.34)||gates.some(o=>!o.hit&&Math.abs(o.x-p.x)<1.2&&Math.abs(o.z-p.z)<2.5)){
    perfect=.84;p.counter=1.42;p.inv=.8;tally.perfect++;earn(1);banner('Second saved  +1s');ping();circle(p.x,p.z,3.4,gold,.5)
@@ -368,6 +370,8 @@ function tick(dt){
   if(type==='link')put('goal',phase[1]+'  •  '+(3-objects.length)+'/3')
  }
  if(age>5.2&&!cleared){
+  if(type==='give'&&tipLife<=0)say('Stand in the gold dial and hold Blade.',2.6);
+  if(type==='m'&&foes.some(e=>e.copies>3)&&tipLife<=0)say('Switch from Blade to Tick or back to Blade.',2.5);
   if(type==='link'&&tipLife<=0&&age<6) say('Stand in the gold circle and press Blade.',2.4);
   if(type==='race'&&p.x<0)say('Move right to reach the exit ›',1);
   if(foes.some(e=>e.guard>0)&&tipLife<=0)say('Three Tick shots will break a shield.',2.4)
@@ -445,7 +449,7 @@ function draw(dt){
 }
 let previous=0,frameCount=0,lastMeter=0,acc=0;
 function frame(ts){
- let dt=previous?Math.min((ts-previous)*.001,.09):1/60;previous=ts;acc+=dt;
+ let dt=previous?Math.min((ts-previous)*.001,useGL?.09:.155):1/60;previous=ts;acc+=dt;
  while(acc>=1/90){tick(1/90);acc-=1/90}
  if(!paused)draw(dt);
  if(++frameCount&&ts-lastMeter>600){if(metrics)put('diag',Math.round(frameCount*1000/(ts-lastMeter))+' FPS / '+gfx.info.render.calls+' draws / '+gfx.domElement.width+'×'+gfx.domElement.height);frameCount=0;lastMeter=ts}
