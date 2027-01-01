@@ -101,6 +101,9 @@ func _ready() -> void:
 	rig.target = player
 	rig.global_position = player.global_position + Vector3(0, rig.pivot_height, 0)
 	hud.bind_player(player)
+	var threats := preload("res://ui/hud/threat_marks.gd").new()
+	threats.player = player
+	hud.add_child(threats)
 	spawner.level = level
 	spawner.enemy_root = get_parent().get_node("Enemies")
 	spawner.player = player

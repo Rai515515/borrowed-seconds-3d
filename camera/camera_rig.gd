@@ -30,6 +30,7 @@ const TOUCH_WIDEN := 6.0          # a phone is held close and thumbs hide the lo
 @export var lock_yaw_rate: float = 4.0
 @export var lock_yaw_max: float = 4.0        # rad/s: a target switch or a boss leaping behind must swing, not whip
 @export var crowd_distance: float = 4.7
+@export var frame_juggle: bool = true     # S10: lead toward a launched enemy (never turns the view by itself)
 var yaw: float = 0.0
 var pitch: float = 0.22
 var lock_target: Node3D
@@ -258,6 +259,13 @@ func _process(delta: float) -> void:
 		# the two-shot instead of dragging the hero out of the bottom.
 		height += clampf(to.y * 0.30, -0.32, 0.62)
 		dist = minf(base_distance + flat.length() * 0.19 + absf(to.y) * 0.36, 6.6)
+	elif frame_juggle and target is Player and is_instance_valid((target as Player).juggle_target):
+		var up := (target as Player).juggle_target.global_position - target.global_position
+		var over := Vector3(up.x, 0, up.z)
+		var facing_it := smoothstep(-0.1, 0.8, Vector3(-sin(yaw), 0.0, -cos(yaw)).dot(over.normalized()))
+		focus = at + (over * 0.32).limit_length(0.9) * facing_it
+		height += clampf(up.y * 0.30, -0.32, 0.62)
+		dist = minf(base_distance + over.length() * 0.15 + absf(up.y) * 0.36, 6.0)
 	# Camera-relative movement must never feed back into touch yaw (strafe/back
 	# would continually change the velocity heading). Touch users own their view.
 	elif not touch_active and flat_vel.length() > 1.0 and _idle_input_t > recentre_after_s:
