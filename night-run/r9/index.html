@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#080c16"><title>Borrowed Seconds • Night Run</title><link rel="stylesheet" href="game.css"></head>
+<body><canvas id="view"></canvas><div id="shade"></div><div id="flash"></div>
+<main id="safe">
+<section id="title">
+<div class="folio">◆ &nbsp; THE NIGHT MARKET &nbsp; / &nbsp; 00:00:10</div>
+<h1>BORROWED<br><em>SECONDS</em></h1>
+<div id="hook">Ten seconds left. Five memories missing.</div>
+<div class="row"><button id="start" disabled>Loading…</button><button id="select" hidden>Jobs</button></div>
+<div id="foot">NIGHT RUN &nbsp; // &nbsp; 01 — 12</div>
+</section>
+<section id="hud" hidden>
+<div id="vitals"><div class="row">DEXTER <span id="hpNum"></span></div><div class="bar"><i id="hp"></i></div><div class="bar"><i id="secs"></i></div><b id="balance"></b></div>
+<div id="job"><small id="chapter"></small><div id="goal"></div></div>
+<div id="tempo"><b id="combo"></b><div id="rank"></div></div><button id="pause" aria-label="Pause">Ⅱ</button>
+<div id="boss" hidden><b id="bossName"></b><div class="bar"><i id="bossHp"></i></div></div>
+<div id="alert"></div><div id="tip"></div><div id="keys">WASD Move　 J Blade　 K Tick　 Space Dodge　 E Borrow　 Esc Pause</div>
+<div id="touch"><div id="pad"><div id="stick"><i></i></div></div>
+<button id="cut" data-key="j"><svg viewBox="0 0 40 40"><path d="M12 26L30 5 37 3 35 10 15 29M6 22L18 34M11 29L4 36"/></svg>Blade</button>
+<button id="dash" data-key=" "><svg viewBox="0 0 40 40"><path d="M3 8L15 20 3 32M18 8L30 20 18 32"/></svg>Dodge</button>
+<button id="gun" data-key="k"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13"/><path d="M20 1V12M20 28V39M1 20H12M28 20H39"/></svg>Tick</button>
+<button id="loan" data-key="e"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/><path d="M20 8V21L29 25"/></svg>Borrow</button>
+</div></section>
+<section id="film" hidden><button id="skip">Skip »</button><div id="line"><small id="who"></small><div id="quote"></div><small id="advance">TAP TO CONTINUE　›</small></div></section>
+<section id="menu" hidden><div id="panel"><small id="tag"></small><h2 id="heading"></h2><div id="detail"></div><div id="actions"></div></div></section>
+<div id="diag" hidden></div></main>
+<div id="rotate">↻<br>Turn your phone sideways</div>
+<script>function failed(reason){let b=document.getElementById('start');b.textContent='Reload';b.disabled=false;b.onclick=()=>location.reload();document.getElementById('hook').textContent=reason}window.addEventListener('error',e=>failed(e.message||'Unable to load. Check your connection.'))</script>
+<script src="three.min.js"></script><script src="rig.js"></script><script src="software.js?v=3"></script><script src="city.js?v=2"></script><script src="jobs.js"></script><script src="play.js?v=3"></script></body></html>
