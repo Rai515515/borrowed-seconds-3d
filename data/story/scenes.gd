@@ -9,7 +9,7 @@ const S := {
 	["@", "pose DEXTER Crouch_Idle"], ["@", "wide"], ["@", "hold 0.65"],
 	["MARA", "Dexter? Look at your wrist."], ["DEXTER", "Ten seconds. Who are you?"],
 	["MARA", "Mara. Your sister. The Tower wiped your memory."],
-	["@", "sound bowl"], ["@", "offer_time"], ["@", "hold 2.05"],
+	["@", "sound bowl"], ["@", "offer_time"], ["@", "hold 1.8"],
 	["@", "pose DEXTER Idle"], ["@", "wide"], ["DEXTER", "Why give me your time?"],
 	["ITO", "You were dying. I had time to spare."],
 	["DEXTER", "And the second bowl?"], ["ITO", "That one stays."],

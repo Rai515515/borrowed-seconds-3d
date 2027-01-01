@@ -70,7 +70,8 @@ func _ready() -> void:
 				duration_s += 2.75 if silent_beats.has(_starts.size() - 1) else 0.80 + letters * 0.048
 			else:
 				duration_s += 1.9 + letters * 0.052
-		duration_s += FADE_S + 0.6
+		# The prologue goes straight on to the wake scene: no extra black after it.
+		duration_s += FADE_S if _film == "prologue" else FADE_S + 0.6
 	_heard = HEARD.get(_film, ["", {}])
 	Music.film(_film)
 	Ambience.scene(_heard[0])

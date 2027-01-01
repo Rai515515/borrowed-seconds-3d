@@ -45,6 +45,7 @@ var _bars: Array[ColorRect] = []
 var _skip: Button
 var _channel: Label
 var _pressed: Dictionary = {}
+var _skip_armed := false          # pause / Esc went down in this scene; it skips when let go
 
 static func play(parent: Node, what: Array, who: Dictionary = {}, places: Array = [], on_cue: Callable = Callable()) -> TalkScene:
 	var t := TalkScene.new()
@@ -492,8 +493,10 @@ func _input(event: InputEvent) -> void:
 	if _skip != null and (event is InputEventMouseButton or event is InputEventScreenTouch) and _skip.get_global_rect().grow(10).has_point(event.position):
 		return
 	if event.is_action("pause") or (event is InputEventKey and (event as InputEventKey).keycode == KEY_ESCAPE):
+		get_viewport().set_input_as_handled()
 		if event.is_pressed():
-			get_viewport().set_input_as_handled()
+			_skip_armed = _skip_armed or not event.is_echo()
+		elif _skip_armed:            # on release, so the key is not still down when the game goes on
 			skip()
 		return
 	if event is InputEventKey or event is InputEventJoypadButton or event is InputEventScreenTouch or event is InputEventMouseButton:
@@ -512,6 +515,7 @@ func _input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_pressed.clear()
+		_skip_armed = false
 
 func _end() -> void:
 	if done:
