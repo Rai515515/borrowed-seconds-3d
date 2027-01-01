@@ -159,5 +159,44 @@ func _ready() -> void:
 	check(not player.special_held, "pause releases LAUNCH")
 	get_tree().paused = false
 
+	print("E: a brute that shrugs it off, and pause during a press")
+	e = await setup(2.0)
+	e.make_elite()
+	await step(2)
+	check(not player.special_ready(), "button is dim on an elite")
+	touch(1, "special", true)
+	var peak := 0.0
+	for i in 60:
+		await step()
+		peak = maxf(peak, player.global_position.y)
+	touch(1, "special", false)
+	check(peak < 0.3 and not player.followed_once, "he does not jump up alone (peak %.2f)" % peak)
+	e = await setup(8.0)
+	count[0] = 0
+	player.state_changed.connect(func(s: StringName) -> void:
+		if s == &"attack":
+			count[0] += 1)
+	touch(1, "special", true)
+	get_tree().paused = true
+	for i in 20:
+		await get_tree().process_frame
+	get_tree().paused = false
+	await step(30)
+	check(count[0] == 0, "a press made as the game pauses does not fire later")
+
+	print("F: 20 SLAM presses, one slam each")
+	e = await setup(8.0)
+	var slams := [0]
+	player.state_changed.connect(func(s: StringName) -> void:
+		if s == &"attack" and player.current_move_id == &"helm_breaker":
+			slams[0] += 1)
+	for i in 20:
+		await tap("jump")
+		await step(12)
+		await tap("special", Vector2.from_angle(i * 2.3) * rs * 0.4)
+		await wait_until(func() -> bool: return player.is_on_floor() and player.state_name in [&"idle", &"run"], 150)
+		await step(30)
+	check(slams[0] == 20, "20 presses -> %d slams" % slams[0])
+
 	print("SIM ", "PASS S10 route" if fails == 0 else "FAIL (%d)" % fails)
 	get_tree().quit(1 if fails else 0)

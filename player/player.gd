@@ -628,7 +628,7 @@ func special_ready() -> bool:
 		return true
 	for n in get_tree().get_nodes_in_group("targetable"):
 		var e := n as Clocker
-		if e == null or not _target_ok(e) or e.data.poise > 0.0 or e.data.launch_mult <= 0.0:
+		if e == null or e is Courier or not _target_ok(e) or e.data.poise > 0.0 or e.data.launch_mult <= 0.0 or e.state_name == &"knockdown" or e.warp_left > 0.0:
 			continue
 		if absf(e.global_position.y - global_position.y) < 1.55 and e.global_position.distance_to(global_position) <= SPECIAL_RANGE and _visible_target(e):
 			return true
@@ -645,6 +645,13 @@ func special_down() -> void:
 
 func special_up() -> void:
 	special_held = false
+
+## Touch cancelled (pause, focus loss, resize): a LAUNCH / SLAM still waiting in the buffer is dropped too.
+func special_cancel() -> void:
+	special_held = false
+	if _intent != &"":
+		_intent = &""
+		buffer.consume(&"attack", clock)
 
 # ---------- attacks ----------
 func move_dot_facing() -> float:
@@ -939,7 +946,8 @@ func _on_hitbox_hit(_target: Node, info: HitInfo) -> void:
 	if not TimeDebt.overclock:
 		TimeDebt.earn(0.08 * (1.0 + 0.25 * StyleMeter.rank_index))
 	hits_landed += 1
-	if info.launch_height > 0.0 and info.move_id == &"launcher" and _target is CharacterBody3D:
+	# only an enemy that really left the floor: a brute that shrugs it off is not juggled
+	if info.launch_height > 0.0 and info.move_id == &"launcher" and _target is CharacterBody3D and (_target as CharacterBody3D).velocity.y > 0.5:
 		juggle_target = _target as Node3D
 		_juggle_at = clock
 	HitStop.request(self, info.hitstop_s)

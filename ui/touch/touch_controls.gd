@@ -265,7 +265,7 @@ func release_all() -> void:
 	_held.clear()
 	_fingers.clear()
 	if is_instance_valid(player) and player is Player:
-		(player as Player).special_up()
+		(player as Player).special_cancel()
 	_stick_finger = -1
 	_camera_finger = -1
 	_stick_pos = _stick_origin
