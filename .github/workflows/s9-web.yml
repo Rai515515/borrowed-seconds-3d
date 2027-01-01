@@ -1,0 +1,35 @@
+name: S9 touch viewport review
+on:
+  push:
+    branches: [qa/s9-web]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/s9
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: preview/s9-60e593c0
+          path: preview
+          sparse-checkout: |
+            s9
+            s8r
+          persist-credentials: false
+      - run: |
+          pip install playwright
+          mkdir shots
+          python3 -m http.server --directory preview --bind 127.0.0.1 8123 &
+          python3 tools/s9/verify.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: s9-shots
+          path: shots
+          retention-days: 2
+
