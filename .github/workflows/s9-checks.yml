@@ -1,0 +1,26 @@
+name: S9 Godot campaign checks
+on:
+  push:
+    branches: [recovery/s9-third-person]
+permissions:
+  contents: read
+jobs:
+  godot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install official Godot 4.7.2
+        run: |
+          url=https://github.com/godotengine/godot/releases/download/4.7.2-stable
+          file=Godot_v4.7.2-stable_linux.x86_64
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 "$url/$file.zip" -o "$file.zip"
+          curl -fsSL "$url/SHA512-SUMS.txt" | grep "$file.zip$" | sha512sum -c -
+          unzip -q "$file.zip"
+          mv "$file" godot
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Run full suite
+        run: BS3D_TEST_JOBS=2 BS3D_TEST_TIMEOUT_MULT=3 bash tools/run_tests.sh
